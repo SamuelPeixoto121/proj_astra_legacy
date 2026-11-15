@@ -12,6 +12,7 @@ import {
   AREA_FADE_TIME,
   CHECKPOINTS,
   ENEMY_WANDER,
+  HIT_STOP,
   ITEM_PICKUP_RANGE,
   PLAYER_STATS,
   POTION_STATS,
@@ -197,6 +198,9 @@ export abstract class AreaScene extends Phaser.Scene {
   private lastRollAt = -10000;
   private rollDirection = { x: 0, y: 1 };
 
+  /** Até quando (relógio do jogo, ms) a ação fica congelada; 0 = não está. */
+  private hitStopUntil = 0;
+
   private dialogueOpen = false;
   private dialogueSource?: DialogueSource;
   private onDialogueClose?: () => void;
@@ -366,6 +370,11 @@ export abstract class AreaScene extends Phaser.Scene {
     this.lastDrinkAt = -10000;
     this.rollingUntil = 0;
     this.lastRollAt = -10000;
+
+    // A cena pode ter sido reaberta no meio de um congelamento.
+    this.hitStopUntil = 0;
+    this.tweens.timeScale = 1;
+    this.time.timeScale = 1;
 
     this.gameOver = false;
     this.victory = false;
@@ -1135,9 +1144,54 @@ export abstract class AreaScene extends Phaser.Scene {
 
     if (deflected) {
       audio.play("deflect");
+      this.hitStop(HIT_STOP.deflect);
     }
 
     return deflected;
+  }
+
+  /**
+   * Hit-stop: congela a ação por `duration` ms quando um golpe acerta
+   * (física, animações e timers param; o som continua). Dá a sensação de
+   * golpe pesado. Se já estiver congelado, vale o fim mais distante.
+   */
+  protected hitStop(duration: number): void {
+    if (this.gameOver || duration <= 0) {
+      return;
+    }
+
+    if (this.hitStopUntil === 0) {
+      this.physics.world.pause();
+      this.tweens.timeScale = 0;
+      this.time.timeScale = 0;
+    }
+
+    this.hitStopUntil = Math.max(
+      this.hitStopUntil,
+      this.game.loop.time + duration,
+    );
+  }
+
+  /** true enquanto o hit-stop dura; ao acabar, solta tudo de novo. */
+  private updateHitStop(): boolean {
+    if (this.hitStopUntil === 0) {
+      return false;
+    }
+
+    if (this.game.loop.time < this.hitStopUntil) {
+      return true;
+    }
+
+    this.hitStopUntil = 0;
+    this.tweens.timeScale = 1;
+    this.time.timeScale = 1;
+
+    // A tela de fim de jogo também pausa a física: lá ela fica parada.
+    if (!this.gameOver) {
+      this.physics.world.resume();
+    }
+
+    return false;
   }
 
   private hitsObstacle(x: number, y: number): boolean {
@@ -1229,9 +1283,10 @@ export abstract class AreaScene extends Phaser.Scene {
     this.statusText.setText(this.t(TEXTS.enemies[enemy.kind].hit(damage)));
 
     drawEnemyHealthBar(enemy);
-
     if (enemy.health <= 0) {
       this.defeatEnemy(enemy);
+    } else {
+      this.hitStop(HIT_STOP.hit);
     }
   }
 
@@ -1315,8 +1370,8 @@ export abstract class AreaScene extends Phaser.Scene {
     });
 
     drawBossHealthBar(boss);
-
     if (boss.health > 0) {
+      this.hitStop(HIT_STOP.bossHit);
       return false;
     }
 
@@ -1508,6 +1563,11 @@ export abstract class AreaScene extends Phaser.Scene {
   // ---------------------------------------------------------------------------
 
   update(): void {
+    // Congelamento do golpe (hit-stop): nada se mexe até ele acabar.
+    if (this.updateHitStop()) {
+      return;
+    }
+
     if (!this.player || !this.wasd || !this.cursors || this.transitioning) {
       return;
     }

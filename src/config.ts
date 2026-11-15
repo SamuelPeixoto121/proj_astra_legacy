@@ -117,6 +117,15 @@ export const POTION_STATS = {
   pickupRange: 32,
 } as const;
 
+// "Hit-stop": quando o golpe do herói acerta, a ação congela por um instante
+// (ms) para o golpe parecer pesado. O golpe que derrota não congela
+// (parecia que o jogo travava). Lógica em AreaScene.hitStop().
+export const HIT_STOP = {
+  hit: 50,
+  bossHit: 65,
+  deflect: 40,
+} as const;
+
 // Níveis do herói (lógica em systems/leveling.ts). Cada inimigo e chefe tem
 // `xp` (experiência ao ser derrotado) nos atributos dele, mais abaixo.
 // - totalXp: XP total para ALCANÇAR cada nível (índice 0 = nível 1). A
