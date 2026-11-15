@@ -3,6 +3,7 @@
 
 import {
   CHECKPOINTS,
+  LEGACY_SAVE_XP,
   POTION_STATS,
   STARTING_ITEMS,
   createStartingEquipment,
@@ -45,7 +46,9 @@ const SAVE_KEY = "astra-legacy:save";
 // antigos com "complete" passam para "return" (voltar ao Ancião).
 // Versão 9: Capítulo 6. "complete" agora é o fim da jornada (Ignis
 // derrotado), então saves antigos com "complete" passam para "return2".
-const SAVE_VERSION = 9;
+// Versão 10: níveis (xp). Saves antigos recebem o XP calculado pelo ponto
+// da história em que estão (LEGACY_SAVE_XP em config.ts).
+const SAVE_VERSION = 10;
 const COMPATIBLE_VERSIONS: readonly unknown[] = [
   2,
   3,
@@ -54,6 +57,7 @@ const COMPATIBLE_VERSIONS: readonly unknown[] = [
   6,
   7,
   8,
+  9,
   SAVE_VERSION,
 ];
 
@@ -118,12 +122,14 @@ function parseSave(value: unknown): SaveData | null {
     return null;
   }
 
+  const questStage = migrateQuestStage(
+    save.questStage as QuestStage,
+    save.version as number,
+  );
+
   return {
     language: save.language as Language,
-    questStage: migrateQuestStage(
-      save.questStage as QuestStage,
-      save.version as number,
-    ),
+    questStage,
     elderTalked: save.elderTalked as boolean,
     wolfDefeated: save.wolfDefeated as boolean,
     kaelUnlocked: save.kaelUnlocked as boolean,
@@ -131,7 +137,25 @@ function parseSave(value: unknown): SaveData | null {
     checkpointId: save.checkpointId as CheckpointId,
     potions: parsePotions(save.potions),
     ...parseEquipment(save.ownedItems, save.equipped),
+    xp: parseXp(save.xp, questStage),
   };
+}
+
+/**
+ * XP salvo (número inteiro, 0 ou mais). Saves de antes dos níveis não têm
+ * XP: recebem o de quem chegou ao mesmo ponto da história.
+ */
+function parseXp(value: unknown, stage: QuestStage): number {
+  if (typeof value === "number" && Number.isInteger(value) && value >= 0) {
+    return value;
+  }
+
+  const stageIndex = QUEST_STAGES.indexOf(stage);
+  const legacy = LEGACY_SAVE_XP.find(
+    (entry) => stageIndex >= QUEST_STAGES.indexOf(entry.stage),
+  );
+
+  return legacy?.xp ?? 0;
 }
 
 /** Quantidade de poções válida (entre 0 e o máximo); padrão: a inicial. */

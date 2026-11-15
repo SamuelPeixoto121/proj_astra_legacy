@@ -32,6 +32,8 @@ export interface GameProgress {
   ownedItems: ItemId[];
   /** Itens em uso (ver systems/equipment.ts). */
   equipped: EquippedItems;
+  /** Experiência total do herói (o nível vem daqui: systems/leveling.ts). */
+  xp: number;
 }
 
 function createInitialProgress(): GameProgress {
@@ -47,6 +49,7 @@ function createInitialProgress(): GameProgress {
     potions: POTION_STATS.start,
     ownedItems: [...STARTING_ITEMS],
     equipped: createStartingEquipment(),
+    xp: 0,
   };
 }
 

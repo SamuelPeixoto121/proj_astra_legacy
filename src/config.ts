@@ -7,6 +7,7 @@ import type {
   ArmorId,
   EquippedItems,
   ItemId,
+  QuestStage,
   WeaponId,
 } from "./types";
 
@@ -116,6 +117,34 @@ export const POTION_STATS = {
   pickupRange: 32,
 } as const;
 
+// Níveis do herói (lógica em systems/leveling.ts). Cada inimigo e chefe tem
+// `xp` (experiência ao ser derrotado) nos atributos dele, mais abaixo.
+// - totalXp: XP total para ALCANÇAR cada nível (índice 0 = nível 1). A
+//   curva foi pensada para ~1 nível por chefe, chegando ao 10 antes de Ignis;
+// - healthPerLevel: vida máxima a mais por nível acima do 1;
+// - damagePerLevel: dano a mais por nível acima do 1 (0.04 = +4%).
+// Subir de nível enche a vida.
+export const LEVEL_STATS = {
+  totalXp: [0, 25, 70, 140, 220, 310, 410, 560, 700, 800],
+  healthPerLevel: 10,
+  damagePerLevel: 0.04,
+} as const;
+
+/**
+ * XP de quem carrega um save de antes dos níveis (versão 9 ou menor):
+ * o XP de quem derrotou tudo até o último chefe vencido. Lido do fim para
+ * o começo: vale a primeira etapa que o save já alcançou.
+ */
+export const LEGACY_SAVE_XP: readonly { stage: QuestStage; xp: number }[] = [
+  { stage: "complete", xp: 961 },
+  { stage: "fragment5", xp: 747 },
+  { stage: "fragment4", xp: 547 },
+  { stage: "fragment3", xp: 377 },
+  { stage: "fragment2", xp: 235 },
+  { stage: "fragment", xp: 118 },
+  { stage: "ruins", xp: 53 },
+];
+
 // Inimigos comuns:
 // - hitRange: distância máxima para a espada do herói acertá-los;
 // - sightRange: a partir de que distância eles começam a perseguir o herói;
@@ -124,9 +153,11 @@ export const POTION_STATS = {
 //   (precisa ser maior que stopDistance, senão nunca alcançam);
 // - attackCooldown: tempo mínimo entre dois ataques, em milissegundos;
 // - wanderRadius: com o herói longe, passeiam até essa distância de onde nasceram;
-// - wanderSpeed: velocidade do passeio (mais lenta que a perseguição).
+// - wanderSpeed: velocidade do passeio (mais lenta que a perseguição);
+// - xp: experiência que o herói ganha ao derrotá-los (ver LEVEL_STATS).
 export const WOLF_STATS = {
   maxHealth: 60,
+  xp: 8,
   speed: 85,
   damage: 12,
   hitRange: 85,
@@ -140,6 +171,7 @@ export const WOLF_STATS = {
 
 export const SPIDER_STATS = {
   maxHealth: 30,
+  xp: 5,
   speed: 115,
   damage: 8,
   hitRange: 75,
@@ -161,6 +193,7 @@ export const SPIDER_STATS = {
 // - projectileSpeed/projectileRange: velocidade e alcance do projétil.
 export const WISP_STATS = {
   maxHealth: 40,
+  xp: 8,
   speed: 80,
   damage: 10,
   hitRange: 80,
@@ -182,6 +215,7 @@ export const WISP_RANGED = {
 // Cavaleiro de Gelo (bloqueia com escudo).
 export const ICE_KNIGHT_STATS = {
   maxHealth: 75,
+  xp: 12,
   speed: 75,
   damage: 18,
   hitRange: 85,
@@ -232,6 +266,7 @@ export const SPIDER_SPAWNS = [
 // - stunTime: tempo atordoado se ele bater numa árvore durante a investida.
 export const KAEL_STATS = {
   maxHealth: 250,
+  xp: 30,
   speed: 105,
   damage: 20,
   hitRange: 105,
@@ -257,6 +292,7 @@ export const KAEL_STATS = {
 // - slamRadius: quem estiver dentro desse raio na hora do golpe leva dano.
 export const SENTINEL_STATS = {
   maxHealth: 320,
+  xp: 50,
   speed: 70,
   hitRange: 110,
   sightRange: 560,
@@ -338,6 +374,7 @@ export const SWAMP_WISP_SPAWNS = [
 // Enquanto conjura (rajada ou marcas) ela não teleporta: é a hora de atacar.
 export const WITCH_STATS = {
   maxHealth: 300,
+  xp: 70,
   hitRange: 95,
   wakeRange: 330,
   volleyWindup: 650,
@@ -483,6 +520,7 @@ export const PEAKS_KNIGHT_SPAWNS = [
 //    investida ele fica tonto por dashRecover ms.
 export const FROST_BOSS_STATS = {
   maxHealth: 400,
+  xp: 90,
   hitRange: 100,
   wakeRange: 320,
   sightRange: 900,
@@ -595,6 +633,7 @@ export const VOLCANO_SHRINE_POSITION = { x: 820, y: 780 } as const;
 // Matá-la antes de explodir evita a explosão.
 export const EMBER_STATS = {
   maxHealth: 30,
+  xp: 6,
   speed: 125,
   damage: 22,
   hitRange: 70,
@@ -636,6 +675,7 @@ export const VOLCANO_WOLF_SPAWNS = [{ x: 1250, y: 420 }] as const;
 // Com enragedAt da vida fica furioso: mais colunas e ataques mais rápidos.
 export const HERALD_STATS = {
   maxHealth: 450,
+  xp: 110,
   hitRange: 95,
   wakeRange: 340,
   sightRange: 900,
@@ -729,6 +769,7 @@ export const GRAVEYARD_SHRINE_POSITION = { x: 1000, y: 630 } as const;
 // atingido. Ataca em qualquer lugar.
 export const SPECTRE_STATS = {
   maxHealth: 50,
+  xp: 10,
   speed: 70,
   damage: 14,
   hitRange: 80,
@@ -753,6 +794,7 @@ export const SPECTRE_REVEAL_FACTOR = 0.85;
 // Com enragedAt da vida, os avisos ficam mais curtos (enragedSpeedFactor).
 export const DRAGON_KNIGHT_STATS = {
   maxHealth: 500,
+  xp: 140,
   hitRange: 95,
   wakeRange: 300,
   sightRange: 900,
@@ -886,6 +928,7 @@ export const HOARD_GOLD_PILES = [
 // Ele vira devagar (turnSpeed, radianos por segundo) para encarar o herói.
 export const IGNIS_STATS = {
   maxHealth: 900,
+  xp: 150,
   // Medido até o centro do corpo: alto, porque a cabeça e a cauda ficam longe.
   hitRange: 210,
   triggerRange: 330,

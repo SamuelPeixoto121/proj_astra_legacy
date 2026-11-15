@@ -622,6 +622,7 @@ export const TEXTS = {
       veryRare: { pt: "MUITO RARO", en: "VERY RARE" },
     } satisfies Record<Rarity, Localized>,
     stats: {
+      level: { pt: "NÍVEL", en: "LEVEL" },
       health: { pt: "VIDA", en: "HEALTH" },
       damage: { pt: "DANO", en: "DAMAGE" },
       attackInterval: { pt: "INTERVALO DO GOLPE", en: "STRIKE INTERVAL" },
@@ -659,6 +660,24 @@ export const TEXTS = {
     amuletStats: (potionHeal: number, rollCooldown: number): Localized => ({
       pt: `Poções curam ${potionHeal}  •  rolamento recarrega em ${seconds(rollCooldown, "pt")} s`,
       en: `Potions heal ${potionHeal}  •  roll recharges in ${seconds(rollCooldown, "en")} s`,
+    }),
+    // Linha "NÍVEL" dos atributos (needed = 0 no nível máximo).
+    levelValue: (level: number, current: number, needed: number): Localized =>
+      needed > 0
+        ? { pt: `${level}  (${current}/${needed} XP)`, en: `${level}  (${current}/${needed} XP)` }
+        : { pt: `${level}  (MÁXIMO)`, en: `${level}  (MAX)` },
+  },
+
+  // Níveis do herói (XP).
+  level: {
+    hud: (level: number): Localized => ({
+      pt: `NV ${level}`,
+      en: `LV ${level}`,
+    }),
+    popup: { pt: "SUBIU DE NÍVEL!", en: "LEVEL UP!" },
+    up: (level: number): Localized => ({
+      pt: `NÍVEL ${level}! MAIS VIDA E MAIS DANO (VIDA CHEIA)`,
+      en: `LEVEL ${level}! MORE HEALTH AND DAMAGE (HEALTH RESTORED)`,
     }),
   },
 

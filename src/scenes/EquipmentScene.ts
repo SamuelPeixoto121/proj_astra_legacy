@@ -36,6 +36,7 @@ import {
   unequipSlot,
   type HeroStats,
 } from "../systems/equipment";
+import { getLevelProgress } from "../systems/leveling";
 import {
   ITEM_IDS,
   type EquippedItems,
@@ -151,6 +152,7 @@ export class EquipmentScene extends Phaser.Scene {
 
   private statRows: StatRow[] = [];
   private healthValue!: Phaser.GameObjects.Text;
+  private levelValue!: Phaser.GameObjects.Text;
   private heroFigure!: PlayerFigure;
   private potionIcons!: Phaser.GameObjects.Graphics;
 
@@ -365,14 +367,18 @@ export class EquipmentScene extends Phaser.Scene {
       },
     ];
 
-    const rowY = (index: number): number => -140 + index * 46;
+    // Nível, vida e os atributos (8 linhas na altura do painel).
+    const rowY = (index: number): number => -142 + index * 42;
 
-    this.statLabel(stats.health, rowY(0));
-    this.healthValue = this.statValue(rowY(0));
+    this.statLabel(stats.level, rowY(0));
+    this.levelValue = this.statValue(rowY(0)).setColor("#ffd36b");
+
+    this.statLabel(stats.health, rowY(1));
+    this.healthValue = this.statValue(rowY(1));
 
     this.statRows.forEach((row, index) => {
-      this.statLabel(row.label, rowY(index + 1));
-      row.valueText = this.statValue(rowY(index + 1));
+      this.statLabel(row.label, rowY(index + 2));
+      row.valueText = this.statValue(rowY(index + 2));
     });
   }
 
@@ -541,7 +547,12 @@ export class EquipmentScene extends Phaser.Scene {
       );
     }
 
-    this.healthValue.setText(`${this.health} / ${PLAYER_STATS.maxHealth}`);
+    const { level, current, needed } = getLevelProgress();
+
+    this.levelValue.setText(
+      this.t(TEXTS.equipment.levelValue(level, current, needed)),
+    );
+    this.healthValue.setText(`${this.health} / ${getHeroStats().maxHealth}`);
 
     this.setFocus(this.focus);
   }

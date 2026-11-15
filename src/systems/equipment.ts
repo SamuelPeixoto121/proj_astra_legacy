@@ -26,6 +26,7 @@ import {
 } from "../types";
 import { TEXTS, type Localized } from "../i18n/texts";
 import { progress } from "./progress";
+import { getDamageMultiplier, getMaxHealth } from "./leveling";
 import type { PlayerLook } from "../characters/player";
 
 /** Cor da camisa simples que o herói usa sem armadura. */
@@ -112,8 +113,11 @@ export function grantItem(id: ItemId): void {
   equipItem(id);
 }
 
-/** Atributos do herói com os equipamentos atuais. */
+/** Atributos do herói com os equipamentos atuais (e o nível). */
 export interface HeroStats {
+  /** Vida máxima (vem do nível). */
+  maxHealth: number;
+  /** Dano do golpe: o da arma com o bônus do nível. */
   attackDamage: number;
   attackCooldown: number;
   /** Fração do dano recebido (0.7 = 30% a menos). */
@@ -139,7 +143,8 @@ export function getHeroStats(
     : { potionHeal: 1, rollCooldown: 1 };
 
   return {
-    attackDamage: weapon.attackDamage,
+    maxHealth: getMaxHealth(),
+    attackDamage: Math.round(weapon.attackDamage * getDamageMultiplier()),
     attackCooldown: weapon.attackCooldown,
     damageTaken: armor.damageTaken,
     speed: PLAYER_STATS.speed * armor.speed,

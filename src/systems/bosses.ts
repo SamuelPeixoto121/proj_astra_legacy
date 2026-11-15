@@ -35,6 +35,8 @@ export interface Boss {
   health: number;
   /** Distância máxima para a espada do herói acertar o chefe. */
   hitRange: number;
+  /** Experiência que o herói ganha ao derrotá-lo. */
+  xp: number;
   healthBar: Phaser.GameObjects.Graphics;
   nameText: Phaser.GameObjects.Text;
 }
@@ -43,7 +45,7 @@ export interface Boss {
 export function createBoss(
   scene: Phaser.Scene,
   sprite: CharacterSprite,
-  stats: { maxHealth: number; hitRange: number },
+  stats: { maxHealth: number; hitRange: number; xp: number },
   style: BossStyle,
 ): Boss {
   const healthBar = scene.add.graphics();
@@ -74,6 +76,7 @@ export function createBoss(
     maxHealth: stats.maxHealth,
     health: stats.maxHealth,
     hitRange: stats.hitRange,
+    xp: stats.xp,
     healthBar,
     nameText,
   };

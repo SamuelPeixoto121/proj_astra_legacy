@@ -41,6 +41,8 @@ export interface EnemyStats {
   attackCooldown: number;
   wanderRadius: number;
   wanderSpeed: number;
+  /** Experiência que o herói ganha ao derrotá-lo. */
+  xp: number;
 }
 
 /** Dados de quem ataca à distância (ver WISP_RANGED em config.ts). */

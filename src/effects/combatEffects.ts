@@ -151,8 +151,10 @@ export function showDamageNumber(
   amount: number,
   color: string,
   sign: "-" | "+" = "-",
+  /** Texto depois do número (ex.: " XP"). */
+  suffix = "",
 ): void {
-  const damageText = scene.add.text(x, y - 24, `${sign}${amount}`, {
+  const damageText = scene.add.text(x, y - 24, `${sign}${amount}${suffix}`, {
     fontFamily: "Georgia, serif",
     fontSize: "17px",
     fontStyle: "bold",
@@ -406,4 +408,74 @@ export function createConeWarning(
   });
 
   scene.time.delayedCall(duration, () => cone.destroy());
+}
+
+/**
+ * Herói subiu de nível: anel dourado, faíscas subindo e o aviso
+ * (`label`, já no idioma certo) acima da cabeça.
+ */
+export function createLevelUpEffect(
+  scene: Phaser.Scene,
+  x: number,
+  y: number,
+  label: string,
+): void {
+  const ring = scene.add
+    .circle(x, y + 6, 46)
+    .setStrokeStyle(4, 0xffd36b, 0.95)
+    .setScale(0.2)
+    .setDepth(y + 160);
+
+  scene.tweens.add({
+    targets: ring,
+    scale: 1.3,
+    alpha: 0,
+    duration: 700,
+    ease: "Cubic.Out",
+    onComplete: () => ring.destroy(),
+  });
+
+  for (let i = 0; i < 14; i++) {
+    const spark = scene.add
+      .circle(
+        x + Phaser.Math.Between(-22, 22),
+        y + Phaser.Math.Between(-4, 16),
+        Phaser.Math.Between(2, 3),
+        0xffe7a3,
+        0.95,
+      )
+      .setDepth(y + 160);
+
+    scene.tweens.add({
+      targets: spark,
+      y: spark.y - Phaser.Math.Between(50, 90),
+      alpha: 0,
+      delay: i * 30,
+      duration: 800,
+      ease: "Sine.Out",
+      onComplete: () => spark.destroy(),
+    });
+  }
+
+  const text = scene.add
+    .text(x, y - 40, label, {
+      fontFamily: "Georgia, serif",
+      fontSize: "18px",
+      fontStyle: "bold",
+      color: "#ffd36b",
+      stroke: "#160d1c",
+      strokeThickness: 5,
+    })
+    .setOrigin(0.5)
+    .setDepth(y + 170);
+
+  scene.tweens.add({
+    targets: text,
+    y: y - 80,
+    alpha: 0,
+    delay: 500,
+    duration: 900,
+    ease: "Cubic.In",
+    onComplete: () => text.destroy(),
+  });
 }

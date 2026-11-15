@@ -71,9 +71,11 @@ import {
   grantItem,
   ownsItem,
 } from "../systems/equipment";
+import { gainXp, getLevelProgress } from "../systems/leveling";
 import {
   createDeathBurst,
   createImpactEffect,
+  createLevelUpEffect,
   createPunchEffect,
   createShockwave,
   createSlamWarning,
@@ -166,6 +168,8 @@ export abstract class AreaScene extends Phaser.Scene {
   private newGameKey!: Phaser.Input.Keyboard.Key;
 
   private hudGraphics!: Phaser.GameObjects.Graphics;
+  /** "NV 3" ao lado das poções. */
+  private levelText!: Phaser.GameObjects.Text;
   private questText!: Phaser.GameObjects.Text;
   private interactionHint!: Phaser.GameObjects.Text;
 
@@ -354,7 +358,7 @@ export abstract class AreaScene extends Phaser.Scene {
     this.transitioning = false;
     this.areaBanner = undefined;
 
-    this.playerHealth = PLAYER_STATS.maxHealth;
+    this.playerHealth = getHeroStats().maxHealth;
     this.facingX = 0;
     this.facingY = 1;
     this.lastAttackAt = -10000;
@@ -507,6 +511,18 @@ export abstract class AreaScene extends Phaser.Scene {
     this.hudGraphics.setScrollFactor(0);
     this.hudGraphics.setDepth(3000);
 
+    this.levelText = this.add
+      .text(330, 54, "", {
+        fontFamily: "Georgia, serif",
+        fontSize: "14px",
+        fontStyle: "bold",
+        color: "#ffd36b",
+        backgroundColor: "#111710e6",
+        padding: { x: 8, y: 4 },
+      })
+      .setScrollFactor(0)
+      .setDepth(3000);
+
     this.questText = this.add
       .text(20, 112, "", {
         fontFamily: "Georgia, serif",
@@ -598,12 +614,29 @@ export abstract class AreaScene extends Phaser.Scene {
     this.hudGraphics.fillStyle(0x592e31, 1);
     this.hudGraphics.fillRect(24, 58, 216, 16);
 
-    const healthWidth = 216 * (this.playerHealth / PLAYER_STATS.maxHealth);
+    const healthWidth =
+      216 * (this.playerHealth / getHeroStats().maxHealth);
 
     if (healthWidth > 0) {
       this.hudGraphics.fillStyle(0xb83e48, 1);
       this.hudGraphics.fillRect(24, 58, healthWidth, 16);
     }
+
+    // Barra de XP embaixo da vida (cheia no nível máximo).
+    const { level, current, needed } = getLevelProgress();
+    const xpWidth = needed > 0 ? 216 * (current / needed) : 216;
+
+    this.hudGraphics.fillStyle(0x111710, 0.9);
+    this.hudGraphics.fillRoundedRect(20, 80, 224, 10, 3);
+    this.hudGraphics.fillStyle(0x3a3220, 1);
+    this.hudGraphics.fillRect(24, 82, 216, 6);
+
+    if (xpWidth > 0) {
+      this.hudGraphics.fillStyle(0xe0b84f, 1);
+      this.hudGraphics.fillRect(24, 82, xpWidth, 6);
+    }
+
+    this.levelText.setText(this.t(TEXTS.level.hud(level)));
 
     // Poções ao lado da barra de vida (cheias e vazias).
     this.hudGraphics.fillStyle(0x111710, 0.9);
@@ -852,15 +885,14 @@ export abstract class AreaScene extends Phaser.Scene {
       return;
     }
 
-    if (this.playerHealth >= PLAYER_STATS.maxHealth) {
+    const { maxHealth, potionHeal } = getHeroStats();
+
+    if (this.playerHealth >= maxHealth) {
       this.statusText.setText(this.t(TEXTS.potions.fullHealth));
       return;
     }
 
-    const heal = Math.min(
-      getHeroStats().potionHeal,
-      PLAYER_STATS.maxHealth - this.playerHealth,
-    );
+    const heal = Math.min(potionHeal, maxHealth - this.playerHealth);
 
     this.lastDrinkAt = this.time.now;
     progress.potions -= 1;
@@ -1215,6 +1247,35 @@ export abstract class AreaScene extends Phaser.Scene {
     }
 
     this.onEnemyDefeated(enemy);
+    this.gainExperience(enemy.definition.stats.xp, x, y);
+  }
+
+  /**
+   * Dá XP ao herói (número dourado onde o inimigo caiu). Se ele subir de
+   * nível: vida cheia (a máxima aumentou), brilho, som e aviso. Salva.
+   */
+  private gainExperience(amount: number, x: number, y: number): void {
+    const levelsGained = gainXp(amount);
+
+    showDamageNumber(this, x, y - 18, amount, "#ffd36b", "+", " XP");
+    saveProgress();
+
+    if (levelsGained > 0) {
+      const { container } = this.player;
+      const { level } = getLevelProgress();
+
+      this.playerHealth = getHeroStats().maxHealth;
+      audio.play("levelUp");
+      createLevelUpEffect(
+        this,
+        container.x,
+        container.y,
+        this.t(TEXTS.level.popup),
+      );
+      this.statusText.setText(this.t(TEXTS.level.up(level)));
+    }
+
+    this.drawHud();
   }
 
   /**
@@ -1255,7 +1316,12 @@ export abstract class AreaScene extends Phaser.Scene {
 
     drawBossHealthBar(boss);
 
-    return boss.health <= 0;
+    if (boss.health > 0) {
+      return false;
+    }
+
+    this.gainExperience(boss.xp, x, y);
+    return true;
   }
 
   /** Tira um inimigo do mapa (ao derrotá-lo ou ao carregar um save). */
