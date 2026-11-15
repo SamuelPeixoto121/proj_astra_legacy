@@ -60,7 +60,8 @@ A história está **completa**: prólogo, **seis capítulos** e um final com cr�
 
 - **Movimentação em 8 direções** com colisão no cenário e câmera que acompanha o herói
 - **Combate corpo a corpo** com alcance e direção do golpe, efeitos de corte,
-  impacto, números de dano e barras de vida
+  impacto, números de dano e barras de vida. Cada golpe que acerta **congela a
+  ação por um instante** (*hit-stop*), o que dá peso aos golpes
 - **Rolamento** (Shift) com invencibilidade: dá para rolar através da investida
   de Kael, para fora do golpe em área da Sentinela ou por dentro de projéteis
 - **Inimigos com perseguição**: o Lobo Corrompido da missão e Aranhas Corrompidas
@@ -109,6 +110,11 @@ A história está **completa**: prólogo, **seis capítulos** e um final com cr�
   herói com os espaços em volta e mochila em grade), **raridade por cor**,
   **arrastar e soltar** e comparação dos atributos antes de trocar. Também dá
   para lutar **no soco** (sem arma) ou **sem armadura**
+- **Níveis e experiência**: inimigos e chefes dão XP (o número dourado "+8 XP"
+  aparece onde caem). São 10 níveis, e cada um dá **mais vida e mais dano** e
+  enche a vida do herói. A curva foi pensada para cerca de um nível por chefe,
+  chegando ao nível máximo antes de Ignis. O HUD mostra o nível e uma barra de
+  XP, e o inventário mostra quanto falta para o próximo nível
 - **Várias áreas** ligadas por passagens, com transição de tela e o nome da área
   aparecendo ao entrar
 - **Tela inicial** com Continuar / Novo jogo (com confirmação antes de apagar o
@@ -209,6 +215,7 @@ src/
     ├── projectiles.ts         Projéteis (inimigos e chefes que atacam de longe)
     ├── bosses.ts              Partes comuns dos chefes
     ├── equipment.ts           Itens, raridades e atributos do herói
+    ├── leveling.ts            Níveis: XP → nível, vida máxima e bônus de dano
     └── saveGame.ts            Salvamento no navegador
 ```
 
@@ -223,6 +230,10 @@ Algumas decisões do projeto:
   `config.ts`, separados da lógica.
 - **Save robusto.** O salvamento tem número de versão e é validado campo a campo
   ao carregar: um save corrompido ou antigo é ignorado em vez de travar o jogo.
+- **Nível calculado, não guardado.** O save guarda só o XP total; o nível, a
+  vida máxima e o bônus de dano são calculados a partir dele, então nunca ficam
+  fora de sincronia. Saves feitos antes dos níveis recebem o XP correspondente
+  ao ponto da história em que estão.
 - **Personagem = corpo físico + desenho.** Cada personagem tem um retângulo
   invisível com física e um desenho que o acompanha. A perseguição dos inimigos
   é uma função só, reaproveitada por todos eles e pelos chefes.
@@ -255,6 +266,7 @@ Algumas decisões do projeto:
 - [x] Capítulo 5: o quinto Fragmento Astral
 - [x] Capítulo 6: a batalha final contra Ignis e o final do jogo
 - [x] Poções de cura, equipamentos e inventário
+- [x] Níveis e experiência
 - [ ] Novo Jogo+ / modo difícil
 - [ ] Mais áreas para explorar depois do final
 
@@ -268,10 +280,11 @@ Desenvolvido por **Samuel Peixoto**: [github.com/SamuelPeixoto121](https://githu
 
 **Astra Legacy** is a top-down 2D dark fantasy action RPG built with **Phaser 4**,
 **TypeScript** (strict) and **Vite**. The complete story (a prologue, six chapters and an ending with credits) features
-8-direction movement, directional melee combat with visual effects, a dodge roll,
+8-direction movement, directional melee combat with visual effects and hit-stop, a dodge roll,
+**XP and 10 levels** (more health and damage per level),
 data-driven enemies (including ranged ones with deflectable projectiles and
 shielded knights that block frontal attacks, living embers that explode, and
-spectres that can only be hit inside torchlight), **six boss fights** (a
+spectres that can only be hit inside torchlight), **seven boss fights** (a
 telegraphed charge, an area slam, a teleporting sorceress with projectile
 volleys, a two-phase ice colossus, a fire herald whose columns leave burning
 pools, a dragon knight duel with combos, parries and counters, and a
