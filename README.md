@@ -115,6 +115,10 @@ A história está **completa**: prólogo, **seis capítulos** e um final com cr�
   enche a vida do herói. A curva foi pensada para cerca de um nível por chefe,
   chegando ao nível máximo antes de Ignis. O HUD mostra o nível e uma barra de
   XP, e o inventário mostra quanto falta para o próximo nível
+- **Novo Jogo+**: depois de derrotar Ignis, a tela inicial libera o Novo Jogo+.
+  A história recomeça, mas o herói **mantém o nível e os itens**, e inimigos e
+  chefes ficam com **50% mais vida e dano** a cada volta (NG+2, NG+3...). O HUD
+  mostra em qual volta você está
 - **Várias áreas** ligadas por passagens, com transição de tela e o nome da área
   aparecendo ao entrar
 - **Tela inicial** com Continuar / Novo jogo (com confirmação antes de apagar o
@@ -216,6 +220,7 @@ src/
     ├── bosses.ts              Partes comuns dos chefes
     ├── equipment.ts           Itens, raridades e atributos do herói
     ├── leveling.ts            Níveis: XP → nível, vida máxima e bônus de dano
+    ├── difficulty.ts          Novo Jogo+: inimigos mais fortes a cada volta
     └── saveGame.ts            Salvamento no navegador
 ```
 
@@ -267,7 +272,7 @@ Algumas decisões do projeto:
 - [x] Capítulo 6: a batalha final contra Ignis e o final do jogo
 - [x] Poções de cura, equipamentos e inventário
 - [x] Níveis e experiência
-- [ ] Novo Jogo+ / modo difícil
+- [x] Novo Jogo+ (inimigos mais fortes, mantendo nível e itens)
 - [ ] Mais áreas para explorar depois do final
 
 ## Autor
@@ -281,7 +286,8 @@ Desenvolvido por **Samuel Peixoto**: [github.com/SamuelPeixoto121](https://githu
 **Astra Legacy** is a top-down 2D dark fantasy action RPG built with **Phaser 4**,
 **TypeScript** (strict) and **Vite**. The complete story (a prologue, six chapters and an ending with credits) features
 8-direction movement, directional melee combat with visual effects and hit-stop, a dodge roll,
-**XP and 10 levels** (more health and damage per level),
+**XP and 10 levels** (more health and damage per level), a **New Game+** mode
+(keep your level and items while enemies grow stronger each cycle),
 data-driven enemies (including ranged ones with deflectable projectiles and
 shielded knights that block frontal attacks, living embers that explode, and
 spectres that can only be hit inside torchlight), **seven boss fights** (a
