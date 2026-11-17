@@ -73,6 +73,7 @@ import {
   ownsItem,
 } from "../systems/equipment";
 import { gainXp, getLevelProgress } from "../systems/leveling";
+import { getEnemyDamageMultiplier } from "../systems/difficulty";
 import {
   createDeathBurst,
   createImpactEffect,
@@ -645,7 +646,9 @@ export abstract class AreaScene extends Phaser.Scene {
       this.hudGraphics.fillRect(24, 82, xpWidth, 6);
     }
 
-    this.levelText.setText(this.t(TEXTS.level.hud(level)));
+    this.levelText.setText(
+      this.t(TEXTS.level.hud(level, progress.newGamePlus)),
+    );
 
     // Poções ao lado da barra de vida (cheias e vazias).
     this.hudGraphics.fillStyle(0x111710, 0.9);
@@ -1402,10 +1405,12 @@ export abstract class AreaScene extends Phaser.Scene {
     this.lastDamageAt = this.time.now;
     audio.play("hurt");
 
-    // A armadura reduz o dano (mínimo de 1).
+    // A armadura reduz o dano (mínimo de 1); no Novo Jogo+ tudo dói mais.
     const amount = Math.max(
       1,
-      Math.round(rawAmount * getHeroStats().damageTaken),
+      Math.round(
+        rawAmount * getHeroStats().damageTaken * getEnemyDamageMultiplier(),
+      ),
     );
 
     const { container } = this.player;

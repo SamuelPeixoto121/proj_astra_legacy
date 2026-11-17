@@ -48,7 +48,8 @@ const SAVE_KEY = "astra-legacy:save";
 // derrotado), então saves antigos com "complete" passam para "return2".
 // Versão 10: níveis (xp). Saves antigos recebem o XP calculado pelo ponto
 // da história em que estão (LEGACY_SAVE_XP em config.ts).
-const SAVE_VERSION = 10;
+// Versão 11: Novo Jogo+ (newGamePlus). Saves antigos ficam na volta 0.
+const SAVE_VERSION = 11;
 const COMPATIBLE_VERSIONS: readonly unknown[] = [
   2,
   3,
@@ -58,6 +59,7 @@ const COMPATIBLE_VERSIONS: readonly unknown[] = [
   7,
   8,
   9,
+  10,
   SAVE_VERSION,
 ];
 
@@ -138,7 +140,15 @@ function parseSave(value: unknown): SaveData | null {
     potions: parsePotions(save.potions),
     ...parseEquipment(save.ownedItems, save.equipped),
     xp: parseXp(save.xp, questStage),
+    newGamePlus: parseNewGamePlus(save.newGamePlus),
   };
+}
+
+/** Volta do Novo Jogo+ (inteiro, 0 ou mais); padrão: 0 (primeira jogada). */
+function parseNewGamePlus(value: unknown): number {
+  return typeof value === "number" && Number.isInteger(value) && value >= 0
+    ? value
+    : 0;
 }
 
 /**

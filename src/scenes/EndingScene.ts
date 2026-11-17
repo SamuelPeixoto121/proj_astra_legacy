@@ -269,6 +269,30 @@ export class EndingScene extends Phaser.Scene {
       duration: 900,
       ease: "Back.Out",
     });
+
+    // Aviso do Novo Jogo+ embaixo do "FIM".
+    const unlocked = this.add
+      .text(
+        this.scale.width / 2,
+        this.scale.height / 2 + 40,
+        this.t(TEXTS.ending.newGamePlusUnlocked),
+        {
+          fontFamily: "Georgia, serif",
+          fontSize: "18px",
+          color: "#f0dfac",
+          stroke: "#2a1a08",
+          strokeThickness: 4,
+        },
+      )
+      .setOrigin(0.5)
+      .setAlpha(0);
+
+    this.tweens.add({
+      targets: unlocked,
+      alpha: 1,
+      delay: 700,
+      duration: 800,
+    });
   }
 
   /** Enter no fim: fecha o final e o jogo continua, em paz. */

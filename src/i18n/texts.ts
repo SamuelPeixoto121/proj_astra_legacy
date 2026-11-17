@@ -670,10 +670,12 @@ export const TEXTS = {
 
   // Níveis do herói (XP).
   level: {
-    hud: (level: number): Localized => ({
-      pt: `NV ${level}`,
-      en: `LV ${level}`,
-    }),
+    // Com Novo Jogo+, mostra a volta: "NV 10  •  NG+1".
+    hud: (level: number, newGamePlus: number): Localized => {
+      const cycle = newGamePlus > 0 ? `  •  NG+${newGamePlus}` : "";
+
+      return { pt: `NV ${level}${cycle}`, en: `LV ${level}${cycle}` };
+    },
     popup: { pt: "SUBIU DE NÍVEL!", en: "LEVEL UP!" },
     up: (level: number): Localized => ({
       pt: `NÍVEL ${level}! MAIS VIDA E MAIS DANO (VIDA CHEIA)`,
@@ -1040,6 +1042,10 @@ export const TEXTS = {
       pt: "Enter  •  Continuar explorando        Esc  •  Tela inicial",
       en: "Enter  •  Keep exploring        Esc  •  Title screen",
     },
+    newGamePlusUnlocked: {
+      pt: "NOVO JOGO+ LIBERADO NA TELA INICIAL",
+      en: "NEW GAME+ UNLOCKED ON THE TITLE SCREEN",
+    },
   },
 
   // Tela inicial.
@@ -1049,6 +1055,15 @@ export const TEXTS = {
     confirmNewGame: {
       pt: "Apagar o progresso e começar?  (Enter)",
       en: "Erase progress and start?  (Enter)",
+    },
+    // Só aparece com o jogo zerado. `next` = a volta que vai começar.
+    newGamePlus: (next: number): Localized => ({
+      pt: next > 1 ? `Novo Jogo+ ${next}` : "Novo Jogo+",
+      en: next > 1 ? `New Game+ ${next}` : "New Game+",
+    }),
+    confirmNewGamePlus: {
+      pt: "Manter nível e itens, inimigos mais fortes?  (Enter)",
+      en: "Keep level and items, stronger enemies?  (Enter)",
     },
     language: { pt: "Idioma: Português", en: "Language: English" },
     languagePanelTitle: { pt: "Escolha o idioma", en: "Choose your language" },

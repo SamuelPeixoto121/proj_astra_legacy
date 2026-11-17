@@ -34,6 +34,8 @@ export interface GameProgress {
   equipped: EquippedItems;
   /** Experiência total do herói (o nível vem daqui: systems/leveling.ts). */
   xp: number;
+  /** Volta do Novo Jogo+ (0 = primeira jogada; ver systems/difficulty.ts). */
+  newGamePlus: number;
 }
 
 function createInitialProgress(): GameProgress {
@@ -50,6 +52,7 @@ function createInitialProgress(): GameProgress {
     ownedItems: [...STARTING_ITEMS],
     equipped: createStartingEquipment(),
     xp: 0,
+    newGamePlus: 0,
   };
 }
 
@@ -59,6 +62,24 @@ export const progress: GameProgress = createInitialProgress();
 /** Volta ao começo de um jogo novo. */
 export function resetProgress(): void {
   Object.assign(progress, createInitialProgress());
+}
+
+/**
+ * Novo Jogo+: recomeça a história do zero, mas o herói mantém o XP (nível),
+ * os itens e o que está equipado. Os inimigos ficam mais fortes (a volta
+ * aumenta em 1). Salva na hora.
+ */
+export function startNewGamePlus(): void {
+  const { xp, ownedItems, equipped, newGamePlus } = progress;
+
+  resetProgress();
+
+  progress.xp = xp;
+  progress.ownedItems = [...ownedItems];
+  progress.equipped = { ...equipped };
+  progress.newGamePlus = newGamePlus + 1;
+
+  saveProgress();
 }
 
 /** Carrega o save. Devolve false se não houver save válido (nada muda). */

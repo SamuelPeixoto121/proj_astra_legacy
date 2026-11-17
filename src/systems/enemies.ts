@@ -22,6 +22,7 @@ import {
   WOLF_STATS,
 } from "../config";
 import type { EnemyKind } from "../types";
+import { scaleEnemyHealth } from "./difficulty";
 import type { CharacterSprite } from "../characters/types";
 import { createWolf } from "../characters/wolf";
 import { createSpider } from "../characters/spider";
@@ -192,6 +193,8 @@ export interface Enemy {
   definition: EnemyDefinition;
   sprite: CharacterSprite;
   healthBar: Phaser.GameObjects.Graphics;
+  /** Vida máxima (a dos atributos, mais forte no Novo Jogo+). */
+  maxHealth: number;
   health: number;
   defeated: boolean;
   /** Momento (em ms) do último ataque deste inimigo. */
@@ -228,12 +231,15 @@ export function spawnEnemy(
   const healthBar = scene.add.graphics();
   healthBar.setDepth(3000);
 
+  const maxHealth = scaleEnemyHealth(definition.stats.maxHealth);
+
   return {
     kind,
     definition,
     sprite,
     healthBar,
-    health: definition.stats.maxHealth,
+    maxHealth,
+    health: maxHealth,
     defeated: false,
     lastAttackAt: -10000,
     home: { x, y },
@@ -264,7 +270,7 @@ export function drawEnemyHealthBar(enemy: Enemy): void {
   bar.fillRect(x, y, width, 7);
 
   const healthWidth =
-    width * (enemy.health / enemy.definition.stats.maxHealth);
+    width * (enemy.health / enemy.maxHealth);
 
   if (healthWidth > 0) {
     bar.fillStyle(enemy.definition.colors.healthBar, 1);

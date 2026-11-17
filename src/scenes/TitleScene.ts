@@ -1,4 +1,5 @@
-// Tela inicial: título, menu (Continuar / Novo jogo / Idioma) e fundo animado.
+// Tela inicial: título, menu (Continuar / Novo Jogo+ / Novo jogo / Idioma) e
+// fundo animado. "Novo Jogo+" só aparece com o jogo zerado (Ignis derrotado).
 // É a primeira cena do jogo. "Idioma" abre o painel de idioma.
 //
 // Teclado: ↑ ↓ (ou W S) escolhem, Enter (ou E, J, Espaço) confirma,
@@ -11,7 +12,12 @@ import { TEXTS, type Localized } from "../i18n/texts";
 import { LANGUAGE_CHANGED_EVENT } from "../i18n/page";
 import { audio } from "../audio/engine";
 import { clearSave, loadGame } from "../systems/saveGame";
-import { progress, resetProgress } from "../systems/progress";
+import {
+  loadProgress,
+  progress,
+  resetProgress,
+  startNewGamePlus,
+} from "../systems/progress";
 import { Menu, type MenuOption } from "../ui/Menu";
 import { LanguagePanel } from "../ui/LanguagePanel";
 import { AREA_SCENE_KEYS, TITLE_SCENE_KEY, startFromSave } from "./areas";
@@ -22,8 +28,15 @@ export class TitleScene extends Phaser.Scene {
   private menu!: Menu;
   private languagePanel!: LanguagePanel;
   private hasSave = false;
-  /** true depois do primeiro Enter em "Novo jogo" com um save existente. */
-  private confirmingNewGame = false;
+  /**
+   * Opção esperando o segundo Enter (confirmação), ou null. "Novo jogo" pede
+   * confirmação com um save existente; "Novo Jogo+" sempre pede.
+   */
+  private confirming: "newGame" | "newGamePlus" | null = null;
+  /** Volta do Novo Jogo+ que pode começar (0 = jogo ainda não zerado). */
+  private nextNewGamePlus = 0;
+  /** Posição de "Idioma" no menu (para voltar a ela). */
+  private languageIndex = 0;
   private leaving = false;
 
   private glowOuter!: Phaser.GameObjects.Arc;
@@ -44,9 +57,14 @@ export class TitleScene extends Phaser.Scene {
   }
 
   create(): void {
-    this.confirmingNewGame = false;
+    this.confirming = null;
     this.leaving = false;
-    this.hasSave = loadGame() !== null;
+
+    const save = loadGame();
+
+    this.hasSave = save !== null;
+    this.nextNewGamePlus =
+      save?.questStage === "complete" ? save.newGamePlus + 1 : 0;
 
     // A música da floresta já toca no menu e continua no jogo novo.
     audio.setDrums(false);
@@ -60,7 +78,7 @@ export class TitleScene extends Phaser.Scene {
 
     this.menu = new Menu(this);
     this.menu.onSelectionChange = () => {
-      this.confirmingNewGame = false;
+      this.confirming = null;
     };
     this.languagePanel = new LanguagePanel(this);
 
@@ -228,15 +246,30 @@ export class TitleScene extends Phaser.Scene {
       });
     }
 
+    if (this.nextNewGamePlus > 0) {
+      options.push({
+        label: () =>
+          this.t(
+            this.confirming === "newGamePlus"
+              ? TEXTS.title.confirmNewGamePlus
+              : TEXTS.title.newGamePlus(this.nextNewGamePlus),
+          ),
+        color: () =>
+          this.confirming === "newGamePlus" ? COLOR_WARNING : "#ffd36b",
+        onSelect: () => this.selectNewGamePlus(),
+      });
+    }
+
     options.push(
       {
         label: () =>
           this.t(
-            this.confirmingNewGame
+            this.confirming === "newGame"
               ? TEXTS.title.confirmNewGame
               : TEXTS.title.newGame,
           ),
-        color: () => (this.confirmingNewGame ? COLOR_WARNING : undefined),
+        color: () =>
+          this.confirming === "newGame" ? COLOR_WARNING : undefined,
         onSelect: () => this.selectNewGame(),
       },
       {
@@ -245,14 +278,33 @@ export class TitleScene extends Phaser.Scene {
       },
     );
 
-    this.confirmingNewGame = false;
+    this.languageIndex = options.length - 1;
+    this.confirming = null;
     this.menu.setOptions(options, selected);
+  }
+
+  /** Novo Jogo+: confirma, carrega o save zerado e recomeça mais forte. */
+  private selectNewGamePlus(): void {
+    if (this.confirming !== "newGamePlus") {
+      this.confirming = "newGamePlus";
+      audio.play("warning");
+      this.menu.refresh();
+      return;
+    }
+
+    this.leave(() => {
+      if (loadProgress()) {
+        startNewGamePlus();
+      }
+
+      this.scene.start(AREA_SCENE_KEYS.forest);
+    });
   }
 
   private selectNewGame(): void {
     // Com um save existente, pede confirmação antes de apagar.
-    if (this.hasSave && !this.confirmingNewGame) {
-      this.confirmingNewGame = true;
+    if (this.hasSave && this.confirming !== "newGame") {
+      this.confirming = "newGame";
       audio.play("warning");
       this.menu.refresh();
       return;
@@ -270,7 +322,7 @@ export class TitleScene extends Phaser.Scene {
 
     this.languagePanel.open(() => {
       // Volta ao menu com "Idioma" selecionado.
-      this.showMainMenu(this.hasSave ? 2 : 1);
+      this.showMainMenu(this.languageIndex);
       this.refreshTexts();
     });
 

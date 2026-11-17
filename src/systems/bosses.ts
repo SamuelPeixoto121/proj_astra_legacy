@@ -4,6 +4,7 @@
 
 import type Phaser from "phaser";
 import type { CharacterSprite } from "../characters/types";
+import { scaleEnemyHealth } from "./difficulty";
 
 export interface BossStyle {
   barWidth: number;
@@ -70,11 +71,14 @@ export function createBoss(
     nameText.setScrollFactor(0).setFontSize(20);
   }
 
+  // Mais vida no Novo Jogo+.
+  const maxHealth = scaleEnemyHealth(stats.maxHealth);
+
   return {
     sprite,
     style,
-    maxHealth: stats.maxHealth,
-    health: stats.maxHealth,
+    maxHealth,
+    health: maxHealth,
     hitRange: stats.hitRange,
     xp: stats.xp,
     healthBar,

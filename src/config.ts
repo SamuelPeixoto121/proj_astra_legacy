@@ -126,6 +126,15 @@ export const HIT_STOP = {
   deflect: 40,
 } as const;
 
+// Novo Jogo+ (liberado depois de derrotar Ignis; lógica em systems/difficulty.ts):
+// recomeça a história mantendo nível e itens. A cada volta, inimigos e
+// chefes ficam com mais vida e dão mais dano (0.5 = +50% por volta;
+// NG+2 = +100%).
+export const NEW_GAME_PLUS = {
+  healthPerCycle: 0.5,
+  damagePerCycle: 0.5,
+} as const;
+
 // Níveis do herói (lógica em systems/leveling.ts). Cada inimigo e chefe tem
 // `xp` (experiência ao ser derrotado) nos atributos dele, mais abaixo.
 // - totalXp: XP total para ALCANÇAR cada nível (índice 0 = nível 1). A
