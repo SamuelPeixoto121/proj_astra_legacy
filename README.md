@@ -119,12 +119,15 @@ A história está **completa**: prólogo, **seis capítulos** e um final com cr�
   A história recomeça, mas o herói **mantém o nível e os itens**, e inimigos e
   chefes ficam com **50% mais vida e dano** a cada volta (NG+2, NG+3...). O HUD
   mostra em qual volta você está
+- **11 conquistas** (Primeiro Duelo, Intocável, Sem Remédio, Espelho...): um
+  aviso com som aparece ao desbloquear, e a lista fica na tela inicial e no
+  menu de pausa. Elas valem para sempre, mesmo começando um jogo novo
 - **Várias áreas** ligadas por passagens, com transição de tela e o nome da área
   aparecendo ao entrar
 - **Tela inicial** com Continuar / Novo jogo (com confirmação antes de apagar o
-  progresso) / Idioma, fundo animado e navegação por teclado ou mouse
+  progresso) / Idioma / Conquistas, fundo animado e navegação por teclado ou mouse
 - **Menu de pausa** (Esc): o jogo congela por completo, com opções de som,
-  idioma e volta à tela inicial
+  idioma, conquistas e volta à tela inicial
 - **Sistema de missões** em etapas e **diálogos** que mudam conforme o progresso
 - **Salvamento automático** e **checkpoints** (Pedras Astrais): ao ser derrotado,
   o jogador volta ao último checkpoint sem perder o progresso
@@ -148,7 +151,7 @@ A história está **completa**: prólogo, **seis capítulos** e um final com cr�
 | `E` | Conversar / avançar diálogo |
 | `L` | Trocar idioma (PT/EN) |
 | `M` | Ligar/desligar o som |
-| `Esc` | Menu de pausa (Continuar, Som, Idioma, Tela inicial) |
+| `Esc` | Menu de pausa (Continuar, Som, Idioma, Conquistas, Tela inicial) |
 | `R` | Voltar ao último checkpoint (na tela de derrota) |
 | `Enter` | Continuar explorando (na tela de vitória) |
 | `N` | Começar um novo jogo (na tela de derrota) |
@@ -211,7 +214,7 @@ src/
 ├── world/                     Cenários, geometria, escuridão, tochas, selo, portal e Fragmento Astral
 ├── effects/                   Efeitos visuais de combate
 ├── audio/                     Motor de áudio, efeitos sonoros e música gerados por código
-├── ui/                        Menu, painel de idioma e ícones dos itens
+├── ui/                        Menu, painéis de idioma e conquistas, aviso de conquista, ícones dos itens
 ├── utils/                     Formas auxiliares de desenho
 └── systems/
     ├── progress.ts            Progresso do jogador, compartilhado entre as áreas
@@ -222,6 +225,7 @@ src/
     ├── equipment.ts           Itens, raridades e atributos do herói
     ├── leveling.ts            Níveis: XP → nível, vida máxima e bônus de dano
     ├── difficulty.ts          Novo Jogo+: inimigos mais fortes a cada volta
+    ├── achievements.ts        Conquistas, guardadas à parte do save
     └── saveGame.ts            Salvamento no navegador
 ```
 
@@ -243,6 +247,9 @@ Algumas decisões do projeto:
   vida máxima e o bônus de dano são calculados a partir dele, então nunca ficam
   fora de sincronia. Saves feitos antes dos níveis recebem o XP correspondente
   ao ponto da história em que estão.
+- **Conquistas fora do save.** Ficam guardadas à parte (como o idioma), então
+  um jogo novo não as apaga e o formato do save não precisou mudar. Saves
+  antigos recebem na hora as conquistas do que já foi feito.
 - **Personagem = corpo físico + desenho.** Cada personagem tem um retângulo
   invisível com física e um desenho que o acompanha. A perseguição dos inimigos
   é uma função só, reaproveitada por todos eles e pelos chefes.
@@ -277,6 +284,7 @@ Algumas decisões do projeto:
 - [x] Poções de cura, equipamentos e inventário
 - [x] Níveis e experiência
 - [x] Novo Jogo+ (inimigos mais fortes, mantendo nível e itens)
+- [x] Conquistas
 - [ ] Mais áreas para explorar depois do final
 
 ## Autor
@@ -292,6 +300,7 @@ Desenvolvido por **Samuel Peixoto**: [github.com/SamuelPeixoto121](https://githu
 8-direction movement, directional melee combat with visual effects and hit-stop, a dodge roll,
 **XP and 10 levels** (more health and damage per level), a **New Game+** mode
 (keep your level and items while enemies grow stronger each cycle),
+**11 achievements** that persist across new games,
 data-driven enemies (including ranged ones with deflectable projectiles and
 shielded knights that block frontal attacks, living embers that explode, and
 spectres that can only be hit inside torchlight), **seven boss fights** (a
