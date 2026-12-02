@@ -1,9 +1,10 @@
-// Tela inicial: título, menu (Continuar / Novo Jogo+ / Novo jogo / Idioma) e
-// fundo animado. "Novo Jogo+" só aparece com o jogo zerado (Ignis derrotado).
-// É a primeira cena do jogo. "Idioma" abre o painel de idioma.
+// Tela inicial: título, menu (Continuar / Novo Jogo+ / Novo jogo / Idioma /
+// Conquistas) e fundo animado. "Novo Jogo+" só aparece com o jogo zerado
+// (Ignis derrotado). É a primeira cena do jogo. "Idioma" e "Conquistas"
+// abrem painéis por cima.
 //
 // Teclado: ↑ ↓ (ou W S) escolhem, Enter (ou E, J, Espaço) confirma,
-// Esc fecha o painel de idioma, L abre o painel, M liga/desliga o som.
+// Esc fecha o painel aberto, L abre o painel de idioma, M liga/desliga o som.
 // Mouse também funciona (ver ui/Menu.ts).
 
 import Phaser from "phaser";
@@ -20,6 +21,7 @@ import {
 } from "../systems/progress";
 import { Menu, type MenuOption } from "../ui/Menu";
 import { LanguagePanel } from "../ui/LanguagePanel";
+import { AchievementsPanel } from "../ui/AchievementsPanel";
 import { AREA_SCENE_KEYS, TITLE_SCENE_KEY, startFromSave } from "./areas";
 
 const COLOR_WARNING = "#ff9aa8";
@@ -27,6 +29,7 @@ const COLOR_WARNING = "#ff9aa8";
 export class TitleScene extends Phaser.Scene {
   private menu!: Menu;
   private languagePanel!: LanguagePanel;
+  private achievementsPanel!: AchievementsPanel;
   private hasSave = false;
   /**
    * Opção esperando o segundo Enter (confirmação), ou null. "Novo jogo" pede
@@ -37,6 +40,8 @@ export class TitleScene extends Phaser.Scene {
   private nextNewGamePlus = 0;
   /** Posição de "Idioma" no menu (para voltar a ela). */
   private languageIndex = 0;
+  /** Posição de "Conquistas" no menu. */
+  private achievementsIndex = 0;
   private leaving = false;
 
   private glowOuter!: Phaser.GameObjects.Arc;
@@ -81,6 +86,7 @@ export class TitleScene extends Phaser.Scene {
       this.confirming = null;
     };
     this.languagePanel = new LanguagePanel(this);
+    this.achievementsPanel = new AchievementsPanel(this);
 
     this.showMainMenu(0);
     this.layout();
@@ -184,6 +190,7 @@ export class TitleScene extends Phaser.Scene {
 
     this.menu.setPosition(centerX, menuTop);
     this.languagePanel.setPosition(centerX, menuTop + 46);
+    this.achievementsPanel.layout();
 
     this.hint.setPosition(centerX, height - 30);
 
@@ -220,7 +227,8 @@ export class TitleScene extends Phaser.Scene {
   private refreshTexts(): void {
     this.subtitle.setText(this.t(TEXTS.page.subtitle));
 
-    const hint = this.languagePanel.isOpen
+    const hint =
+      this.languagePanel.isOpen || this.achievementsPanel.isOpen
       ? TEXTS.title.panelHint
       : TEXTS.title.hint;
     const sound = audio.isMuted() ? TEXTS.title.soundOff : TEXTS.title.soundOn;
@@ -276,9 +284,14 @@ export class TitleScene extends Phaser.Scene {
         label: () => this.t(TEXTS.title.language),
         onSelect: () => this.openLanguagePanel(),
       },
+      {
+        label: () => this.t(TEXTS.achievements.menu),
+        onSelect: () => this.openAchievementsPanel(),
+      },
     );
 
-    this.languageIndex = options.length - 1;
+    this.languageIndex = options.length - 2;
+    this.achievementsIndex = options.length - 1;
     this.confirming = null;
     this.menu.setOptions(options, selected);
   }
@@ -329,6 +342,22 @@ export class TitleScene extends Phaser.Scene {
     this.refreshTexts();
   }
 
+  private openAchievementsPanel(): void {
+    this.menu.setOptions([]);
+    // O painel é grande: o título sai da frente enquanto ele está aberto.
+    this.logo.setVisible(false);
+    this.subtitle.setVisible(false);
+
+    this.achievementsPanel.open(() => {
+      this.logo.setVisible(true);
+      this.subtitle.setVisible(true);
+      this.showMainMenu(this.achievementsIndex);
+      this.refreshTexts();
+    });
+
+    this.refreshTexts();
+  }
+
   /** Escurece a tela e então executa `next` (abrir o jogo). */
   private leave(next: () => void): void {
     this.leaving = true;
@@ -372,6 +401,12 @@ export class TitleScene extends Phaser.Scene {
         this.languagePanel.close();
       } else {
         this.languagePanel.update();
+      }
+    } else if (this.achievementsPanel.isOpen) {
+      if (JustDown(this.keys.back)) {
+        this.achievementsPanel.close();
+      } else {
+        this.achievementsPanel.update();
       }
     } else {
       if (JustDown(this.keys.language)) {

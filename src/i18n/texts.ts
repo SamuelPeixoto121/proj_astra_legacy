@@ -1,14 +1,17 @@
 // Todos os textos do jogo em português (pt) e inglês (en).
 // Para corrigir ou traduzir um texto, altere apenas este arquivo.
 
-import type {
-  EnemyKind,
-  EquipmentSlot,
-  ItemId,
-  Language,
-  QuestStage,
-  Rarity,
+import {
+  ITEM_IDS,
+  type EnemyKind,
+  type EquipmentSlot,
+  type ItemId,
+  type Language,
+  type QuestStage,
+  type Rarity,
 } from "../types";
+import { ACHIEVEMENT_GOALS, LEVEL_STATS } from "../config";
+import type { AchievementId } from "../systems/achievements";
 
 export type Localized<T = string> = Record<Language, T>;
 
@@ -1046,6 +1049,87 @@ export const TEXTS = {
       pt: "NOVO JOGO+ LIBERADO NA TELA INICIAL",
       en: "NEW GAME+ UNLOCKED ON THE TITLE SCREEN",
     },
+  },
+
+  // Conquistas (systems/achievements.ts): aviso, lista e cada conquista.
+  achievements: {
+    menu: { pt: "Conquistas", en: "Achievements" },
+    title: (unlocked: number, total: number): Localized => ({
+      pt: `Conquistas  ${unlocked}/${total}`,
+      en: `Achievements  ${unlocked}/${total}`,
+    }),
+    toast: { pt: "CONQUISTA DESBLOQUEADA", en: "ACHIEVEMENT UNLOCKED" },
+    progress: (current: number, goal: number): string => `(${current}/${goal})`,
+    list: {
+      firstDuel: {
+        name: { pt: "Primeiro Duelo", en: "First Duel" },
+        description: { pt: "Derrotar Kael", en: "Defeat Kael" },
+      },
+      torchbearer: {
+        name: { pt: "Portador da Luz", en: "Torchbearer" },
+        description: {
+          pt: "Acender todas as tochas do Cemitério de Dragões",
+          en: "Light every torch in the Dragon Graveyard",
+        },
+      },
+      mirror: {
+        name: { pt: "Espelho", en: "Mirror" },
+        description: {
+          pt: `Rebater ${ACHIEVEMENT_GOALS.deflects} projéteis com a espada`,
+          en: `Deflect ${ACHIEVEMENT_GOALS.deflects} projectiles with your sword`,
+        },
+      },
+      chainReaction: {
+        name: { pt: "Reação em Cadeia", en: "Chain Reaction" },
+        description: {
+          pt: "A explosão de uma Brasa Viva derrota outro inimigo",
+          en: "A Living Ember's blast defeats another enemy",
+        },
+      },
+      ironFists: {
+        name: { pt: "Punhos de Ferro", en: "Iron Fists" },
+        description: {
+          pt: "Derrotar um chefe sem arma (no soco)",
+          en: "Defeat a boss with no weapon (bare fists)",
+        },
+      },
+      untouchable: {
+        name: { pt: "Intocável", en: "Untouchable" },
+        description: {
+          pt: "Derrotar um chefe sem levar dano na luta",
+          en: "Defeat a boss without taking damage",
+        },
+      },
+      noPotions: {
+        name: { pt: "Sem Remédio", en: "No Remedy" },
+        description: {
+          pt: "Derrotar Ignis sem beber poção na luta",
+          en: "Defeat Ignis without drinking a potion",
+        },
+      },
+      veteran: {
+        name: { pt: "Veterano", en: "Veteran" },
+        description: {
+          pt: `Chegar ao nível ${LEVEL_STATS.totalXp.length}`,
+          en: `Reach level ${LEVEL_STATS.totalXp.length}`,
+        },
+      },
+      fullArsenal: {
+        name: { pt: "Arsenal Completo", en: "Full Arsenal" },
+        description: {
+          pt: `Ter todos os ${ITEM_IDS.length} itens`,
+          en: `Own all ${ITEM_IDS.length} items`,
+        },
+      },
+      legend: {
+        name: { pt: "Lenda de Astra", en: "Legend of Astra" },
+        description: { pt: "Terminar o jogo", en: "Finish the game" },
+      },
+      beyondLegend: {
+        name: { pt: "Além da Lenda", en: "Beyond Legend" },
+        description: { pt: "Terminar o Novo Jogo+", en: "Finish New Game+" },
+      },
+    } satisfies Record<AchievementId, { name: Localized; description: Localized }>,
   },
 
   // Tela inicial.

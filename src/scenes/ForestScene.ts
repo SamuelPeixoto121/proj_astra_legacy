@@ -32,7 +32,6 @@ import {
   createBoss,
   destroyBoss,
   drawBossHealthBar,
-  showBossUi,
   type Boss,
 } from "../systems/bosses";
 import { createForestWorld, type ForestWorld } from "../world/forest";
@@ -455,7 +454,7 @@ export class ForestScene extends AreaScene {
 
     this.kaelState = "chasing";
 
-    showBossUi(this.kael);
+    this.startBossFight(this.kael);
     audio.setDrums(true);
   }
 
@@ -647,6 +646,7 @@ export class ForestScene extends AreaScene {
   private defeatKael(): void {
     progress.kaelDefeated = true;
     progress.questStage = "ruins";
+    this.checkProgressAchievements();
 
     const { x, y } = this.kael.sprite.body;
 

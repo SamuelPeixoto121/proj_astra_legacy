@@ -40,7 +40,6 @@ import {
   createBoss,
   destroyBoss,
   drawBossHealthBar,
-  showBossUi,
   type Boss,
 } from "../systems/bosses";
 import { createVolcanoWorld, isOnLava } from "../world/volcano";
@@ -411,7 +410,7 @@ export class VolcanoScene extends AreaScene {
 
     setHeraldAwake(this.heraldSprite, true);
     this.herald.nameText.setText(this.t(TEXTS.bosses.herald.name));
-    showBossUi(this.herald);
+    this.startBossFight(this.herald);
 
     this.cameras.main.shake(250, 0.006);
     this.statusText.setText(this.t(TEXTS.bosses.herald.appeared));

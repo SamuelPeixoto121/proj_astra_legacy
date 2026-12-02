@@ -35,7 +35,6 @@ import {
   createBoss,
   destroyBoss,
   drawBossHealthBar,
-  showBossUi,
   type Boss,
 } from "../systems/bosses";
 import { HOARD_DOOR, createCoinBurst, createHoardWorld } from "../world/hoard";
@@ -292,7 +291,7 @@ export class HoardScene extends AreaScene {
     audio.play("roar");
 
     this.ignis.nameText.setText(this.t(TEXTS.bosses.ignis.name));
-    showBossUi(this.ignis);
+    this.startBossFight(this.ignis);
     this.statusText.setText(this.t(TEXTS.bosses.ignis.landed));
     audio.setDrums(true);
 
@@ -1164,6 +1163,12 @@ export class HoardScene extends AreaScene {
   private defeatIgnis(): void {
     progress.questStage = "complete";
     saveProgress();
+
+    if (this.bossFightPotions === 0) {
+      this.unlockAchievement("noPotions");
+    }
+
+    this.checkProgressAchievements();
 
     // A partir daqui é uma cena: o herói fica parado e nada mais machuca.
     this.ignisState = "defeated";

@@ -25,7 +25,6 @@ import {
   createBoss,
   destroyBoss,
   drawBossHealthBar,
-  showBossUi,
   type Boss,
 } from "../systems/bosses";
 import { createRuinsWorld } from "../world/ruins";
@@ -255,7 +254,7 @@ export class RuinsScene extends AreaScene {
     this.sentinelState = "awake";
 
     setSentinelAwake(this.sentinelSprite, true);
-    showBossUi(this.sentinel);
+    this.startBossFight(this.sentinel);
 
     this.cameras.main.shake(250, 0.006);
     this.statusText.setText(this.t(TEXTS.bosses.sentinel.appeared));

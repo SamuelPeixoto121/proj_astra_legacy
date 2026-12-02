@@ -39,7 +39,6 @@ import {
   createBoss,
   destroyBoss,
   drawBossHealthBar,
-  showBossUi,
   type Boss,
 } from "../systems/bosses";
 import { createSwampWorld, isInMud } from "../world/swamp";
@@ -320,7 +319,7 @@ export class SwampScene extends AreaScene {
     this.teleportReadyAt = now;
 
     setWitchAwake(this.witchSprite, true);
-    showBossUi(this.witch);
+    this.startBossFight(this.witch);
 
     this.cameras.main.shake(250, 0.005);
     this.statusText.setText(this.t(TEXTS.bosses.witch.appeared));

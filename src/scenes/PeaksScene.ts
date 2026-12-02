@@ -38,7 +38,6 @@ import {
   createBoss,
   destroyBoss,
   drawBossHealthBar,
-  showBossUi,
   type Boss,
 } from "../systems/bosses";
 import { createPeaksWorld, isOnIce } from "../world/peaks";
@@ -389,7 +388,7 @@ export class PeaksScene extends AreaScene {
 
     setFrostColossusAwake(this.colossusSprite, true);
     this.colossus.nameText.setText(this.t(this.getColossusName()));
-    showBossUi(this.colossus);
+    this.startBossFight(this.colossus);
 
     this.cameras.main.shake(250, 0.006);
     this.statusText.setText(this.t(TEXTS.bosses.colossus.appeared));

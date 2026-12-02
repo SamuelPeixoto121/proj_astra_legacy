@@ -45,7 +45,6 @@ import {
   createBoss,
   destroyBoss,
   drawBossHealthBar,
-  showBossUi,
   type Boss,
 } from "../systems/bosses";
 import { createGraveyardWorld } from "../world/graveyard";
@@ -357,6 +356,7 @@ export class GraveyardScene extends AreaScene {
 
     if (this.litTorches.size === this.torches.length) {
       audio.play("shrine");
+      this.unlockAchievement("torchbearer");
     }
   }
 
@@ -524,7 +524,7 @@ export class GraveyardScene extends AreaScene {
 
     setDragonKnightAwake(this.knightSprite, true);
     this.knight.nameText.setText(this.t(TEXTS.bosses.dragonKnight.name));
-    showBossUi(this.knight);
+    this.startBossFight(this.knight);
 
     this.cameras.main.shake(250, 0.006);
     this.statusText.setText(this.t(TEXTS.bosses.dragonKnight.appeared));

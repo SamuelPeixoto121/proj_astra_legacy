@@ -27,6 +27,7 @@ export type SfxName =
   | "roar" // rugido distante de Ignis
   | "fragment" // Fragmento Astral
   | "levelUp" // herói subiu de nível
+  | "achievement" // conquista desbloqueada
   | "victory"
   | "defeat";
 
@@ -391,6 +392,12 @@ export function playSfx(
       // Arpejo subindo e uma nota longa e suave por baixo.
       chime(ctx, out, [523, 659, 784, 1047, 1319], 0.07, { gain: 0.09, duration: 0.6 });
       tone(ctx, out, { freq: 262, duration: 0.9, type: "triangle", gain: 0.06, delay: 0.3 });
+      return;
+
+    case "achievement":
+      // Dois toques brilhantes, como um sino pequeno.
+      chime(ctx, out, [1319, 1760, 2093], 0.06, { gain: 0.08, duration: 0.7 });
+      tone(ctx, out, { freq: 660, duration: 0.5, type: "triangle", gain: 0.05, delay: 0.12 });
       return;
 
     case "victory":

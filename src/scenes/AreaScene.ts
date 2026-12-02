@@ -19,7 +19,7 @@ import {
   SHRINE_ACTIVATION_RANGE,
   type CheckpointId,
 } from "../config";
-import type { AreaId, ItemId } from "../types";
+import { ITEM_IDS, type AreaId, type ItemId } from "../types";
 import { TEXTS, type Localized } from "../i18n/texts";
 import { LANGUAGE_CHANGED_EVENT } from "../i18n/page";
 import { clearSave } from "../systems/saveGame";
@@ -43,7 +43,13 @@ import {
   type Projectile,
   type ProjectileOptions,
 } from "../systems/projectiles";
-import { drawBossHealthBar, type Boss } from "../systems/bosses";
+import { drawBossHealthBar, showBossUi, type Boss } from "../systems/bosses";
+import {
+  addDeflects,
+  unlockAchievementId,
+  type AchievementId,
+} from "../systems/achievements";
+import { showAchievementToast } from "../ui/achievementToast";
 import {
   animatePlayerWalk,
   animatePunch,
@@ -72,7 +78,12 @@ import {
   grantItem,
   ownsItem,
 } from "../systems/equipment";
-import { gainXp, getLevelProgress } from "../systems/leveling";
+import {
+  MAX_LEVEL,
+  gainXp,
+  getLevel,
+  getLevelProgress,
+} from "../systems/leveling";
 import { getEnemyDamageMultiplier } from "../systems/difficulty";
 import {
   createDeathBurst,
@@ -202,6 +213,13 @@ export abstract class AreaScene extends Phaser.Scene {
   /** Até quando (relógio do jogo, ms) a ação fica congelada; 0 = não está. */
   private hitStopUntil = 0;
 
+  /**
+   * Golpes levados e poções bebidas desde que a luta com o chefe começou
+   * (startBossFight), para as conquistas "Intocável" e "Sem Remédio".
+   */
+  protected bossFightHits = 0;
+  protected bossFightPotions = 0;
+
   private dialogueOpen = false;
   private dialogueSource?: DialogueSource;
   private onDialogueClose?: () => void;
@@ -307,6 +325,8 @@ export abstract class AreaScene extends Phaser.Scene {
     this.restoreAreaState();
     this.onAreaEntered();
     this.applyLanguage();
+    // Saves de antes das conquistas: desbloqueia o que já foi feito.
+    this.checkProgressAchievements();
 
     if (data.statusMessage) {
       this.statusText.setText(this.t(data.statusMessage));
@@ -371,6 +391,8 @@ export abstract class AreaScene extends Phaser.Scene {
     this.lastDrinkAt = -10000;
     this.rollingUntil = 0;
     this.lastRollAt = -10000;
+    this.bossFightHits = 0;
+    this.bossFightPotions = 0;
 
     // A cena pode ter sido reaberta no meio de um congelamento.
     this.hitStopUntil = 0;
@@ -907,6 +929,7 @@ export abstract class AreaScene extends Phaser.Scene {
     const heal = Math.min(potionHeal, maxHealth - this.playerHealth);
 
     this.lastDrinkAt = this.time.now;
+    this.bossFightPotions += 1;
     progress.potions -= 1;
     this.playerHealth += heal;
     saveProgress();
@@ -961,6 +984,7 @@ export abstract class AreaScene extends Phaser.Scene {
       this.statusText.setText(
         this.t(TEXTS.equipment.obtained(TEXTS.items[pickup.itemId].name)),
       );
+      this.checkProgressAchievements();
       return false;
     });
   }
@@ -1131,7 +1155,7 @@ export abstract class AreaScene extends Phaser.Scene {
 
   /** O golpe de espada destrói projéteis na frente do herói. */
   private deflectProjectiles(): boolean {
-    let deflected = false;
+    let deflected = 0;
 
     this.projectiles = this.projectiles.filter((projectile) => {
       const { x, y } = projectile.container;
@@ -1141,16 +1165,20 @@ export abstract class AreaScene extends Phaser.Scene {
       }
 
       destroyProjectile(this, projectile);
-      deflected = true;
+      deflected += 1;
       return false;
     });
 
-    if (deflected) {
+    if (deflected > 0) {
       audio.play("deflect");
       this.hitStop(HIT_STOP.deflect);
+
+      if (addDeflects(deflected)) {
+        this.unlockAchievement("mirror");
+      }
     }
 
-    return deflected;
+    return deflected > 0;
   }
 
   /**
@@ -1331,9 +1359,64 @@ export abstract class AreaScene extends Phaser.Scene {
         this.t(TEXTS.level.popup),
       );
       this.statusText.setText(this.t(TEXTS.level.up(level)));
+      this.checkProgressAchievements();
     }
 
     this.drawHud();
+  }
+
+  // ---------------------------------------------------------------------------
+  // Conquistas (systems/achievements.ts)
+  // ---------------------------------------------------------------------------
+
+  /** Desbloqueia uma conquista; na primeira vez, mostra o aviso com som. */
+  protected unlockAchievement(id: AchievementId): void {
+    if (!unlockAchievementId(id)) {
+      return;
+    }
+
+    audio.play("achievement");
+    showAchievementToast(
+      this,
+      this.t(TEXTS.achievements.toast),
+      this.t(TEXTS.achievements.list[id].name),
+    );
+  }
+
+  /**
+   * Conquistas que dependem só do progresso salvo (chefe derrotado, nível,
+   * itens, final). Chamada ao entrar na área e quando o progresso muda.
+   */
+  protected checkProgressAchievements(): void {
+    if (progress.kaelDefeated) {
+      this.unlockAchievement("firstDuel");
+    }
+
+    if (getLevel() >= MAX_LEVEL) {
+      this.unlockAchievement("veteran");
+    }
+
+    if (ITEM_IDS.every((id) => ownsItem(id))) {
+      this.unlockAchievement("fullArsenal");
+    }
+
+    if (progress.questStage === "complete") {
+      this.unlockAchievement("legend");
+
+      if (progress.newGamePlus > 0) {
+        this.unlockAchievement("beyondLegend");
+      }
+    }
+  }
+
+  /**
+   * Começa a luta com um chefe: mostra a barra de vida e zera a contagem
+   * de golpes levados e poções bebidas (conquistas).
+   */
+  protected startBossFight(boss: Boss): void {
+    this.bossFightHits = 0;
+    this.bossFightPotions = 0;
+    showBossUi(boss);
   }
 
   /**
@@ -1379,6 +1462,15 @@ export abstract class AreaScene extends Phaser.Scene {
     }
 
     this.gainExperience(boss.xp, x, y);
+
+    if (this.bossFightHits === 0) {
+      this.unlockAchievement("untouchable");
+    }
+
+    if (progress.equipped.weapon === null) {
+      this.unlockAchievement("ironFists");
+    }
+
     return true;
   }
 
@@ -1403,6 +1495,7 @@ export abstract class AreaScene extends Phaser.Scene {
     }
 
     this.lastDamageAt = this.time.now;
+    this.bossFightHits += 1;
     audio.play("hurt");
 
     // A armadura reduz o dano (mínimo de 1); no Novo Jogo+ tudo dói mais.
@@ -1979,6 +2072,7 @@ export abstract class AreaScene extends Phaser.Scene {
 
       if (other.health <= 0) {
         this.defeatEnemy(other);
+        this.unlockAchievement("chainReaction");
       }
     }
   }

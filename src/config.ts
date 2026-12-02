@@ -135,6 +135,13 @@ export const NEW_GAME_PLUS = {
   damagePerCycle: 0.5,
 } as const;
 
+// Conquistas (lógica em systems/achievements.ts):
+// - deflects: quantos projéteis rebater com a espada para "Espelho"
+//   (a contagem soma todas as jogadas).
+export const ACHIEVEMENT_GOALS = {
+  deflects: 20,
+} as const;
+
 // Níveis do herói (lógica em systems/leveling.ts). Cada inimigo e chefe tem
 // `xp` (experiência ao ser derrotado) nos atributos dele, mais abaixo.
 // - totalXp: XP total para ALCANÇAR cada nível (índice 0 = nível 1). A
