@@ -172,6 +172,7 @@ Depois abra **http://localhost:5173** no navegador.
 | `npm run typecheck` | Verifica os tipos do TypeScript |
 | `npm run build` | Verifica os tipos e gera a versão de produção em `dist/` |
 | `npm run preview` | Abre a versão de produção localmente |
+| `npm run balance` | Tabela de balanceamento dos chefes (1ª jogada e Novo Jogo+) |
 
 A cada push na branch `main`, o GitHub Actions gera o build e publica o jogo
 automaticamente no GitHub Pages (`.github/workflows/deploy.yml`).
@@ -232,7 +233,10 @@ Algumas decisões do projeto:
   que obriga a ter as duas traduções. Trocar de idioma atualiza o jogo inteiro e,
   por meio de um evento, a página HTML, sem o jogo depender do HTML.
 - **Balanceamento em um só lugar.** Vida, dano, velocidade e alcance ficam em
-  `config.ts`, separados da lógica.
+  `config.ts`, separados da lógica. O script `scripts/balance.mjs`
+  (`npm run balance`) lê esses mesmos números e mostra, para cada chefe,
+  quantos golpes o herói precisa para vencer e quantos aguenta, na primeira
+  jogada e no Novo Jogo+. Assim dá para ver o efeito de um ajuste antes de jogar.
 - **Save robusto.** O salvamento tem número de versão e é validado campo a campo
   ao carregar: um save corrompido ou antigo é ignorado em vez de travar o jogo.
 - **Nível calculado, não guardado.** O save guarda só o XP total; o nível, a
