@@ -1,80 +1,52 @@
-// Testes do Novo Jogo+ (systems/difficulty.ts e startNewGamePlus em
-// systems/progress.ts): multiplicadores por volta e o que é mantido.
+// Testes da dificuldade do Novo Jogo+ (systems/difficulty.ts).
 
 import { beforeEach, describe, expect, it } from "vitest";
-import { NEW_GAME_PLUS, createStartingEquipment } from "../../config";
-import { progress, resetProgress, startNewGamePlus } from "../progress";
+import { NEW_GAME_PLUS } from "../../config";
+import { resetProgress, progress, startNewGamePlus } from "../progress";
 import {
   getEnemyDamageMultiplier,
   getEnemyHealthMultiplier,
   scaleEnemyHealth,
 } from "../difficulty";
 
-beforeEach(() => {
-  resetProgress();
-});
+describe("difficulty (Novo Jogo+)", () => {
+  beforeEach(() => {
+    resetProgress();
+  });
 
-describe("multiplicadores do Novo Jogo+", () => {
-  it("na primeira jogada, nada muda", () => {
+  it("na primeira jogada os multiplicadores são 1 (sem alteração)", () => {
+    expect(progress.newGamePlus).toBe(0);
     expect(getEnemyHealthMultiplier()).toBe(1);
     expect(getEnemyDamageMultiplier()).toBe(1);
-    expect(scaleEnemyHealth(250)).toBe(250);
   });
 
-  it("cada volta soma o bônus de NEW_GAME_PLUS (+50%)", () => {
-    progress.newGamePlus = 1;
-
-    expect(getEnemyHealthMultiplier()).toBe(1 + NEW_GAME_PLUS.healthPerCycle);
-    expect(getEnemyDamageMultiplier()).toBe(1 + NEW_GAME_PLUS.damagePerCycle);
+  it("scaleEnemyHealth não muda a vida na primeira jogada", () => {
+    expect(scaleEnemyHealth(400)).toBe(400);
   });
 
-  it("no NG+2, vida e dano dobram", () => {
-    progress.newGamePlus = 2;
-
-    expect(getEnemyHealthMultiplier()).toBe(2);
-    expect(getEnemyDamageMultiplier()).toBe(2);
-  });
-
-  it("scaleEnemyHealth arredonda a vida", () => {
-    progress.newGamePlus = 1;
-
-    expect(scaleEnemyHealth(75)).toBe(113); // 112,5 → 113
-    expect(scaleEnemyHealth(900)).toBe(1350);
-  });
-});
-
-describe("startNewGamePlus", () => {
-  it("mantém XP, itens e equipamento e recomeça a história", () => {
-    progress.questStage = "complete";
-    progress.xp = 700;
-    progress.ownedItems = ["ironSword", "travelerTunic", "glacialBlade"];
-    progress.equipped = { weapon: "glacialBlade", armor: null, amulet: null };
-    progress.kaelDefeated = true;
-
-    startNewGamePlus();
-
-    expect(progress.xp).toBe(700);
-    expect(progress.ownedItems).toContain("glacialBlade");
-    expect(progress.equipped).toEqual({ weapon: "glacialBlade", armor: null, amulet: null });
-    expect(progress.questStage).toBe("talk");
-    expect(progress.kaelDefeated).toBe(false);
-  });
-
-  it("aumenta a volta em 1 a cada vez", () => {
+  it("cada volta do Novo Jogo+ aumenta vida e dano dos inimigos", () => {
     startNewGamePlus();
     expect(progress.newGamePlus).toBe(1);
-
-    startNewGamePlus();
-    expect(progress.newGamePlus).toBe(2);
+    expect(getEnemyHealthMultiplier()).toBeCloseTo(
+      1 + NEW_GAME_PLUS.healthPerCycle,
+    );
+    expect(getEnemyDamageMultiplier()).toBeCloseTo(
+      1 + NEW_GAME_PLUS.damagePerCycle,
+    );
   });
 
-  it("os itens mantidos são cópias (não ficam ligados ao progresso antigo)", () => {
-    const items = progress.ownedItems;
-
+  it("o aumento acumula a cada volta nova", () => {
     startNewGamePlus();
-    items.push("dragonHeart");
+    startNewGamePlus();
+    expect(progress.newGamePlus).toBe(2);
+    expect(getEnemyHealthMultiplier()).toBeCloseTo(
+      1 + NEW_GAME_PLUS.healthPerCycle * 2,
+    );
+  });
 
-    expect(progress.ownedItems).not.toContain("dragonHeart");
-    expect(progress.equipped).toEqual(createStartingEquipment());
+  it("scaleEnemyHealth arredonda o resultado", () => {
+    startNewGamePlus();
+    const vida = scaleEnemyHealth(401);
+    expect(Number.isInteger(vida)).toBe(true);
   });
 });

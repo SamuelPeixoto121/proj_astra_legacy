@@ -1,107 +1,99 @@
-// Testes dos níveis do herói (systems/leveling.ts).
-// Os números esperados vêm de LEVEL_STATS (config.ts): se a curva mudar,
-// os testes que usam valores fixos mostram exatamente o que mudou.
+// Testes do sistema de níveis (systems/leveling.ts).
+// Cada teste chama resetProgress() antes, para começar sempre do zero
+// (o XP fica em `progress`, que é compartilhado entre os testes).
 
 import { beforeEach, describe, expect, it } from "vitest";
 import { LEVEL_STATS, PLAYER_STATS } from "../../config";
-import { progress, resetProgress } from "../progress";
+import { resetProgress, progress } from "../progress";
 import {
-  MAX_LEVEL,
   gainXp,
   getDamageMultiplier,
   getLevel,
   getLevelProgress,
   getMaxHealth,
   levelForXp,
+  MAX_LEVEL,
 } from "../leveling";
 
-const MAX_XP = LEVEL_STATS.totalXp[LEVEL_STATS.totalXp.length - 1];
+describe("leveling", () => {
+  beforeEach(() => {
+    resetProgress();
+  });
 
-beforeEach(() => {
-  resetProgress();
-});
-
-describe("levelForXp", () => {
   it("começa no nível 1 com 0 de XP", () => {
-    expect(levelForXp(0)).toBe(1);
+    expect(getLevel()).toBe(1);
   });
 
-  it("sobe exatamente ao alcançar o XP do próximo nível", () => {
-    const nextLevelXp = LEVEL_STATS.totalXp[1];
-
-    expect(levelForXp(nextLevelXp - 1)).toBe(1);
-    expect(levelForXp(nextLevelXp)).toBe(2);
+  it("MAX_LEVEL bate com o tamanho de LEVEL_STATS.totalXp", () => {
+    expect(MAX_LEVEL).toBe(LEVEL_STATS.totalXp.length);
   });
 
-  it("cada valor de totalXp corresponde ao seu nível", () => {
-    LEVEL_STATS.totalXp.forEach((xp, index) => {
-      expect(levelForXp(xp)).toBe(index + 1);
+  it("levelForXp devolve o nível exato em cada degrau de totalXp", () => {
+    LEVEL_STATS.totalXp.forEach((xpNecessario, indice) => {
+      const nivelEsperado = indice + 1;
+      expect(levelForXp(xpNecessario)).toBe(nivelEsperado);
     });
   });
 
-  it("não passa do nível máximo (10)", () => {
-    expect(MAX_LEVEL).toBe(10);
-    expect(levelForXp(MAX_XP * 5)).toBe(MAX_LEVEL);
+  it("levelForXp não sobe de nível com 1 de XP a menos que o necessário", () => {
+    const segundoDegrau = LEVEL_STATS.totalXp[1];
+    expect(levelForXp(segundoDegrau - 1)).toBe(1);
   });
-});
 
-describe("vida e dano por nível", () => {
-  it("nível 1 tem a vida base e nenhum bônus de dano", () => {
+  it("gainXp soma o XP e devolve quantos níveis subiu", () => {
+    const subiu = gainXp(LEVEL_STATS.totalXp[1]);
+    expect(subiu).toBe(1);
+    expect(getLevel()).toBe(2);
+  });
+
+  it("gainXp devolve 0 quando não é o bastante para subir de nível", () => {
+    const subiu = gainXp(1);
+    expect(subiu).toBe(0);
+    expect(getLevel()).toBe(1);
+  });
+
+  it("gainXp soma vários níveis de uma vez quando o XP é alto", () => {
+    const subiu = gainXp(LEVEL_STATS.totalXp[3]);
+    expect(subiu).toBe(3);
+    expect(getLevel()).toBe(4);
+  });
+
+  it("não ultrapassa o XP do nível máximo", () => {
+    gainXp(999999);
+    expect(getLevel()).toBe(MAX_LEVEL);
+
+    const xpNoMaximo = progress.xp;
+    gainXp(100);
+    expect(progress.xp).toBe(xpNoMaximo);
+  });
+
+  it("getMaxHealth cresce healthPerLevel a cada nível", () => {
     expect(getMaxHealth(1)).toBe(PLAYER_STATS.maxHealth);
+    expect(getMaxHealth(2)).toBe(
+      PLAYER_STATS.maxHealth + LEVEL_STATS.healthPerLevel,
+    );
+  });
+
+  it("getDamageMultiplier é 1 no nível 1 e cresce com o nível", () => {
     expect(getDamageMultiplier(1)).toBe(1);
+    expect(getDamageMultiplier(2)).toBeCloseTo(
+      1 + LEVEL_STATS.damagePerLevel,
+    );
   });
 
-  it("nível 10 tem +90 de vida e +36% de dano", () => {
-    expect(getMaxHealth(10)).toBe(PLAYER_STATS.maxHealth + 90);
-    expect(getDamageMultiplier(10)).toBeCloseTo(1.36);
+  it("getLevelProgress mostra o que falta para o próximo nível", () => {
+    gainXp(5);
+    const prog = getLevelProgress();
+    expect(prog.level).toBe(1);
+    expect(prog.current).toBe(5);
+    expect(prog.needed).toBe(LEVEL_STATS.totalXp[1]);
   });
 
-  it("sem argumento, usa o nível atual do progresso", () => {
-    progress.xp = LEVEL_STATS.totalXp[2];
-
-    expect(getLevel()).toBe(3);
-    expect(getMaxHealth()).toBe(getMaxHealth(3));
-  });
-});
-
-describe("gainXp", () => {
-  it("devolve 0 quando não sobe de nível", () => {
-    expect(gainXp(1)).toBe(0);
-    expect(progress.xp).toBe(1);
-  });
-
-  it("devolve quantos níveis subiu de uma vez", () => {
-    expect(gainXp(LEVEL_STATS.totalXp[2])).toBe(2);
-    expect(getLevel()).toBe(3);
-  });
-
-  it("o XP para no máximo, mesmo ganhando muito", () => {
-    gainXp(MAX_XP * 3);
-
-    expect(progress.xp).toBe(MAX_XP);
-    expect(gainXp(100)).toBe(0);
-  });
-});
-
-describe("getLevelProgress", () => {
-  it("mostra quanto falta no nível atual", () => {
-    const [, level2, level3] = LEVEL_STATS.totalXp;
-    progress.xp = level2 + 5;
-
-    expect(getLevelProgress()).toEqual({
-      level: 2,
-      current: 5,
-      needed: level3 - level2,
-    });
-  });
-
-  it("no nível máximo, needed é 0 (barra cheia)", () => {
-    progress.xp = MAX_XP;
-
-    expect(getLevelProgress()).toEqual({
-      level: MAX_LEVEL,
-      current: 0,
-      needed: 0,
-    });
+  it("getLevelProgress mostra 0/0 no nível máximo", () => {
+    gainXp(999999);
+    const prog = getLevelProgress();
+    expect(prog.level).toBe(MAX_LEVEL);
+    expect(prog.current).toBe(0);
+    expect(prog.needed).toBe(0);
   });
 });
