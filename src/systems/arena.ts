@@ -54,9 +54,11 @@ interface ArenaRun {
   index: number;
   /** Vida do herói levada de uma luta para a próxima. */
   playerHealth: number;
+  /** Cronômetro: tempo de luta somado até agora (ms). */
+  elapsedMs: number;
 }
 
-const run: ArenaRun = { active: false, index: 0, playerHealth: 0 };
+const run: ArenaRun = { active: false, index: 0, playerHealth: 0, elapsedMs: 0 };
 
 export function isArenaActive(): boolean {
   return run.active;
@@ -69,6 +71,21 @@ export function getArenaBoss(): ArenaBoss {
 /** Quantos chefes já foram derrotados nesta tentativa. */
 export function getArenaDefeatedCount(): number {
   return run.index;
+}
+
+/**
+ * Soma tempo ao cronômetro. A cena chama a cada quadro, só durante a luta
+ * (pausa, inventário e a transição entre chefes não contam).
+ */
+export function addArenaTime(deltaMs: number): void {
+  if (run.active && deltaMs > 0) {
+    run.elapsedMs += deltaMs;
+  }
+}
+
+/** Tempo de luta da tentativa atual (ms). */
+export function getArenaTime(): number {
+  return run.elapsedMs;
 }
 
 /** Vida com que o herói começa a luta atual. */
@@ -104,6 +121,7 @@ export function startArenaRun(maxHealth: number): void {
   run.active = true;
   run.index = 0;
   run.playerHealth = maxHealth;
+  run.elapsedMs = 0;
 
   progress.newGamePlus = 0;
   progress.potions = POTION_STATS.max;

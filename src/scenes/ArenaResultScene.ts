@@ -1,5 +1,6 @@
 // Resultado da Arena: abre por cima da área (pausada) quando o herói vence
-// o último chefe ou é derrotado. Mostra quantos chefes caíram e oferece
+// o último chefe ou é derrotado. Mostra quantos chefes caíram, o tempo e o
+// recorde (systems/arenaRecord.ts), e oferece
 // "Tentar de novo" ou "Tela inicial" (Esc também volta à tela inicial).
 
 import Phaser from "phaser";
@@ -8,13 +9,18 @@ import { TEXTS, type Localized } from "../i18n/texts";
 import { audio } from "../audio/engine";
 import { progress } from "../systems/progress";
 import { Menu } from "../ui/Menu";
+import { formatRunTime, type ArenaRecord } from "../systems/arenaRecord";
 import { ARENA_RESULT_SCENE_KEY, TITLE_SCENE_KEY, startArena } from "./areas";
 
 export interface ArenaResultSceneData {
   /** Chave da cena da área que foi pausada. */
   areaKey: string;
   victory: boolean;
-  defeated: number;
+  /** Esta tentativa. */
+  run: ArenaRecord;
+  /** O recorde (já contando esta tentativa). */
+  best: ArenaRecord;
+  isNewRecord: boolean;
   total: number;
 }
 
@@ -25,6 +31,8 @@ export class ArenaResultScene extends Phaser.Scene {
   private overlay!: Phaser.GameObjects.Rectangle;
   private title!: Phaser.GameObjects.Text;
   private summary!: Phaser.GameObjects.Text;
+  private timeText!: Phaser.GameObjects.Text;
+  private record!: Phaser.GameObjects.Text;
   private hint!: Phaser.GameObjects.Text;
   private menu!: Menu;
   private backKey!: Phaser.Input.Keyboard.Key;
@@ -53,11 +61,42 @@ export class ArenaResultScene extends Phaser.Scene {
       .setOrigin(0.5);
 
     this.summary = this.add
-      .text(0, 0, this.t(TEXTS.arena.defeatedCount(data.defeated, data.total)), {
+      .text(0, 0, this.t(TEXTS.arena.defeatedCount(data.run.defeated, data.total)), {
         fontFamily: "Georgia, serif",
         fontSize: "22px",
         color: "#f0dfac",
       })
+      .setOrigin(0.5);
+
+    this.timeText = this.add
+      .text(0, 0, this.t(TEXTS.arena.time(formatRunTime(data.run.timeMs))), {
+        fontFamily: "Georgia, serif",
+        fontSize: "22px",
+        color: "#ffb37a",
+      })
+      .setOrigin(0.5);
+
+    // Novo recorde em destaque; senão, o recorde atual.
+    this.record = this.add
+      .text(
+        0,
+        0,
+        this.t(
+          data.isNewRecord
+            ? TEXTS.arena.newRecord
+            : TEXTS.arena.best(
+                data.best.defeated,
+                data.total,
+                formatRunTime(data.best.timeMs),
+              ),
+        ),
+        {
+          fontFamily: "Georgia, serif",
+          fontSize: data.isNewRecord ? "24px" : "18px",
+          fontStyle: data.isNewRecord ? "bold" : "normal",
+          color: data.isNewRecord ? "#ffe08a" : "#c8d6b0",
+        },
+      )
       .setOrigin(0.5);
 
     this.hint = this.add
@@ -107,9 +146,13 @@ export class ArenaResultScene extends Phaser.Scene {
     const centerX = width / 2;
 
     this.overlay.setSize(width, height);
-    this.title.setPosition(centerX, height * 0.3);
-    this.summary.setPosition(centerX, height * 0.3 + 60);
-    this.menu.setPosition(centerX, height * 0.56);
+    const top = height * 0.24;
+
+    this.title.setPosition(centerX, top);
+    this.summary.setPosition(centerX, top + 60);
+    this.timeText.setPosition(centerX, top + 96);
+    this.record.setPosition(centerX, top + 134);
+    this.menu.setPosition(centerX, Math.max(top + 200, height * 0.6));
     this.hint.setPosition(centerX, height - 30);
   }
 

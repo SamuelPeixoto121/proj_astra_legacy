@@ -6,11 +6,13 @@ import { ARENA, POTION_STATS } from "../../config";
 import { progress, resetProgress } from "../progress";
 import {
   ARENA_BOSSES,
+  addArenaTime,
   advanceArena,
   endArenaRun,
   getArenaBoss,
   getArenaDefeatedCount,
   getArenaPlayerHealth,
+  getArenaTime,
   healBetweenBosses,
   isArenaActive,
   startArenaRun,
@@ -85,6 +87,25 @@ describe("arena", () => {
 
     expect(advanceArena(100, 100)).toBe(false);
     expect(getArenaDefeatedCount()).toBe(ARENA_BOSSES.length);
+  });
+
+  it("o cronômetro começa em zero e soma o tempo de cada quadro", () => {
+    startArenaRun(100);
+    expect(getArenaTime()).toBe(0);
+
+    addArenaTime(16);
+    addArenaTime(17);
+    expect(getArenaTime()).toBe(33);
+  });
+
+  it("o cronômetro ignora tempo negativo e zera numa tentativa nova", () => {
+    startArenaRun(100);
+    addArenaTime(500);
+    addArenaTime(-100);
+    expect(getArenaTime()).toBe(500);
+
+    startArenaRun(100);
+    expect(getArenaTime()).toBe(0);
   });
 
   it("endArenaRun encerra a tentativa", () => {

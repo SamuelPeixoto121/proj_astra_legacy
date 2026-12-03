@@ -52,11 +52,18 @@ import {
 } from "../systems/achievements";
 import { showAchievementToast } from "../ui/achievementToast";
 import {
+  formatRunTime,
+  recordArenaRun,
+  type ArenaRecord,
+} from "../systems/arenaRecord";
+import {
   ARENA_BOSSES,
+  addArenaTime,
   advanceArena,
   getArenaBoss,
   getArenaDefeatedCount,
   getArenaPlayerHealth,
+  getArenaTime,
   isArenaActive,
 } from "../systems/arena";
 import type { ArenaResultSceneData } from "./ArenaResultScene";
@@ -194,6 +201,8 @@ export abstract class AreaScene extends Phaser.Scene {
   private hudGraphics!: Phaser.GameObjects.Graphics;
   /** "NV 3" ao lado das poções. */
   private levelText!: Phaser.GameObjects.Text;
+  /** Arena: cronômetro no topo da tela (só existe durante a Arena). */
+  private arenaTimerText?: Phaser.GameObjects.Text;
   private questText!: Phaser.GameObjects.Text;
   private interactionHint!: Phaser.GameObjects.Text;
 
@@ -1489,6 +1498,47 @@ export abstract class AreaScene extends Phaser.Scene {
     }
 
     this.playerHealth = getArenaPlayerHealth(getHeroStats().maxHealth);
+
+    this.arenaTimerText = this.add
+      .text(this.scale.width / 2, 18, formatRunTime(getArenaTime()), {
+        fontFamily: "Georgia, serif",
+        fontSize: "20px",
+        fontStyle: "bold",
+        color: "#ffb37a",
+        backgroundColor: "#111710e6",
+        padding: { x: 12, y: 6 },
+      })
+      .setOrigin(0.5, 0)
+      .setScrollFactor(0)
+      .setDepth(3000);
+
+    this.scale.on("resize", this.placeArenaTimer, this);
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      this.scale.off("resize", this.placeArenaTimer, this);
+      this.arenaTimerText = undefined;
+    });
+  }
+
+  private placeArenaTimer(): void {
+    this.arenaTimerText?.setX(this.scale.width / 2);
+  }
+
+  /**
+   * Cronômetro da Arena: soma o tempo do quadro enquanto a luta acontece
+   * (não conta depois que o chefe cai nem nas telas por cima).
+   */
+  private updateArenaTimer(deltaMs: number): void {
+    if (
+      !isArenaActive() ||
+      this.arenaBossDown ||
+      this.gameOver ||
+      this.transitioning
+    ) {
+      return;
+    }
+
+    addArenaTime(deltaMs);
+    this.arenaTimerText?.setText(formatRunTime(getArenaTime()));
   }
 
   /** Chefe da Arena vencido: espera um pouco e vai para o próximo. */
@@ -1526,10 +1576,19 @@ export abstract class AreaScene extends Phaser.Scene {
     this.gameOver = true;
     this.getPhysicsBody(this.player).setVelocity(0, 0);
 
+    const run: ArenaRecord = {
+      timeMs: Math.round(getArenaTime()),
+      defeated: getArenaDefeatedCount(),
+      date: new Date().toISOString(),
+    };
+    const { best, isNewRecord } = recordArenaRun(run);
+
     const data: ArenaResultSceneData = {
       areaKey: this.scene.key,
       victory,
-      defeated: getArenaDefeatedCount(),
+      run,
+      best,
+      isNewRecord,
       total: ARENA_BOSSES.length,
     };
 
@@ -1788,7 +1847,11 @@ export abstract class AreaScene extends Phaser.Scene {
   // Loop principal (roda a cada quadro)
   // ---------------------------------------------------------------------------
 
-  update(): void {
+  update(_time: number, delta: number): void {
+    // O cronômetro da Arena conta antes do hit-stop (o congelamento faz
+    // parte da luta).
+    this.updateArenaTimer(delta);
+
     // Congelamento do golpe (hit-stop): nada se mexe até ele acabar.
     if (this.updateHitStop()) {
       return;

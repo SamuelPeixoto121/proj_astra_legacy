@@ -1075,6 +1075,15 @@ export const TEXTS = {
       en: `Bosses defeated: ${defeated}/${total}`,
     }),
     retry: { pt: "Tentar de novo", en: "Try again" },
+    time: (time: string): Localized => ({
+      pt: `Tempo: ${time}`,
+      en: `Time: ${time}`,
+    }),
+    best: (defeated: number, total: number, time: string): Localized => ({
+      pt: `Recorde: ${defeated}/${total} chefes em ${time}`,
+      en: `Best: ${defeated}/${total} bosses in ${time}`,
+    }),
+    newRecord: { pt: "NOVO RECORDE!", en: "NEW RECORD!" },
   },
 
   // Conquistas (systems/achievements.ts): aviso, lista e cada conquista.
