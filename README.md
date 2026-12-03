@@ -175,6 +175,8 @@ Depois abra **http://localhost:5173** no navegador.
 | `npm run typecheck` | Verifica os tipos do TypeScript |
 | `npm run build` | Verifica os tipos e gera a versão de produção em `dist/` |
 | `npm run preview` | Abre a versão de produção localmente |
+| `npm test` | Roda os testes automatizados (Vitest) |
+| `npm run test:watch` | Roda os testes de novo a cada alteração |
 | `npm run balance` | Tabela de balanceamento dos chefes (1ª jogada e Novo Jogo+) |
 
 A cada push na branch `main`, o GitHub Actions gera o build e publica o jogo
@@ -185,6 +187,7 @@ automaticamente no GitHub Pages (`.github/workflows/deploy.yml`).
 - **[Phaser 4](https://phaser.io/)**: engine de jogos 2D (renderização, física Arcade, tweens)
 - **[TypeScript](https://www.typescriptlang.org/)** em modo `strict`
 - **[Vite](https://vite.dev/)**: servidor de desenvolvimento e build
+- **[Vitest](https://vitest.dev/)**: testes automatizados
 
 ## Arquitetura
 
@@ -226,6 +229,7 @@ src/
     ├── leveling.ts            Níveis: XP → nível, vida máxima e bônus de dano
     ├── difficulty.ts          Novo Jogo+: inimigos mais fortes a cada volta
     ├── achievements.ts        Conquistas, guardadas à parte do save
+    ├── __tests__/             Testes automatizados (níveis, equipamento, Novo Jogo+)
     └── saveGame.ts            Salvamento no navegador
 ```
 
@@ -247,6 +251,11 @@ Algumas decisões do projeto:
   vida máxima e o bônus de dano são calculados a partir dele, então nunca ficam
   fora de sincronia. Saves feitos antes dos níveis recebem o XP correspondente
   ao ponto da história em que estão.
+- **Testes automatizados.** As regras que não dependem da tela (níveis e XP,
+  atributos do equipamento, dificuldade do Novo Jogo+) têm testes com Vitest em
+  `src/systems/__tests__/` (`npm test`). Os valores esperados vêm do próprio
+  `config.ts`, então um ajuste de balanceamento não quebra os testes, mas uma
+  regra errada sim.
 - **Conquistas fora do save.** Ficam guardadas à parte (como o idioma), então
   um jogo novo não as apaga e o formato do save não precisou mudar. Saves
   antigos recebem na hora as conquistas do que já foi feito.
@@ -285,6 +294,7 @@ Algumas decisões do projeto:
 - [x] Níveis e experiência
 - [x] Novo Jogo+ (inimigos mais fortes, mantendo nível e itens)
 - [x] Conquistas
+- [x] Testes automatizados (Vitest)
 - [ ] Mais áreas para explorar depois do final
 
 ## Autor
@@ -315,6 +325,8 @@ drag-and-drop inventory with item rarities and stat comparison, multiple areas
 with transitions, a staged quest system, dialogue, **autosave with checkpoints**,
 and full **Portuguese/English** localization. All graphics, sound effects and
 music are generated procedurally in code (Web Audio API) — no image or audio files.
+The core game rules (leveling, equipment stats, New Game+ scaling) are covered by
+automated tests with **Vitest** (`npm test`).
 
 **[Play it in your browser](https://samuelpeixoto121.github.io/proj_astra_legacy/)**,
 or run it locally with `npm install` and `npm run dev`, then open http://localhost:5173.
