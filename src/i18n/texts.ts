@@ -1051,6 +1051,32 @@ export const TEXTS = {
     },
   },
 
+  // Modo Arena (systems/arena.ts): os 7 chefes em sequência.
+  arena: {
+    menu: { pt: "Arena", en: "Arena" },
+    // Nome grande ao entrar em cada luta.
+    banner: (round: number, total: number, boss: string): Localized => ({
+      pt: `ARENA  ${round}/${total}\n${boss}`,
+      en: `ARENA  ${round}/${total}\n${boss}`,
+    }),
+    quest: (round: number, total: number, boss: string): Localized => ({
+      pt: `ARENA: CHEFE ${round} DE ${total}\nDerrote ${boss}.`,
+      en: `ARENA: BOSS ${round} OF ${total}\nDefeat ${boss}.`,
+    }),
+    status: { pt: "MODO ARENA", en: "ARENA MODE" },
+    bossDefeated: {
+      pt: "CHEFE DERROTADO! VIDA RECUPERADA EM PARTE...",
+      en: "BOSS DEFEATED! SOME HEALTH RESTORED...",
+    },
+    victoryTitle: { pt: "ARENA VENCIDA!", en: "ARENA CLEARED!" },
+    defeatTitle: { pt: "DERROTA NA ARENA", en: "DEFEATED IN THE ARENA" },
+    defeatedCount: (defeated: number, total: number): Localized => ({
+      pt: `Chefes derrotados: ${defeated}/${total}`,
+      en: `Bosses defeated: ${defeated}/${total}`,
+    }),
+    retry: { pt: "Tentar de novo", en: "Try again" },
+  },
+
   // Conquistas (systems/achievements.ts): aviso, lista e cada conquista.
   achievements: {
     menu: { pt: "Conquistas", en: "Achievements" },

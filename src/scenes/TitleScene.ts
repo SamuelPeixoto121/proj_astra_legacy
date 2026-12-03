@@ -1,6 +1,6 @@
-// Tela inicial: título, menu (Continuar / Novo Jogo+ / Novo jogo / Idioma /
-// Conquistas) e fundo animado. "Novo Jogo+" só aparece com o jogo zerado
-// (Ignis derrotado). É a primeira cena do jogo. "Idioma" e "Conquistas"
+// Tela inicial: título, menu (Continuar / Novo Jogo+ / Arena / Novo jogo /
+// Idioma / Conquistas) e fundo animado. "Novo Jogo+" só aparece com o save
+// zerado (Ignis derrotado); "Arena", depois de zerar o jogo uma vez. É a primeira cena do jogo. "Idioma" e "Conquistas"
 // abrem painéis por cima.
 //
 // Teclado: ↑ ↓ (ou W S) escolhem, Enter (ou E, J, Espaço) confirma,
@@ -22,7 +22,14 @@ import {
 import { Menu, type MenuOption } from "../ui/Menu";
 import { LanguagePanel } from "../ui/LanguagePanel";
 import { AchievementsPanel } from "../ui/AchievementsPanel";
-import { AREA_SCENE_KEYS, TITLE_SCENE_KEY, startFromSave } from "./areas";
+import {
+  AREA_SCENE_KEYS,
+  TITLE_SCENE_KEY,
+  startArena,
+  startFromSave,
+} from "./areas";
+import { isAchievementUnlocked } from "../systems/achievements";
+import { endArenaRun } from "../systems/arena";
 
 const COLOR_WARNING = "#ff9aa8";
 
@@ -38,6 +45,8 @@ export class TitleScene extends Phaser.Scene {
   private confirming: "newGame" | "newGamePlus" | null = null;
   /** Volta do Novo Jogo+ que pode começar (0 = jogo ainda não zerado). */
   private nextNewGamePlus = 0;
+  /** true = o jogo já foi zerado uma vez (libera a Arena). */
+  private arenaUnlocked = false;
   /** Posição de "Idioma" no menu (para voltar a ela). */
   private languageIndex = 0;
   /** Posição de "Conquistas" no menu. */
@@ -65,11 +74,16 @@ export class TitleScene extends Phaser.Scene {
     this.confirming = null;
     this.leaving = false;
 
+    // Voltando da Arena: o progresso volta a ser o do save.
+    endArenaRun();
+
     const save = loadGame();
 
     this.hasSave = save !== null;
     this.nextNewGamePlus =
       save?.questStage === "complete" ? save.newGamePlus + 1 : 0;
+    this.arenaUnlocked =
+      save?.questStage === "complete" || isAchievementUnlocked("legend");
 
     // A música da floresta já toca no menu e continua no jogo novo.
     audio.setDrums(false);
@@ -265,6 +279,14 @@ export class TitleScene extends Phaser.Scene {
         color: () =>
           this.confirming === "newGamePlus" ? COLOR_WARNING : "#ffd36b",
         onSelect: () => this.selectNewGamePlus(),
+      });
+    }
+
+    if (this.arenaUnlocked) {
+      options.push({
+        label: () => this.t(TEXTS.arena.menu),
+        color: () => "#ffb37a",
+        onSelect: () => this.leave(() => startArena(this)),
       });
     }
 

@@ -8,6 +8,7 @@
 
 import Phaser from "phaser";
 import {
+  ARENA,
   AREA_BANNER,
   AREA_FADE_TIME,
   CHECKPOINTS,
@@ -50,6 +51,15 @@ import {
   type AchievementId,
 } from "../systems/achievements";
 import { showAchievementToast } from "../ui/achievementToast";
+import {
+  ARENA_BOSSES,
+  advanceArena,
+  getArenaBoss,
+  getArenaDefeatedCount,
+  getArenaPlayerHealth,
+  isArenaActive,
+} from "../systems/arena";
+import type { ArenaResultSceneData } from "./ArenaResultScene";
 import {
   animatePlayerWalk,
   animatePunch,
@@ -96,6 +106,7 @@ import {
   showDamageNumber,
 } from "../effects/combatEffects";
 import {
+  ARENA_RESULT_SCENE_KEY,
   AREA_SCENE_KEYS,
   EQUIPMENT_SCENE_KEY,
   PAUSE_SCENE_KEY,
@@ -220,6 +231,9 @@ export abstract class AreaScene extends Phaser.Scene {
   protected bossFightHits = 0;
   protected bossFightPotions = 0;
 
+  /** Arena: o chefe desta área já caiu (o herói não leva mais dano). */
+  private arenaBossDown = false;
+
   private dialogueOpen = false;
   private dialogueSource?: DialogueSource;
   private onDialogueClose?: () => void;
@@ -324,6 +338,11 @@ export abstract class AreaScene extends Phaser.Scene {
     this.restoreShrines();
     this.restoreAreaState();
     this.onAreaEntered();
+
+    if (isArenaActive()) {
+      this.setupArenaFight();
+    }
+
     this.applyLanguage();
     // Saves de antes das conquistas: desbloqueia o que já foi feito.
     this.checkProgressAchievements();
@@ -338,8 +357,12 @@ export abstract class AreaScene extends Phaser.Scene {
 
   /** Nome da área grande no centro da tela, aparecendo e sumindo devagar. */
   private showAreaBanner(): void {
+    const title = isArenaActive()
+      ? this.getArenaText(TEXTS.arena.banner)
+      : this.t(this.areaName);
+
     const banner = this.add
-      .text(this.scale.width / 2, this.scale.height * 0.3, this.t(this.areaName), {
+      .text(this.scale.width / 2, this.scale.height * 0.3, title, {
         fontFamily: "Georgia, serif",
         fontSize: "34px",
         color: "#f0dfac",
@@ -393,6 +416,7 @@ export abstract class AreaScene extends Phaser.Scene {
     this.lastRollAt = -10000;
     this.bossFightHits = 0;
     this.bossFightPotions = 0;
+    this.arenaBossDown = false;
 
     // A cena pode ter sido reaberta no meio de um congelamento.
     this.hitStopUntil = 0;
@@ -413,6 +437,14 @@ export abstract class AreaScene extends Phaser.Scene {
 
   /** Onde o herói aparece: no checkpoint salvo, se ele for desta área. */
   private getSpawnPoint(): { x: number; y: number } {
+    // Na Arena, o herói aparece perto do chefe.
+    const arenaSpawn: { x: number; y: number } | undefined =
+      ARENA.spawns[this.areaId as keyof typeof ARENA.spawns];
+
+    if (isArenaActive() && arenaSpawn) {
+      return arenaSpawn;
+    }
+
     const checkpoint = CHECKPOINTS[progress.checkpointId];
 
     if (checkpoint.area === this.areaId) {
@@ -682,6 +714,12 @@ export abstract class AreaScene extends Phaser.Scene {
   }
 
   protected updateQuestDisplay(): void {
+    if (isArenaActive()) {
+      this.questText.setText(this.getArenaText(TEXTS.arena.quest));
+      this.statusText.setText(this.t(TEXTS.arena.status));
+      return;
+    }
+
     const stage = progress.questStage;
 
     this.questText.setText(this.t(TEXTS.quests[stage]));
@@ -947,6 +985,11 @@ export abstract class AreaScene extends Phaser.Scene {
 
   /** Deixa uma poção no chão (inimigos têm uma chance; chefes, sempre). */
   protected dropPotion(x: number, y: number): void {
+    // A Arena não usa o sistema de drops.
+    if (isArenaActive()) {
+      return;
+    }
+
     this.potionPickups.push(createPotionPickup(this, x, y));
   }
 
@@ -955,7 +998,7 @@ export abstract class AreaScene extends Phaser.Scene {
    * Se o herói já tem o item, nada acontece.
    */
   protected placeItem(itemId: ItemId, x: number, y: number): void {
-    if (ownsItem(itemId)) {
+    if (ownsItem(itemId) || isArenaActive()) {
       return;
     }
 
@@ -1341,6 +1384,11 @@ export abstract class AreaScene extends Phaser.Scene {
    * nível: vida cheia (a máxima aumentou), brilho, som e aviso. Salva.
    */
   private gainExperience(amount: number, x: number, y: number): void {
+    // Na Arena o nível é o do save: não se ganha XP.
+    if (isArenaActive()) {
+      return;
+    }
+
     const levelsGained = gainXp(amount);
 
     showDamageNumber(this, x, y - 18, amount, "#ffd36b", "+", " XP");
@@ -1419,6 +1467,76 @@ export abstract class AreaScene extends Phaser.Scene {
     showBossUi(boss);
   }
 
+  // ---------------------------------------------------------------------------
+  // Modo Arena (systems/arena.ts)
+  // ---------------------------------------------------------------------------
+
+  /** Texto da Arena com a rodada, o total e o nome do chefe atual. */
+  private getArenaText(
+    text: (round: number, total: number, boss: string) => Localized,
+  ): string {
+    const boss = this.t(TEXTS.bosses[getArenaBoss().id].name);
+
+    return this.t(text(getArenaDefeatedCount() + 1, ARENA_BOSSES.length, boss));
+  }
+
+  /** Arena: só o chefe fica na área, e a vida vem da luta anterior. */
+  private setupArenaFight(): void {
+    for (const enemy of this.enemies) {
+      if (!enemy.defeated) {
+        this.removeEnemy(enemy);
+      }
+    }
+
+    this.playerHealth = getArenaPlayerHealth(getHeroStats().maxHealth);
+  }
+
+  /** Chefe da Arena vencido: espera um pouco e vai para o próximo. */
+  private onArenaBossDefeated(): void {
+    this.arenaBossDown = true;
+
+    this.time.delayedCall(ARENA.nextBossDelay / 3, () => {
+      this.statusText.setText(this.t(TEXTS.arena.bossDefeated));
+    });
+
+    this.time.delayedCall(ARENA.nextBossDelay, () => {
+      const hasNext = advanceArena(
+        this.playerHealth,
+        getHeroStats().maxHealth,
+      );
+
+      if (!hasNext) {
+        this.showArenaResult(true);
+        return;
+      }
+
+      this.transitioning = true;
+      this.getPhysicsBody(this.player).setVelocity(0, 0);
+
+      this.cameras.main.fadeOut(AREA_FADE_TIME, 0, 0, 0);
+      this.cameras.main.once(
+        Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE,
+        () => this.scene.start(AREA_SCENE_KEYS[getArenaBoss().area]),
+      );
+    });
+  }
+
+  /** Fim da tentativa (vitória ou derrota): abre o resultado por cima. */
+  private showArenaResult(victory: boolean): void {
+    this.gameOver = true;
+    this.getPhysicsBody(this.player).setVelocity(0, 0);
+
+    const data: ArenaResultSceneData = {
+      areaKey: this.scene.key,
+      victory,
+      defeated: getArenaDefeatedCount(),
+      total: ARENA_BOSSES.length,
+    };
+
+    this.scene.launch(ARENA_RESULT_SCENE_KEY, data);
+    this.scene.pause();
+  }
+
   /**
    * Golpe da espada num chefe: confere alcance e direção, tira vida,
    * mostra os efeitos e a mensagem. Devolve true se o chefe foi derrotado.
@@ -1471,6 +1589,10 @@ export abstract class AreaScene extends Phaser.Scene {
       this.unlockAchievement("ironFists");
     }
 
+    if (isArenaActive()) {
+      this.onArenaBossDefeated();
+    }
+
     return true;
   }
 
@@ -1488,6 +1610,7 @@ export abstract class AreaScene extends Phaser.Scene {
     // Rolando, o herói é invencível.
     if (
       this.gameOver ||
+      this.arenaBossDown ||
       this.isRolling() ||
       this.time.now - this.lastDamageAt < PLAYER_STATS.invulnerabilityTime
     ) {
@@ -1529,6 +1652,11 @@ export abstract class AreaScene extends Phaser.Scene {
           container.setAlpha(alpha);
         }
       });
+    }
+
+    if (this.playerHealth <= 0 && isArenaActive()) {
+      this.showArenaResult(false);
+      return;
     }
 
     if (this.playerHealth <= 0) {
@@ -1750,7 +1878,11 @@ export abstract class AreaScene extends Phaser.Scene {
       }
     }
 
-    this.updateShrines();
+    // Na Arena não há checkpoints nem saídas: só a luta.
+    if (!isArenaActive()) {
+      this.updateShrines();
+    }
+
     this.updatePotionPickups();
     this.updateItemPickups();
 
@@ -1763,7 +1895,11 @@ export abstract class AreaScene extends Phaser.Scene {
 
     this.updateProjectiles();
     this.updateArea();
-    this.updateExits();
+
+    if (!isArenaActive()) {
+      this.updateExits();
+    }
+
     this.drawHud();
   }
 

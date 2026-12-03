@@ -103,7 +103,21 @@ export function reachedStage(stage: QuestStage): boolean {
   return QUEST_STAGES.indexOf(progress.questStage) >= QUEST_STAGES.indexOf(stage);
 }
 
+/**
+ * true = saveProgress() não grava nada. Usado pela Arena (systems/arena.ts):
+ * ela muda o progresso para montar cada luta, mas o save fica intacto.
+ */
+let savingSuspended = false;
+
+export function setSavingSuspended(suspended: boolean): void {
+  savingSuspended = suspended;
+}
+
 export function saveProgress(): void {
+  if (savingSuspended) {
+    return;
+  }
+
   saveGame({
     ...progress,
     ownedItems: [...progress.ownedItems],

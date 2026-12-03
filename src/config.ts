@@ -135,6 +135,33 @@ export const NEW_GAME_PLUS = {
   damagePerCycle: 0.5,
 } as const;
 
+// Modo Arena (lógica em systems/arena.ts): os 7 chefes em sequência, cada
+// um na própria área. Liberado depois de zerar o jogo uma vez.
+// - healBetween: fração da vida máxima recuperada ao vencer um chefe
+//   (0.3 = 30%; não enche a vida, para ser um desafio);
+// - nextBossDelay: tempo (ms) depois de vencer até ir para o próximo chefe;
+// - spawns: onde o herói aparece em cada área (perto o bastante para o
+//   chefe despertar logo, sobre a trilha).
+// A Arena usa sempre a dificuldade normal (ignora o Novo Jogo+), começa com
+// as poções cheias e não dá itens, poções do chão nem XP.
+export const ARENA = {
+  healBetween: 0.3,
+  nextBossDelay: 2500,
+  spawns: {
+    forest: { x: 790, y: 715 },
+    ruins: { x: 700, y: 560 },
+    swamp: { x: 700, y: 480 },
+    peaks: { x: 820, y: 450 },
+    volcano: { x: 1400, y: 600 },
+    graveyard: { x: 520, y: 650 },
+    hoard: { x: 700, y: 760 },
+  },
+} as const satisfies {
+  healBetween: number;
+  nextBossDelay: number;
+  spawns: Partial<Record<AreaId, { x: number; y: number }>>;
+};
+
 // Conquistas (lógica em systems/achievements.ts):
 // - deflects: quantos projéteis rebater com a espada para "Espelho"
 //   (a contagem soma todas as jogadas).
