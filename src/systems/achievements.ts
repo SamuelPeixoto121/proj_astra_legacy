@@ -25,6 +25,8 @@ export const ACHIEVEMENT_IDS = [
   "fullArsenal",
   "legend",
   "beyondLegend",
+  "arenaChampion",
+  "arenaNoPotions",
 ] as const;
 
 export type AchievementId = (typeof ACHIEVEMENT_IDS)[number];

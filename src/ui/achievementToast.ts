@@ -1,8 +1,16 @@
 // Aviso de conquista desbloqueada: uma caixa no canto de cima, à direita,
 // que entra deslizando, fica alguns segundos e some. Se outra conquista
 // sair junto, os avisos ficam um embaixo do outro.
+// announceAchievement() desbloqueia e já mostra o aviso com som.
 
 import type Phaser from "phaser";
+import { TEXTS } from "../i18n/texts";
+import { audio } from "../audio/engine";
+import { progress } from "../systems/progress";
+import {
+  unlockAchievementId,
+  type AchievementId,
+} from "../systems/achievements";
 
 const WIDTH = 300;
 const HEIGHT = 58;
@@ -77,4 +85,26 @@ export function showAchievementToast(
       activeToasts.set(scene, Math.max(0, (activeToasts.get(scene) ?? 1) - 1));
     },
   });
+}
+
+/**
+ * Desbloqueia uma conquista e, só na primeira vez, toca o som e mostra o
+ * aviso na cena indicada (a cena que está visível por cima).
+ */
+export function announceAchievement(
+  scene: Phaser.Scene,
+  id: AchievementId,
+): void {
+  if (!unlockAchievementId(id)) {
+    return;
+  }
+
+  const language = progress.language;
+
+  audio.play("achievement");
+  showAchievementToast(
+    scene,
+    TEXTS.achievements.toast[language],
+    TEXTS.achievements.list[id].name[language],
+  );
 }

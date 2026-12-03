@@ -45,12 +45,8 @@ import {
   type ProjectileOptions,
 } from "../systems/projectiles";
 import { drawBossHealthBar, showBossUi, type Boss } from "../systems/bosses";
-import {
-  addDeflects,
-  unlockAchievementId,
-  type AchievementId,
-} from "../systems/achievements";
-import { showAchievementToast } from "../ui/achievementToast";
+import { addDeflects, type AchievementId } from "../systems/achievements";
+import { announceAchievement } from "../ui/achievementToast";
 import {
   formatRunTime,
   recordArenaRun,
@@ -60,9 +56,11 @@ import {
   ARENA_BOSSES,
   addArenaTime,
   advanceArena,
+  countArenaPotion,
   getArenaBoss,
   getArenaDefeatedCount,
   getArenaPlayerHealth,
+  getArenaPotionsUsed,
   getArenaTime,
   isArenaActive,
 } from "../systems/arena";
@@ -977,6 +975,7 @@ export abstract class AreaScene extends Phaser.Scene {
 
     this.lastDrinkAt = this.time.now;
     this.bossFightPotions += 1;
+    countArenaPotion();
     progress.potions -= 1;
     this.playerHealth += heal;
     saveProgress();
@@ -1428,16 +1427,7 @@ export abstract class AreaScene extends Phaser.Scene {
 
   /** Desbloqueia uma conquista; na primeira vez, mostra o aviso com som. */
   protected unlockAchievement(id: AchievementId): void {
-    if (!unlockAchievementId(id)) {
-      return;
-    }
-
-    audio.play("achievement");
-    showAchievementToast(
-      this,
-      this.t(TEXTS.achievements.toast),
-      this.t(TEXTS.achievements.list[id].name),
-    );
+    announceAchievement(this, id);
   }
 
   /**
@@ -1589,6 +1579,7 @@ export abstract class AreaScene extends Phaser.Scene {
       run,
       best,
       isNewRecord,
+      potionsUsed: getArenaPotionsUsed(),
       total: ARENA_BOSSES.length,
     };
 

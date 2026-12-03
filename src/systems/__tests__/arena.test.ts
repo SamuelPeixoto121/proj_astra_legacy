@@ -8,10 +8,12 @@ import {
   ARENA_BOSSES,
   addArenaTime,
   advanceArena,
+  countArenaPotion,
   endArenaRun,
   getArenaBoss,
   getArenaDefeatedCount,
   getArenaPlayerHealth,
+  getArenaPotionsUsed,
   getArenaTime,
   healBetweenBosses,
   isArenaActive,
@@ -106,6 +108,26 @@ describe("arena", () => {
 
     startArenaRun(100);
     expect(getArenaTime()).toBe(0);
+  });
+
+  it("conta as poções bebidas e zera numa tentativa nova", () => {
+    startArenaRun(100);
+    expect(getArenaPotionsUsed()).toBe(0);
+
+    countArenaPotion();
+    countArenaPotion();
+    expect(getArenaPotionsUsed()).toBe(2);
+
+    startArenaRun(100);
+    expect(getArenaPotionsUsed()).toBe(0);
+  });
+
+  it("fora da Arena, beber poção não conta", () => {
+    startArenaRun(100);
+    endArenaRun();
+
+    countArenaPotion();
+    expect(getArenaPotionsUsed()).toBe(0);
   });
 
   it("endArenaRun encerra a tentativa", () => {

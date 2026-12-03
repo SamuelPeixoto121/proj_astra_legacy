@@ -9,6 +9,7 @@ import { TEXTS, type Localized } from "../i18n/texts";
 import { audio } from "../audio/engine";
 import { progress } from "../systems/progress";
 import { Menu } from "../ui/Menu";
+import { announceAchievement } from "../ui/achievementToast";
 import { formatRunTime, type ArenaRecord } from "../systems/arenaRecord";
 import { ARENA_RESULT_SCENE_KEY, TITLE_SCENE_KEY, startArena } from "./areas";
 
@@ -21,6 +22,8 @@ export interface ArenaResultSceneData {
   /** O recorde (já contando esta tentativa). */
   best: ArenaRecord;
   isNewRecord: boolean;
+  /** Poções bebidas na tentativa (conquista "Sangue Frio"). */
+  potionsUsed: number;
   total: number;
 }
 
@@ -135,6 +138,15 @@ export class ArenaResultScene extends Phaser.Scene {
 
     audio.setDrums(false);
     audio.play(data.victory ? "victory" : "defeat");
+
+    // As conquistas da Arena aparecem aqui (a área está pausada por baixo).
+    if (data.victory) {
+      announceAchievement(this, "arenaChampion");
+
+      if (data.potionsUsed === 0) {
+        announceAchievement(this, "arenaNoPotions");
+      }
+    }
   }
 
   private t<T>(text: Localized<T>): T {

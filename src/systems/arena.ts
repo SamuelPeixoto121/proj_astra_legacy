@@ -56,9 +56,17 @@ interface ArenaRun {
   playerHealth: number;
   /** Cronômetro: tempo de luta somado até agora (ms). */
   elapsedMs: number;
+  /** Poções bebidas na tentativa (conquista "Sangue Frio"). */
+  potionsUsed: number;
 }
 
-const run: ArenaRun = { active: false, index: 0, playerHealth: 0, elapsedMs: 0 };
+const run: ArenaRun = {
+  active: false,
+  index: 0,
+  playerHealth: 0,
+  elapsedMs: 0,
+  potionsUsed: 0,
+};
 
 export function isArenaActive(): boolean {
   return run.active;
@@ -86,6 +94,18 @@ export function addArenaTime(deltaMs: number): void {
 /** Tempo de luta da tentativa atual (ms). */
 export function getArenaTime(): number {
   return run.elapsedMs;
+}
+
+/** Conta uma poção bebida durante a Arena. */
+export function countArenaPotion(): void {
+  if (run.active) {
+    run.potionsUsed += 1;
+  }
+}
+
+/** Poções bebidas na tentativa atual. */
+export function getArenaPotionsUsed(): number {
+  return run.potionsUsed;
 }
 
 /** Vida com que o herói começa a luta atual. */
@@ -122,6 +142,7 @@ export function startArenaRun(maxHealth: number): void {
   run.index = 0;
   run.playerHealth = maxHealth;
   run.elapsedMs = 0;
+  run.potionsUsed = 0;
 
   progress.newGamePlus = 0;
   progress.potions = POTION_STATS.max;

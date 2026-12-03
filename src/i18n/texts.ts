@@ -1164,6 +1164,20 @@ export const TEXTS = {
         name: { pt: "Além da Lenda", en: "Beyond Legend" },
         description: { pt: "Terminar o Novo Jogo+", en: "Finish New Game+" },
       },
+      arenaChampion: {
+        name: { pt: "Campeão da Arena", en: "Arena Champion" },
+        description: {
+          pt: "Vencer os 7 chefes da Arena",
+          en: "Defeat all 7 bosses in the Arena",
+        },
+      },
+      arenaNoPotions: {
+        name: { pt: "Sangue Frio", en: "Cold Blood" },
+        description: {
+          pt: "Vencer a Arena sem beber poção",
+          en: "Clear the Arena without drinking a potion",
+        },
+      },
     } satisfies Record<AchievementId, { name: Localized; description: Localized }>,
   },
 

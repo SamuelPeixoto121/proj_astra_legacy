@@ -119,13 +119,20 @@ A história está **completa**: prólogo, **seis capítulos** e um final com cr�
   A história recomeça, mas o herói **mantém o nível e os itens**, e inimigos e
   chefes ficam com **50% mais vida e dano** a cada volta (NG+2, NG+3...). O HUD
   mostra em qual volta você está
-- **11 conquistas** (Primeiro Duelo, Intocável, Sem Remédio, Espelho...): um
+- **Modo Arena**: depois de zerar o jogo, a tela inicial libera a Arena, com os
+  **7 chefes em sequência**, cada um no seu cenário. Vencer um chefe recupera
+  30% da vida e chama o próximo; perder encerra a tentativa. Um **cronômetro**
+  conta só o tempo de luta, e a tela de resultado mostra o tempo, os chefes
+  derrotados e o **recorde** (guardado no navegador). A Arena usa o nível e o
+  equipamento do save, sempre na dificuldade normal, e não altera o save
+- **13 conquistas** (Primeiro Duelo, Intocável, Campeão da Arena, Espelho...): um
   aviso com som aparece ao desbloquear, e a lista fica na tela inicial e no
   menu de pausa. Elas valem para sempre, mesmo começando um jogo novo
 - **Várias áreas** ligadas por passagens, com transição de tela e o nome da área
   aparecendo ao entrar
-- **Tela inicial** com Continuar / Novo jogo (com confirmação antes de apagar o
-  progresso) / Idioma / Conquistas, fundo animado e navegação por teclado ou mouse
+- **Tela inicial** com Continuar / Novo Jogo+ / Arena / Novo jogo (com
+  confirmação antes de apagar o progresso) / Idioma / Conquistas, céu noturno
+  animado e navegação por teclado ou mouse
 - **Menu de pausa** (Esc): o jogo congela por completo, com opções de som,
   idioma, conquistas e volta à tela inicial
 - **Sistema de missões** em etapas e **diálogos** que mudam conforme o progresso
@@ -212,6 +219,7 @@ src/
 │   ├── GraveyardScene.ts      Cemitério de Dragões (Capítulo 5)
 │   ├── CitadelScene.ts        Cidadela em Ruínas (Capítulo 6)
 │   ├── HoardScene.ts          Salão do Tesouro: a batalha final contra Ignis
+│   ├── ArenaResultScene.ts    Resultado da Arena (tempo, recorde, tentar de novo)
 │   └── EndingScene.ts         Final: desfecho e créditos
 ├── characters/                Herói, Ancião, inimigos comuns e chefes
 ├── world/                     Cenários, geometria, escuridão, tochas, selo, portal e Fragmento Astral
@@ -229,7 +237,9 @@ src/
     ├── leveling.ts            Níveis: XP → nível, vida máxima e bônus de dano
     ├── difficulty.ts          Novo Jogo+: inimigos mais fortes a cada volta
     ├── achievements.ts        Conquistas, guardadas à parte do save
-    ├── __tests__/             Testes automatizados (níveis, equipamento, Novo Jogo+)
+    ├── arena.ts               Modo Arena: ordem dos chefes, cura, cronômetro
+    ├── arenaRecord.ts         Recorde da Arena, guardado à parte do save
+    ├── __tests__/             Testes automatizados (níveis, equipamento, Novo Jogo+, Arena)
     └── saveGame.ts            Salvamento no navegador
 ```
 
@@ -252,10 +262,20 @@ Algumas decisões do projeto:
   fora de sincronia. Saves feitos antes dos níveis recebem o XP correspondente
   ao ponto da história em que estão.
 - **Testes automatizados.** As regras que não dependem da tela (níveis e XP,
-  atributos do equipamento, dificuldade do Novo Jogo+) têm testes com Vitest em
+  atributos do equipamento, dificuldade do Novo Jogo+, Arena e recorde) têm testes com Vitest em
   `src/systems/__tests__/` (`npm test`). Os valores esperados vêm do próprio
   `config.ts`, então um ajuste de balanceamento não quebra os testes, mas uma
   regra errada sim.
+- **Arena sem duplicar chefes.** O comportamento de cada chefe fica na cena da
+  área dele. Em vez de copiar os 7 chefes para uma cena nova, a Arena abre a
+  própria cena de cada chefe num "modo arena": coloca o progresso na etapa da
+  história em que o chefe está vivo e o herói perto dele, sem inimigos comuns,
+  itens nem XP. O salvamento fica desligado durante a Arena, e ao sair o
+  progresso volta a ser o do save.
+- **Recorde pronto para um placar.** O recorde da Arena é guardado como
+  `{ tempo em ms, chefes derrotados, data }`: o mesmo formato que um placar
+  online pode receber. A melhor tentativa é a que derrota mais chefes; com o
+  mesmo número, a de menor tempo.
 - **Conquistas fora do save.** Ficam guardadas à parte (como o idioma), então
   um jogo novo não as apaga e o formato do save não precisou mudar. Saves
   antigos recebem na hora as conquistas do que já foi feito.
@@ -295,6 +315,7 @@ Algumas decisões do projeto:
 - [x] Novo Jogo+ (inimigos mais fortes, mantendo nível e itens)
 - [x] Conquistas
 - [x] Testes automatizados (Vitest)
+- [x] Modo Arena (os 7 chefes em sequência, com cronômetro e recorde)
 - [ ] Mais áreas para explorar depois do final
 
 ## Autor
@@ -310,7 +331,8 @@ Desenvolvido por **Samuel Peixoto**: [github.com/SamuelPeixoto121](https://githu
 8-direction movement, directional melee combat with visual effects and hit-stop, a dodge roll,
 **XP and 10 levels** (more health and damage per level), a **New Game+** mode
 (keep your level and items while enemies grow stronger each cycle),
-**11 achievements** that persist across new games,
+**13 achievements** that persist across new games, an unlockable **Boss Rush
+Arena** (all seven bosses back to back, with a timer and a local best time),
 data-driven enemies (including ranged ones with deflectable projectiles and
 shielded knights that block frontal attacks, living embers that explode, and
 spectres that can only be hit inside torchlight), **seven boss fights** (a
@@ -325,7 +347,7 @@ drag-and-drop inventory with item rarities and stat comparison, multiple areas
 with transitions, a staged quest system, dialogue, **autosave with checkpoints**,
 and full **Portuguese/English** localization. All graphics, sound effects and
 music are generated procedurally in code (Web Audio API) — no image or audio files.
-The core game rules (leveling, equipment stats, New Game+ scaling) are covered by
+The core game rules (leveling, equipment stats, New Game+ scaling, the Arena and its records) are covered by
 automated tests with **Vitest** (`npm test`).
 
 **[Play it in your browser](https://samuelpeixoto121.github.io/proj_astra_legacy/)**,
