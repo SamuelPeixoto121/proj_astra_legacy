@@ -104,6 +104,16 @@ export class Menu {
     this.refresh();
   }
 
+  /** Largura (px) da opção mais longa, como está escrita agora. */
+  get widestLabelWidth(): number {
+    return Math.max(0, ...this.texts.map((text) => text.width));
+  }
+
+  /** Quantas opções o menu tem. */
+  get optionCount(): number {
+    return this.options.length;
+  }
+
   /** Posição: x do centro e y da primeira opção. */
   setPosition(x: number, top: number): void {
     this.x = x;

@@ -1,7 +1,9 @@
 // Painel "Conquistas" (usado na tela inicial e no menu de pausa): a lista
 // de todas as conquistas, com as desbloqueadas em dourado (◆) e as que
 // faltam em cinza (◇). "Espelho" mostra quantos projéteis faltam.
-// Em telas pequenas o painel inteiro diminui para caber.
+// Em telas pequenas o painel diminui para caber. O jogo usa pixelArt (sem
+// suavização), então o texto NÃO é encolhido com setScale (as letras
+// ficariam quebradas): o tamanho da fonte e as posições é que diminuem.
 
 import type Phaser from "phaser";
 import { ACHIEVEMENT_GOALS } from "../config";
@@ -17,10 +19,16 @@ import {
 } from "../systems/achievements";
 import { Menu } from "./Menu";
 
+// Medidas no tamanho normal (fator 1); layout() multiplica pelo fator.
 const WIDTH = 700;
 const ROW_HEIGHT = 34;
 const ROWS_TOP = 78;
 const HEIGHT = ROWS_TOP + ACHIEVEMENT_IDS.length * ROW_HEIGHT + 70;
+const TITLE_Y = 36;
+const LEFT = -WIDTH / 2 + 34;
+const NAME_X = LEFT + 22;
+const DESCRIPTION_X = LEFT + 210;
+const FONT = { title: 24, icon: 18, row: 16 } as const;
 
 const COLOR_UNLOCKED = "#ffd36b";
 const COLOR_LOCKED = "#6f7868";
@@ -38,6 +46,7 @@ export class AchievementsPanel {
 
   private readonly scene: Phaser.Scene;
   private readonly container: Phaser.GameObjects.Container;
+  private readonly box: Phaser.GameObjects.Rectangle;
   private readonly title: Phaser.GameObjects.Text;
   private readonly rows: Row[];
   private readonly menu: Menu;
@@ -46,39 +55,37 @@ export class AchievementsPanel {
   constructor(scene: Phaser.Scene) {
     this.scene = scene;
 
-    const box = scene.add
+    this.box = scene.add
       .rectangle(0, 0, WIDTH, HEIGHT, 0x111710, 0.97)
       .setOrigin(0.5, 0)
       .setStrokeStyle(2, 0xc2a76b, 0.95);
 
     this.title = scene.add
-      .text(0, 36, "", {
+      .text(0, TITLE_Y, "", {
         fontFamily: "Georgia, serif",
-        fontSize: "24px",
+        fontSize: `${FONT.title}px`,
         fontStyle: "bold",
         color: "#f0dfac",
       })
       .setOrigin(0.5);
 
-    const left = -WIDTH / 2 + 34;
-
-    this.rows = ACHIEVEMENT_IDS.map((id, index) => {
-      const y = ROWS_TOP + index * ROW_HEIGHT;
-      const style = { fontFamily: "Georgia, serif", fontSize: "16px" };
+    // Posições e tamanhos de fonte são definidos em layout().
+    this.rows = ACHIEVEMENT_IDS.map((id) => {
+      const style = { fontFamily: "Georgia, serif" };
 
       return {
         id,
-        icon: scene.add.text(left, y, "", { ...style, fontSize: "18px" }).setOrigin(0.5),
+        icon: scene.add.text(0, 0, "", style).setOrigin(0.5),
         name: scene.add
-          .text(left + 22, y, "", { ...style, fontStyle: "bold" })
+          .text(0, 0, "", { ...style, fontStyle: "bold" })
           .setOrigin(0, 0.5),
-        description: scene.add.text(left + 210, y, "", style).setOrigin(0, 0.5),
+        description: scene.add.text(0, 0, "", style).setOrigin(0, 0.5),
       };
     });
 
     this.container = scene.add
       .container(0, 0, [
-        box,
+        this.box,
         this.title,
         ...this.rows.flatMap((row) => [row.icon, row.name, row.description]),
       ])
@@ -124,11 +131,24 @@ export class AchievementsPanel {
   /** Centraliza na tela (e diminui se a tela for pequena). */
   layout(): void {
     const { width, height } = this.scene.scale;
-    const scale = Math.min(1, (width - 32) / WIDTH, (height - 70) / HEIGHT);
-    const top = Math.max(10, (height - HEIGHT * scale) / 2 - 20);
+    const factor = Math.min(1, (width - 32) / WIDTH, (height - 70) / HEIGHT);
+    const at = (value: number) => Math.round(value * factor);
+    const font = (size: number) => `${Math.max(11, at(size))}px`;
+    const top = Math.max(10, Math.round((height - HEIGHT * factor) / 2 - 20));
 
-    this.container.setPosition(width / 2, top).setScale(scale);
-    this.menu.setPosition(width / 2, top + (HEIGHT - 36) * scale);
+    this.container.setPosition(Math.round(width / 2), top);
+    this.box.setSize(at(WIDTH), at(HEIGHT));
+    this.title.setPosition(0, at(TITLE_Y)).setFontSize(font(FONT.title));
+
+    this.rows.forEach((row, index) => {
+      const y = at(ROWS_TOP + index * ROW_HEIGHT);
+
+      row.icon.setPosition(at(LEFT), y).setFontSize(font(FONT.icon));
+      row.name.setPosition(at(NAME_X), y).setFontSize(font(FONT.row));
+      row.description.setPosition(at(DESCRIPTION_X), y).setFontSize(font(FONT.row));
+    });
+
+    this.menu.setPosition(Math.round(width / 2), top + at(HEIGHT - 36));
   }
 
   update(): void {

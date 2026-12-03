@@ -20,6 +20,7 @@ import {
   startNewGamePlus,
 } from "../systems/progress";
 import { Menu, type MenuOption } from "../ui/Menu";
+import { createTitleBackdrop, type TitleBackdrop } from "../ui/titleBackdrop";
 import { LanguagePanel } from "../ui/LanguagePanel";
 import { AchievementsPanel } from "../ui/AchievementsPanel";
 import {
@@ -32,6 +33,20 @@ import { isAchievementUnlocked } from "../systems/achievements";
 import { endArenaRun } from "../systems/arena";
 
 const COLOR_WARNING = "#ff9aa8";
+
+/** Medidas do bloco título + menu (o conjunto é centralizado na tela). */
+const LAYOUT = {
+  /** Distância entre as opções do menu. */
+  optionSpacing: 42,
+  /** Altura do título + ornamento + subtítulo. */
+  headerHeight: 150,
+  /** Espaço entre o subtítulo e o painel do menu. */
+  gap: 26,
+  /** Margem interna do painel do menu. */
+  panelPadding: 22,
+  /** Espaço reservado para a dica no rodapé. */
+  footer: 56,
+} as const;
 
 export class TitleScene extends Phaser.Scene {
   private menu!: Menu;
@@ -53,12 +68,18 @@ export class TitleScene extends Phaser.Scene {
   private achievementsIndex = 0;
   private leaving = false;
 
-  private glowOuter!: Phaser.GameObjects.Arc;
-  private glowInner!: Phaser.GameObjects.Arc;
+  private backdrop!: TitleBackdrop;
   private logo!: Phaser.GameObjects.Text;
+  private ornament!: Phaser.GameObjects.Graphics;
   private subtitle!: Phaser.GameObjects.Text;
+  private menuPanel!: Phaser.GameObjects.Graphics;
   private hint!: Phaser.GameObjects.Text;
-  private treeline!: Phaser.GameObjects.Graphics;
+  /** Topo do painel do menu (calculado em layout). */
+  private panelTop = 0;
+  /** Opções do menu principal (o menu fica vazio com um painel aberto). */
+  private mainOptionCount = 1;
+  /** O que o painel desenhou por último (redesenha só quando muda). */
+  private panelState = "";
 
   private keys!: {
     back: Phaser.Input.Keyboard.Key;
@@ -89,13 +110,15 @@ export class TitleScene extends Phaser.Scene {
     audio.setDrums(false);
     audio.setMusic("forest");
 
-    this.cameras.main.setBackgroundColor("#0b110d");
+    this.cameras.main.setBackgroundColor("#05070f");
 
-    this.createBackground();
+    this.backdrop = createTitleBackdrop(this);
     this.createTexts();
     this.createInput();
 
-    this.menu = new Menu(this);
+    // O painel vem antes do menu, para as opções ficarem por cima dele.
+    this.menuPanel = this.add.graphics();
+    this.menu = new Menu(this, LAYOUT.optionSpacing);
     this.menu.onSelectionChange = () => {
       this.confirming = null;
     };
@@ -118,59 +141,34 @@ export class TitleScene extends Phaser.Scene {
   // Visual
   // ---------------------------------------------------------------------------
 
-  private createBackground(): void {
-    // Brilho de Astra atrás do título, pulsando devagar.
-    this.glowOuter = this.add.circle(0, 0, 190, 0xfff0b0, 0.05);
-    this.glowInner = this.add.circle(0, 0, 100, 0xfff0b0, 0.07);
-
-    this.tweens.add({
-      targets: [this.glowOuter, this.glowInner],
-      scale: { from: 0.92, to: 1.08 },
-      duration: 2600,
-      yoyo: true,
-      repeat: -1,
-      ease: "Sine.InOut",
-    });
-
-    // Partículas de luz subindo (poeira astral). Espalhadas numa área
-    // grande para continuar cobrindo a tela se a janela crescer.
-    for (let i = 0; i < 55; i++) {
-      const x = Phaser.Math.Between(0, 2200);
-      const y = Phaser.Math.Between(0, 1400);
-      const mote = this.add.circle(
-        x,
-        y,
-        Phaser.Math.FloatBetween(1, 2.4),
-        Phaser.Math.RND.pick([0xfff0b0, 0xc8e6b0, 0xd9c8ff]),
-        Phaser.Math.FloatBetween(0.2, 0.7),
-      );
-
-      this.tweens.add({
-        targets: mote,
-        y: y - Phaser.Math.Between(120, 320),
-        alpha: 0,
-        duration: Phaser.Math.Between(5000, 11000),
-        delay: Phaser.Math.Between(0, 4000),
-        repeat: -1,
-        onRepeat: () => mote.setAlpha(Phaser.Math.FloatBetween(0.2, 0.7)),
-      });
-    }
-
-    // Silhueta da floresta, redesenhada em layout() conforme a largura.
-    this.treeline = this.add.graphics();
-  }
-
   private createTexts(): void {
     this.logo = this.add
       .text(0, 0, "ASTRA LEGACY", {
         fontFamily: "Georgia, serif",
-        fontSize: "64px",
+        fontSize: "68px",
         fontStyle: "bold",
         color: "#f0dfac",
-        stroke: "#0d140f",
+        stroke: "#140d05",
         strokeThickness: 8,
       })
-      .setOrigin(0.5);
+      .setOrigin(0.5)
+      .setShadow(0, 6, "#000000", 14, true, true);
+
+    // Linha dourada com um losango no meio, entre o título e o subtítulo.
+    this.ornament = this.add.graphics();
+    this.ornament.lineStyle(1, 0xc2a76b, 0.8);
+    this.ornament.lineBetween(-150, 0, -14, 0);
+    this.ornament.lineBetween(14, 0, 150, 0);
+    this.ornament.fillStyle(0xf0d28a, 1);
+    this.ornament.fillPoints(
+      [
+        new Phaser.Math.Vector2(0, -6),
+        new Phaser.Math.Vector2(7, 0),
+        new Phaser.Math.Vector2(0, 6),
+        new Phaser.Math.Vector2(-7, 0),
+      ],
+      true,
+    );
 
     this.subtitle = this.add
       .text(0, 0, "", {
@@ -179,58 +177,114 @@ export class TitleScene extends Phaser.Scene {
         fontStyle: "italic",
         color: "#c8d6b0",
       })
-      .setOrigin(0.5);
+      .setOrigin(0.5)
+      .setShadow(0, 2, "#000000", 6, false, true);
 
     this.hint = this.add
       .text(0, 0, "", {
         fontFamily: "Georgia, serif",
         fontSize: "14px",
-        color: "#7d8a74",
+        color: "#8f9a86",
       })
-      .setOrigin(0.5);
+      .setOrigin(0.5)
+      .setShadow(0, 1, "#000000", 4, false, true);
   }
 
-  /** Posiciona tudo conforme o tamanho atual da tela. */
+  /**
+   * Tamanho do título. O jogo usa pixelArt (sem suavização): diminuir com
+   * setScale deixaria as letras quebradas, então muda a fonte e refaz o
+   * degradê dourado (claro em cima, mais quente embaixo) na altura nova.
+   */
+  private setLogoSize(fontSize: number): void {
+    this.logo.setFontSize(`${fontSize}px`);
+
+    const gradient = this.logo.context.createLinearGradient(0, 0, 0, this.logo.height);
+    gradient.addColorStop(0, "#fff6d2");
+    gradient.addColorStop(0.55, "#f0d28a");
+    gradient.addColorStop(1, "#c98f3c");
+    this.logo.setFill(gradient);
+  }
+
+  /**
+   * Posiciona tudo conforme o tamanho da tela e o número de opções: o bloco
+   * título + menu fica centralizado e nunca invade o rodapé.
+   */
   private layout(): void {
     const { width, height } = this.scale;
     const centerX = width / 2;
-    const logoY = height * 0.3;
-    const menuTop = height * 0.56;
+    const options = this.mainOptionCount;
+    const panelHeight =
+      (options - 1) * LAYOUT.optionSpacing + 30 + LAYOUT.panelPadding * 2;
+    const blockHeight = LAYOUT.headerHeight + LAYOUT.gap + panelHeight;
+    const top = Math.max(16, (height - LAYOUT.footer - blockHeight) / 2);
 
-    this.glowOuter.setPosition(centerX, logoY);
-    this.glowInner.setPosition(centerX, logoY);
-    this.logo.setPosition(centerX, logoY);
-    this.subtitle.setPosition(centerX, logoY + 54);
+    // Em telas baixas, o título diminui um pouco.
+    const logoScale = Phaser.Math.Clamp(height / 720, 0.7, 1);
+    const logoY = Math.round(top + 48 * logoScale);
 
-    this.menu.setPosition(centerX, menuTop);
-    this.languagePanel.setPosition(centerX, menuTop + 46);
+    this.setLogoSize(Math.round(68 * logoScale));
+    this.logo.setPosition(Math.round(centerX), logoY);
+    this.ornament.setPosition(Math.round(centerX), Math.round(logoY + 58 * logoScale));
+    this.subtitle.setPosition(Math.round(centerX), Math.round(logoY + 86 * logoScale));
+
+    this.panelTop = Math.round(top + LAYOUT.headerHeight * logoScale + LAYOUT.gap);
+    this.menu.setPosition(centerX, this.panelTop + LAYOUT.panelPadding + 15);
+    this.panelState = "";
+    this.drawMenuPanel();
+
+    this.languagePanel.setPosition(centerX, this.panelTop + panelHeight / 2);
     this.achievementsPanel.layout();
 
-    this.hint.setPosition(centerX, height - 30);
-
-    this.drawTreeline(width, height);
+    this.hint.setPosition(centerX, height - 26);
+    this.backdrop.layout(width, height, logoY);
   }
 
-  private drawTreeline(width: number, height: number): void {
-    const g = this.treeline;
+  /** Painel escuro com borda dourada atrás das opções (acompanha a maior). */
+  private drawMenuPanel(): void {
+    const panelOpen = this.languagePanel.isOpen || this.achievementsPanel.isOpen;
+    const options = this.menu.optionCount;
+    const width = Math.min(
+      this.scale.width - 32,
+      Math.max(340, Math.ceil(this.menu.widestLabelWidth) + 70),
+    );
 
-    g.clear();
-    g.fillStyle(0x070b08, 1);
-    g.fillRect(0, height - 60, width, 60);
+    // Chamado a cada quadro: só redesenha se algo mudou (a opção escolhida
+    // ganha ◆ ◆ e as confirmações são mais longas).
+    const state = `${panelOpen}|${options}|${width}`;
 
-    // Árvores com alturas "aleatórias", mas sempre iguais (sem sorteio).
-    for (let x = -20; x < width + 40; x += 34) {
-      const size = 36 + ((x * 7) % 5) * 9;
+    if (state === this.panelState) {
+      return;
+    }
 
-      g.fillTriangle(
-        x - 22,
-        height - 52,
-        x + 22,
-        height - 52,
-        x,
-        height - 52 - size * 1.6,
+    this.panelState = state;
+    this.menuPanel.clear();
+
+    if (panelOpen || options === 0) {
+      return;
+    }
+
+    const height =
+      (options - 1) * LAYOUT.optionSpacing + 30 + LAYOUT.panelPadding * 2;
+    const x = (this.scale.width - width) / 2;
+    const y = this.panelTop;
+
+    this.menuPanel.fillStyle(0x070c09, 0.72);
+    this.menuPanel.fillRoundedRect(x, y, width, height, 14);
+    this.menuPanel.lineStyle(1.5, 0xc2a76b, 0.55);
+    this.menuPanel.strokeRoundedRect(x, y, width, height, 14);
+
+    // Losangos dourados no meio das bordas de cima e de baixo.
+    for (const edgeY of [y, y + height]) {
+      this.menuPanel.fillStyle(0xf0d28a, 0.9);
+      this.menuPanel.fillPoints(
+        [
+          new Phaser.Math.Vector2(this.scale.width / 2, edgeY - 6),
+          new Phaser.Math.Vector2(this.scale.width / 2 + 6, edgeY),
+          new Phaser.Math.Vector2(this.scale.width / 2, edgeY + 6),
+          new Phaser.Math.Vector2(this.scale.width / 2 - 6, edgeY),
+        ],
+        true,
       );
-      g.fillCircle(x, height - 52 - size * 0.5, size * 0.45);
     }
   }
 
@@ -312,6 +366,7 @@ export class TitleScene extends Phaser.Scene {
       },
     );
 
+    this.mainOptionCount = options.length;
     this.languageIndex = options.length - 2;
     this.achievementsIndex = options.length - 1;
     this.confirming = null;
@@ -367,17 +422,22 @@ export class TitleScene extends Phaser.Scene {
   private openAchievementsPanel(): void {
     this.menu.setOptions([]);
     // O painel é grande: o título sai da frente enquanto ele está aberto.
-    this.logo.setVisible(false);
-    this.subtitle.setVisible(false);
+    this.setHeaderVisible(false);
 
     this.achievementsPanel.open(() => {
-      this.logo.setVisible(true);
-      this.subtitle.setVisible(true);
+      this.setHeaderVisible(true);
       this.showMainMenu(this.achievementsIndex);
       this.refreshTexts();
     });
 
     this.refreshTexts();
+  }
+
+  /** Mostra ou esconde o título, o ornamento e o subtítulo. */
+  private setHeaderVisible(visible: boolean): void {
+    this.logo.setVisible(visible);
+    this.ornament.setVisible(visible);
+    this.subtitle.setVisible(visible);
   }
 
   /** Escurece a tela e então executa `next` (abrir o jogo). */
@@ -415,6 +475,8 @@ export class TitleScene extends Phaser.Scene {
     if (this.leaving) {
       return;
     }
+
+    this.drawMenuPanel();
 
     const { JustDown } = Phaser.Input.Keyboard;
 
