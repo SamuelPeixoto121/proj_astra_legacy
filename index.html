@@ -2,7 +2,7 @@
 <html lang="pt-BR">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="theme-color" content="#101810" />
     <meta name="description" content="Astra Legacy: um RPG de ação 2D de fantasia sombria." />
     <title>Astra Legacy — Os Fragmentos Astrais</title>
@@ -23,6 +23,12 @@
         <p id="page-tagline">Explore, lute e recupere a luz de Astra.</p>
       </footer>
     </main>
+
+    <!-- Celular em pé: pede para girar (o jogo é feito para a tela deitada). -->
+    <div class="rotate-hint" aria-live="polite">
+      <div class="rotate-icon" aria-hidden="true"></div>
+      <p id="page-rotate">Gire o celular para jogar na horizontal</p>
+    </div>
 
     <script type="module" src="/src/main.ts"></script>
   </body>

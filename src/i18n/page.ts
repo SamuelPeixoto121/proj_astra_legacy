@@ -15,6 +15,7 @@ export function updatePageLanguage(language: Language): void {
 
   setText("page-subtitle", page.subtitle[language]);
   setText("page-tagline", page.tagline[language]);
+  setText("page-rotate", page.rotate[language]);
 
   const controls = document.getElementById("page-controls");
 

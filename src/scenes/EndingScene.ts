@@ -4,7 +4,7 @@
 // 2) os créditos sobem, com a música da floresta (o tema do começo);
 // 3) "FIM" e as opções: Enter continua explorando (o mundo em paz),
 //    Esc volta para a tela inicial.
-// Enter (ou Espaço) pula o parágrafo ou os créditos.
+// Enter (ou Espaço, ou um toque na tela) pula o parágrafo ou os créditos.
 
 import Phaser from "phaser";
 import { AREA_FADE_TIME } from "../config";
@@ -41,6 +41,8 @@ export class EndingScene extends Phaser.Scene {
   private finalTitle!: Phaser.GameObjects.Text;
   private hint!: Phaser.GameObjects.Text;
   private paragraphIndex = 0;
+  /** Toque/clique na tela desde o último quadro (vale como Enter). */
+  private tapped = false;
   private paragraphTimer?: Phaser.Time.TimerEvent;
   private creditsTween?: Phaser.Tweens.Tween;
 
@@ -105,6 +107,10 @@ export class EndingScene extends Phaser.Scene {
       .setAlpha(0);
 
     this.setupKeys();
+    this.tapped = false;
+    this.input.on(Phaser.Input.Events.POINTER_DOWN, () => {
+      this.tapped = true;
+    });
 
     // A música do começo do jogo volta, calma, para o final.
     audio.setDrums(false);
@@ -325,9 +331,11 @@ export class EndingScene extends Phaser.Scene {
       return;
     }
 
-    const advance = this.keys.advance.some((key) =>
-      Phaser.Input.Keyboard.JustDown(key),
-    );
+    const advance =
+      this.keys.advance.some((key) => Phaser.Input.Keyboard.JustDown(key)) ||
+      this.tapped;
+
+    this.tapped = false;
 
     if (this.phase === "final") {
       if (advance) {

@@ -70,12 +70,22 @@ h1 span {
 
 #game {
   width: 100%;
+  /*
+   * Altura própria (até 540 px, menos se a janela for baixa, ex.: com o F12
+   * aberto embaixo). Sem ela, a altura vinha do próprio jogo (a Phaser mede
+   * esta caixa no modo RESIZE): depois de crescer uma vez, o jogo nunca mais
+   * voltava ao tamanho certo.
+   */
+  height: clamp(300px, calc(100vh - 240px), 540px);
+  overflow: hidden;
   line-height: 0;
 }
 
 #game canvas {
   display: block;
   max-width: 100%;
+  /* Arrastar o dedo no jogo não rola nem dá zoom na página. */
+  touch-action: none;
 }
 
 .game-footer {
@@ -108,5 +118,101 @@ h1 span {
   .game-footer {
     flex-direction: column;
     text-align: center;
+  }
+}
+
+/* Aviso "gire o celular" (só aparece no celular em pé, ver abaixo). */
+.rotate-hint {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 22px;
+  padding: 24px;
+  background: #070b08f2;
+  color: #e8d9a9;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 1.15rem;
+  text-align: center;
+}
+
+.rotate-hint p {
+  margin: 0;
+  max-width: 260px;
+}
+
+/* Um celular desenhado com CSS, girando de em pé para deitado. */
+.rotate-icon {
+  width: 46px;
+  height: 78px;
+  border: 3px solid #c2a76b;
+  border-radius: 9px;
+  animation: rotate-phone 2.4s ease-in-out infinite;
+}
+
+@keyframes rotate-phone {
+  0%,
+  30% {
+    transform: rotate(0deg);
+  }
+  60%,
+  100% {
+    transform: rotate(-90deg);
+  }
+}
+
+/*
+ * Telas de toque (celular/tablet): o jogo ocupa a tela inteira, sem o
+ * cabeçalho e o rodapé, e a página não rola nem dá zoom durante o jogo.
+ * No computador nada disso muda.
+ */
+@media (pointer: coarse) {
+  html,
+  body {
+    height: 100%;
+    overflow: hidden;
+    overscroll-behavior: none;
+  }
+
+  body {
+    min-height: 0;
+    touch-action: none;
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+  }
+
+  .game-shell {
+    width: 100%;
+    height: 100vh;
+    height: 100dvh;
+    min-height: 0;
+    padding: 0;
+  }
+
+  .game-header,
+  .game-footer {
+    display: none;
+  }
+
+  .game-frame {
+    flex: 1 1 auto;
+    min-height: 0;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+  }
+
+  #game {
+    height: 100%;
+  }
+}
+
+@media (pointer: coarse) and (orientation: portrait) {
+  .rotate-hint {
+    display: flex;
   }
 }

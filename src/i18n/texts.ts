@@ -296,6 +296,10 @@ export const TEXTS = {
       pt: "Explore, lute e recupere a luz de Astra.",
       en: "Explore, fight and restore Astra's light.",
     },
+    rotate: {
+      pt: "Gire o celular para jogar na horizontal",
+      en: "Turn your phone sideways to play",
+    },
   },
 
   elder: {
@@ -1049,6 +1053,16 @@ export const TEXTS = {
       pt: "NOVO JOGO+ LIBERADO NA TELA INICIAL",
       en: "NEW GAME+ UNLOCKED ON THE TITLE SCREEN",
     },
+  },
+
+  // Botões da tela de toque (ui/touchControls.ts).
+  touch: {
+    attack: { pt: "Atacar", en: "Attack" },
+    roll: { pt: "Rolar", en: "Roll" },
+    potion: { pt: "Poção", en: "Potion" },
+    interact: { pt: "Usar", en: "Use" },
+    inventory: { pt: "Bolsa", en: "Bag" },
+    pause: { pt: "Menu", en: "Menu" },
   },
 
   // Modo Arena (systems/arena.ts): os 7 chefes em sequência.

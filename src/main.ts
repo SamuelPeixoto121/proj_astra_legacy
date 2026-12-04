@@ -26,6 +26,10 @@ const game = new Phaser.Game({
   backgroundColor: "#17251b",
   pixelArt: true,
   antialias: false,
+  // Até 3 dedos ao mesmo tempo (joystick + botões, ver ui/touchControls.ts).
+  input: {
+    activePointers: 3,
+  },
   scale: {
     mode: Phaser.Scale.RESIZE,
     autoCenter: Phaser.Scale.CENTER_BOTH,

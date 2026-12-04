@@ -143,6 +143,16 @@ export class EquipmentScene extends Phaser.Scene {
   private cursor!: Phaser.GameObjects.Rectangle;
 
   private cells: Cell[] = [];
+  /**
+   * Todos os textos do quadro, com as medidas originais (ver applyTextScale).
+   * stroke fica undefined até a primeira vez que a escala é aplicada.
+   */
+  private crispTexts: {
+    text: Phaser.GameObjects.Text;
+    fontSize: number;
+    wrapWidth?: number;
+    stroke?: number;
+  }[] = [];
   /** Ícone de cada quadrado (mesma ordem de `cells`; null = sem ícone). */
   private cellIcons: (Phaser.GameObjects.Container | null)[] = [];
   private drag: DragState | null = null;
@@ -180,6 +190,7 @@ export class EquipmentScene extends Phaser.Scene {
     this.health = data.health;
     this.leaving = false;
     this.cells = [];
+    this.crispTexts = [];
     this.focus = 0;
     this.drag = null;
 
@@ -190,6 +201,7 @@ export class EquipmentScene extends Phaser.Scene {
     this.root = this.add.container(0, 0);
 
     this.createFrame();
+    this.createCloseButton();
     this.createAttributesColumn();
     this.createHeroColumn();
     this.createBagColumn();
@@ -239,6 +251,44 @@ export class EquipmentScene extends Phaser.Scene {
 
     this.overlay.setSize(width, height);
     this.root.setPosition(width / 2, height / 2).setScale(scale);
+    this.applyTextScale(scale);
+  }
+
+  /**
+   * O quadro diminui com setScale, mas texto encolhido com pixelArt fica com
+   * as letras quebradas. Então cada texto ganha a escala inversa (1/scale) e
+   * uma fonte `scale` vezes menor: na tela, ele é desenhado já no tamanho
+   * final (nítido) e continua no mesmo lugar do quadro.
+   */
+  private applyTextScale(scale: number): void {
+    for (const entry of this.crispTexts) {
+      const { text } = entry;
+
+      entry.stroke ??= text.style.strokeThickness;
+
+      text
+        .setFontSize(`${Math.max(8, Math.round(entry.fontSize * scale))}px`)
+        .setStroke(text.style.stroke, Math.round(entry.stroke * scale))
+        .setScale(1 / scale);
+
+      if (entry.wrapWidth !== undefined) {
+        text.setWordWrapWidth(Math.round(entry.wrapWidth * scale));
+      }
+    }
+  }
+
+  /** Quebra de linha na largura indicada (em medidas do quadro). */
+  private wrapText(
+    text: Phaser.GameObjects.Text,
+    width: number,
+  ): Phaser.GameObjects.Text {
+    const entry = this.crispTexts.find((item) => item.text === text);
+
+    if (entry) {
+      entry.wrapWidth = width;
+    }
+
+    return text.setWordWrapWidth(width);
   }
 
   // ---------------------------------------------------------------------------
@@ -263,6 +313,7 @@ export class EquipmentScene extends Phaser.Scene {
     });
 
     this.root.add(text);
+    this.crispTexts.push({ text, fontSize });
 
     return text;
   }
@@ -274,6 +325,37 @@ export class EquipmentScene extends Phaser.Scene {
         .rectangle(centerX, 3, width, 402, COLORS.panel, 0.95)
         .setStrokeStyle(1, COLORS.panelLine),
     );
+  }
+
+  /**
+   * Botão ✕ no canto de cima (fecha como Tab/Esc). Importante no celular,
+   * onde não há teclado. Desenhado com formas (não texto) para continuar
+   * nítido quando o quadro diminui.
+   */
+  private createCloseButton(): void {
+    const x = DESIGN_WIDTH / 2 - 26;
+    const y = -DESIGN_HEIGHT / 2 + 26;
+    const button = this.add.graphics({ x, y });
+    const draw = (hover: boolean) => {
+      button.clear();
+      button.fillStyle(hover ? COLORS.gold : COLORS.panel, hover ? 0.5 : 0.95);
+      button.fillCircle(0, 0, 15);
+      button.lineStyle(2, COLORS.gold, 1);
+      button.strokeCircle(0, 0, 15);
+      button.lineBetween(-6, -6, 6, 6);
+      button.lineBetween(-6, 6, 6, -6);
+    };
+
+    draw(false);
+    button.setInteractive(
+      new Phaser.Geom.Circle(0, 0, 18),
+      Phaser.Geom.Circle.Contains,
+    );
+    button.on(Phaser.Input.Events.GAMEOBJECT_POINTER_OVER, () => draw(true));
+    button.on(Phaser.Input.Events.GAMEOBJECT_POINTER_OUT, () => draw(false));
+    button.on(Phaser.Input.Events.GAMEOBJECT_POINTER_DOWN, () => this.close());
+
+    this.root.add(button);
   }
 
   private createFrame(): void {
@@ -440,14 +522,18 @@ export class EquipmentScene extends Phaser.Scene {
       .setOrigin(0, 0.5);
     this.detailRarity = this.text(160, 76, "", 12, TEXT_COLORS.label)
       .setOrigin(0, 0.5);
-    this.detailStats = this.text(160, 88, "", 13, TEXT_COLORS.value)
-      .setWordWrapWidth(wrap.width);
-    this.detailDescription = this.text(160, 0, "", 13, TEXT_COLORS.label)
-      .setWordWrapWidth(wrap.width)
-      .setFontStyle("italic");
-    this.detailAction = this.text(160, 194, "", 12, TEXT_COLORS.title)
-      .setOrigin(0, 1)
-      .setWordWrapWidth(wrap.width);
+    this.detailStats = this.wrapText(
+      this.text(160, 88, "", 13, TEXT_COLORS.value),
+      wrap.width,
+    );
+    this.detailDescription = this.wrapText(
+      this.text(160, 0, "", 13, TEXT_COLORS.label),
+      wrap.width,
+    ).setFontStyle("italic");
+    this.detailAction = this.wrapText(
+      this.text(160, 194, "", 12, TEXT_COLORS.title).setOrigin(0, 1),
+      wrap.width,
+    );
   }
 
   /** Cria um quadrado escolhível (com mouse: passar por cima e clicar). */
@@ -691,7 +777,8 @@ export class EquipmentScene extends Phaser.Scene {
     const stats = this.detailStats;
 
     this.detailDescription.setY(
-      stats.text ? stats.y + stats.height + 8 : stats.y,
+      // displayHeight: altura em medidas do quadro (o texto tem escala própria).
+      stats.text ? stats.y + stats.displayHeight + 8 : stats.y,
     );
   }
 

@@ -47,6 +47,8 @@ import {
 import { drawBossHealthBar, showBossUi, type Boss } from "../systems/bosses";
 import { addDeflects, type AchievementId } from "../systems/achievements";
 import { announceAchievement } from "../ui/achievementToast";
+import { TouchControls, type TouchAction } from "../ui/touchControls";
+import { isShortcut } from "../utils/keys";
 import {
   formatRunTime,
   recordArenaRun,
@@ -194,6 +196,8 @@ export abstract class AreaScene extends Phaser.Scene {
   private titleKey!: Phaser.Input.Keyboard.Key;
   private continueKey!: Phaser.Input.Keyboard.Key;
   private equipmentKey!: Phaser.Input.Keyboard.Key;
+  /** Joystick e botões na tela (celular); ver ui/touchControls.ts. */
+  private touch!: TouchControls;
   private newGameKey!: Phaser.Input.Keyboard.Key;
 
   private hudGraphics!: Phaser.GameObjects.Graphics;
@@ -338,6 +342,7 @@ export abstract class AreaScene extends Phaser.Scene {
     this.createActors();
 
     this.createInterface();
+    this.touch = new TouchControls(this);
     this.createInput();
     this.setupPhysics(obstacles);
     this.setupCamera();
@@ -363,10 +368,15 @@ export abstract class AreaScene extends Phaser.Scene {
   }
 
   /** Nome da área grande no centro da tela, aparecendo e sumindo devagar. */
-  private showAreaBanner(): void {
-    const title = isArenaActive()
+  /** Nome grande ao entrar: o da área ou, na Arena, a rodada e o chefe. */
+  private getAreaBannerTitle(): string {
+    return isArenaActive()
       ? this.getArenaText(TEXTS.arena.banner)
       : this.t(this.areaName);
+  }
+
+  private showAreaBanner(): void {
+    const title = this.getAreaBannerTitle();
 
     const banner = this.add
       .text(this.scale.width / 2, this.scale.height * 0.3, title, {
@@ -764,7 +774,18 @@ export abstract class AreaScene extends Phaser.Scene {
 
   /** true no quadro em que a tecla de interagir (E) foi apertada. */
   protected justPressedInteract(): boolean {
-    return Phaser.Input.Keyboard.JustDown(this.interactKey);
+    return this.justPressed(this.interactKey, "interact");
+  }
+
+  /**
+   * Tecla OU botão de toque apertado agora (cada um vale uma vez, como
+   * JustDown). Lê os dois sempre, para um não ficar "guardado" para depois.
+   */
+  private justPressed(key: Phaser.Input.Keyboard.Key, action: TouchAction): boolean {
+    const keyPressed = Phaser.Input.Keyboard.JustDown(key);
+    const touched = this.touch.consume(action);
+
+    return keyPressed || touched;
   }
 
   protected distanceToPlayer(x: number, y: number): number {
@@ -845,7 +866,8 @@ export abstract class AreaScene extends Phaser.Scene {
   private applyLanguage(): void {
     this.applyAreaLanguage();
     this.updateQuestDisplay();
-    this.areaBanner?.setText(this.t(this.areaName));
+    this.areaBanner?.setText(this.getAreaBannerTitle());
+    this.touch?.refresh();
 
     this.game.events.emit(LANGUAGE_CHANGED_EVENT, progress.language);
   }
@@ -1852,9 +1874,9 @@ export abstract class AreaScene extends Phaser.Scene {
       return;
     }
 
-    // Esc: abre o menu de pausa. Nas telas de vitória/derrota, vai direto
-    // para a tela inicial (como está escrito nelas).
-    if (Phaser.Input.Keyboard.JustDown(this.titleKey)) {
+    // Esc (ou Menu no toque): abre o menu de pausa. Nas telas de
+    // vitória/derrota, vai direto para a tela inicial (como está escrito nelas).
+    if (this.justPressed(this.titleKey, "pause")) {
       if (this.gameOver) {
         this.goToTitle();
       } else {
@@ -1864,28 +1886,36 @@ export abstract class AreaScene extends Phaser.Scene {
     }
 
     // M: liga/desliga o som (funciona a qualquer momento).
-    if (Phaser.Input.Keyboard.JustDown(this.muteKey)) {
+    if (Phaser.Input.Keyboard.JustDown(this.muteKey) && !isShortcut(this.muteKey)) {
       const muted = audio.toggleMute();
       this.statusText.setText(this.t(muted ? TEXTS.sound.off : TEXTS.sound.on));
     }
 
     if (this.gameOver) {
+      // No toque, Atacar ou Usar fazem a ação principal da tela (Enter/R).
+      const touchedAttack = this.touch.consume("attack");
+      const touchedUse = this.touch.consume("interact");
+      const touched = touchedAttack || touchedUse;
+
       if (this.victory) {
         // Enter: fecha a tela de vitória e continua explorando.
-        if (Phaser.Input.Keyboard.JustDown(this.continueKey)) {
+        if (Phaser.Input.Keyboard.JustDown(this.continueKey) || touched) {
           this.continueExploring();
         }
       } else if (Phaser.Input.Keyboard.JustDown(this.newGameKey)) {
         // N: apaga o save e começa do zero.
         this.startNewGame();
-      } else if (Phaser.Input.Keyboard.JustDown(this.restartKey)) {
+      } else if (Phaser.Input.Keyboard.JustDown(this.restartKey) || touched) {
         // R: volta ao último save.
         startFromSave(this);
       }
       return;
     }
 
-    if (Phaser.Input.Keyboard.JustDown(this.languageKey)) {
+    if (
+      Phaser.Input.Keyboard.JustDown(this.languageKey) &&
+      !isShortcut(this.languageKey)
+    ) {
       this.toggleLanguage();
     }
 
@@ -1909,11 +1939,8 @@ export abstract class AreaScene extends Phaser.Scene {
       return;
     }
 
-    // Tab: tela de equipamento (não durante o rolamento).
-    if (
-      !this.isRolling() &&
-      Phaser.Input.Keyboard.JustDown(this.equipmentKey)
-    ) {
+    // Tab (ou Bolsa no toque): tela de equipamento (não durante o rolamento).
+    if (!this.isRolling() && this.justPressed(this.equipmentKey, "inventory")) {
       this.openEquipmentScreen();
       return;
     }
@@ -1923,11 +1950,11 @@ export abstract class AreaScene extends Phaser.Scene {
     } else {
       this.updatePlayerMovement();
 
-      if (Phaser.Input.Keyboard.JustDown(this.rollKey)) {
+      if (this.justPressed(this.rollKey, "roll")) {
         this.startRoll();
-      } else if (Phaser.Input.Keyboard.JustDown(this.attackKey)) {
+      } else if (this.justPressed(this.attackKey, "attack")) {
         this.attack();
-      } else if (Phaser.Input.Keyboard.JustDown(this.potionKey)) {
+      } else if (this.justPressed(this.potionKey, "potion")) {
         this.drinkPotion();
       }
     }
@@ -1970,6 +1997,11 @@ export abstract class AreaScene extends Phaser.Scene {
     if (x !== 0 && y !== 0) {
       x *= Math.SQRT1_2;
       y *= Math.SQRT1_2;
+    }
+
+    // Sem teclas de direção, vale o joystick de toque (já em 8 direções).
+    if (x === 0 && y === 0) {
+      ({ x, y } = this.touch.direction);
     }
 
     const moving = x !== 0 || y !== 0;

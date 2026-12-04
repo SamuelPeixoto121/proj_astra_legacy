@@ -37,7 +37,7 @@ export class Menu {
 
   constructor(
     private readonly scene: Phaser.Scene,
-    private readonly spacing = 46,
+    private spacing = 46,
   ) {
     const keyboard = scene.input.keyboard;
 
@@ -112,6 +112,12 @@ export class Menu {
   /** Quantas opções o menu tem. */
   get optionCount(): number {
     return this.options.length;
+  }
+
+  /** Muda a distância entre as opções (ex.: telas baixas). */
+  setSpacing(spacing: number): void {
+    this.spacing = spacing;
+    this.setPosition(this.x, this.top);
   }
 
   /** Posição: x do centro e y da primeira opção. */

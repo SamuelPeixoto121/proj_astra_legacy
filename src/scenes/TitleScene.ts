@@ -31,22 +31,46 @@ import {
 } from "./areas";
 import { isAchievementUnlocked } from "../systems/achievements";
 import { endArenaRun } from "../systems/arena";
+import { isShortcut } from "../utils/keys";
 
 const COLOR_WARNING = "#ff9aa8";
 
-/** Medidas do bloco título + menu (o conjunto é centralizado na tela). */
-const LAYOUT = {
-  /** Distância entre as opções do menu. */
-  optionSpacing: 42,
-  /** Altura do título + ornamento + subtítulo. */
-  headerHeight: 150,
-  /** Espaço entre o subtítulo e o painel do menu. */
-  gap: 26,
-  /** Margem interna do painel do menu. */
-  panelPadding: 22,
-  /** Espaço reservado para a dica no rodapé. */
-  footer: 56,
+/**
+ * Medidas do bloco título + menu (o conjunto é centralizado na tela).
+ * - optionSpacing: distância entre as opções do menu;
+ * - headerHeight: altura do título (+ ornamento e subtítulo no normal);
+ * - gap: espaço entre o título e o painel do menu;
+ * - panelPadding: margem interna do painel do menu;
+ * - footer: espaço reservado para a dica no rodapé;
+ * - logoSize: tamanho da fonte do título;
+ * - details: mostra o ornamento e o subtítulo.
+ * O compacto vale para telas baixas (celular deitado tem ~360 px).
+ */
+const LAYOUTS = {
+  normal: {
+    optionSpacing: 42,
+    headerHeight: 150,
+    gap: 26,
+    panelPadding: 22,
+    footer: 56,
+    logoSize: 68,
+    details: true,
+  },
+  compact: {
+    optionSpacing: 34,
+    headerHeight: 60,
+    gap: 10,
+    panelPadding: 12,
+    footer: 34,
+    logoSize: 40,
+    details: false,
+  },
 } as const;
+
+/** Abaixo desta altura (px), a tela inicial usa o layout compacto. */
+const COMPACT_HEIGHT = 480;
+
+type TitleLayout = (typeof LAYOUTS)[keyof typeof LAYOUTS];
 
 export class TitleScene extends Phaser.Scene {
   private menu!: Menu;
@@ -74,6 +98,8 @@ export class TitleScene extends Phaser.Scene {
   private subtitle!: Phaser.GameObjects.Text;
   private menuPanel!: Phaser.GameObjects.Graphics;
   private hint!: Phaser.GameObjects.Text;
+  /** Medidas em uso (normal ou compacto, escolhido em layout). */
+  private metrics: TitleLayout = LAYOUTS.normal;
   /** Topo do painel do menu (calculado em layout). */
   private panelTop = 0;
   /** Opções do menu principal (o menu fica vazio com um painel aberto). */
@@ -118,7 +144,7 @@ export class TitleScene extends Phaser.Scene {
 
     // O painel vem antes do menu, para as opções ficarem por cima dele.
     this.menuPanel = this.add.graphics();
-    this.menu = new Menu(this, LAYOUT.optionSpacing);
+    this.menu = new Menu(this, LAYOUTS.normal.optionSpacing);
     this.menu.onSelectionChange = () => {
       this.confirming = null;
     };
@@ -212,30 +238,35 @@ export class TitleScene extends Phaser.Scene {
   private layout(): void {
     const { width, height } = this.scale;
     const centerX = width / 2;
-    const options = this.mainOptionCount;
-    const panelHeight =
-      (options - 1) * LAYOUT.optionSpacing + 30 + LAYOUT.panelPadding * 2;
-    const blockHeight = LAYOUT.headerHeight + LAYOUT.gap + panelHeight;
-    const top = Math.max(16, (height - LAYOUT.footer - blockHeight) / 2);
+    const compact = height < COMPACT_HEIGHT;
+    const metrics = compact ? LAYOUTS.compact : LAYOUTS.normal;
 
-    // Em telas baixas, o título diminui um pouco.
-    const logoScale = Phaser.Math.Clamp(height / 720, 0.7, 1);
-    const logoY = Math.round(top + 48 * logoScale);
+    this.metrics = metrics;
+    this.menu.setSpacing(metrics.optionSpacing);
 
-    this.setLogoSize(Math.round(68 * logoScale));
+    // No layout normal, o título ainda diminui um pouco em telas médias.
+    const logoScale = compact ? 1 : Phaser.Math.Clamp(height / 720, 0.7, 1);
+    const headerHeight = Math.round(metrics.headerHeight * logoScale);
+    const panelHeight = this.getPanelHeight();
+    const blockHeight = headerHeight + metrics.gap + panelHeight;
+    const top = Math.max(8, (height - metrics.footer - blockHeight) / 2);
+    const logoY = Math.round(top + (compact ? headerHeight / 2 : 48 * logoScale));
+
+    this.setLogoSize(Math.round(metrics.logoSize * logoScale));
     this.logo.setPosition(Math.round(centerX), logoY);
     this.ornament.setPosition(Math.round(centerX), Math.round(logoY + 58 * logoScale));
     this.subtitle.setPosition(Math.round(centerX), Math.round(logoY + 86 * logoScale));
+    this.setHeaderVisible(!this.achievementsPanel.isOpen);
 
-    this.panelTop = Math.round(top + LAYOUT.headerHeight * logoScale + LAYOUT.gap);
-    this.menu.setPosition(centerX, this.panelTop + LAYOUT.panelPadding + 15);
+    this.panelTop = Math.round(top + headerHeight + metrics.gap);
+    this.menu.setPosition(centerX, this.panelTop + metrics.panelPadding + 15);
     this.panelState = "";
     this.drawMenuPanel();
 
     this.languagePanel.setPosition(centerX, this.panelTop + panelHeight / 2);
     this.achievementsPanel.layout();
 
-    this.hint.setPosition(centerX, height - 26);
+    this.hint.setPosition(centerX, height - Math.round(metrics.footer / 2));
     this.backdrop.layout(width, height, logoY);
   }
 
@@ -263,8 +294,7 @@ export class TitleScene extends Phaser.Scene {
       return;
     }
 
-    const height =
-      (options - 1) * LAYOUT.optionSpacing + 30 + LAYOUT.panelPadding * 2;
+    const height = this.getPanelHeight();
     const x = (this.scale.width - width) / 2;
     const y = this.panelTop;
 
@@ -435,9 +465,19 @@ export class TitleScene extends Phaser.Scene {
 
   /** Mostra ou esconde o título, o ornamento e o subtítulo. */
   private setHeaderVisible(visible: boolean): void {
+    // No layout compacto não há espaço para o ornamento e o subtítulo.
+    const details = visible && this.metrics.details;
+
     this.logo.setVisible(visible);
-    this.ornament.setVisible(visible);
-    this.subtitle.setVisible(visible);
+    this.ornament.setVisible(details);
+    this.subtitle.setVisible(details);
+  }
+
+  /** Altura do painel do menu principal (opções + margens). */
+  private getPanelHeight(): number {
+    const { optionSpacing, panelPadding } = this.metrics;
+
+    return (this.mainOptionCount - 1) * optionSpacing + 30 + panelPadding * 2;
   }
 
   /** Escurece a tela e então executa `next` (abrir o jogo). */
@@ -493,14 +533,14 @@ export class TitleScene extends Phaser.Scene {
         this.achievementsPanel.update();
       }
     } else {
-      if (JustDown(this.keys.language)) {
+      if (JustDown(this.keys.language) && !isShortcut(this.keys.language)) {
         this.openLanguagePanel();
       } else {
         this.menu.update();
       }
     }
 
-    if (JustDown(this.keys.mute)) {
+    if (JustDown(this.keys.mute) && !isShortcut(this.keys.mute)) {
       audio.toggleMute();
       this.refreshTexts();
     }
