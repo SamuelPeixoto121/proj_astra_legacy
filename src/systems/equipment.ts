@@ -64,6 +64,17 @@ export const ITEM_RARITY: Record<ItemId, Rarity> = {
   dragonHeart: "veryRare",
 };
 
+/**
+ * Marcas de raridade (losangos no canto do quadrado do item) no modo
+ * daltônico: a raridade aparece pela quantidade, não só pela cor.
+ */
+export const RARITY_PIPS: Record<Rarity, number> = {
+  common: 1,
+  uncommon: 2,
+  rare: 3,
+  veryRare: 4,
+};
+
 export const RARITY_COLORS: Record<Rarity, number> = {
   common: 0xa8a29a,
   uncommon: 0x5fcf6a,

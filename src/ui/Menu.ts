@@ -1,10 +1,11 @@
-// Menu de opções reaproveitável (tela inicial, pausa, painel de idioma).
+// Menu de opções reaproveitável (tela inicial, pausa, painéis de opções).
 // Teclado: ↑ ↓ (ou W S) escolhem, Enter (ou E, J, Espaço) confirma.
 // Mouse: passar por cima seleciona, clicar confirma.
 // A opção escolhida aparece dourada e entre ◆ ◆.
 
 import Phaser from "phaser";
 import { audio } from "../audio/engine";
+import { fontPx } from "../systems/preferences";
 
 export interface MenuOption {
   /** Texto da opção (função, para acompanhar troca de idioma). */
@@ -79,7 +80,8 @@ export class Menu {
       const text = this.scene.add
         .text(0, 0, "", {
           fontFamily: "Georgia, serif",
-          fontSize: "22px",
+          // Cresce com a opção "Texto: grande" (painel Opções).
+          fontSize: fontPx(22),
           color: COLOR_IDLE,
           stroke: "#0d140f",
           strokeThickness: 4,

@@ -5,6 +5,23 @@
 
 import Phaser from "phaser";
 import { addTriangle } from "../utils/shapes";
+import { fontPx, isColorblindMode } from "../systems/preferences";
+
+/**
+ * Cores dos avisos de ataque. O vermelho some no verde da floresta para quem
+ * tem daltonismo vermelho-verde: no modo daltônico o aviso fica amarelo,
+ * com contorno branco grosso (e, no círculo, um anel de alvo no meio).
+ */
+function getWarningStyle(): {
+  fill: number;
+  fillAlpha: number;
+  stroke: number;
+  strokeWidth: number;
+} {
+  return isColorblindMode()
+    ? { fill: 0xffd23f, fillAlpha: 0.2, stroke: 0xffffff, strokeWidth: 4 }
+    : { fill: 0xff3b5c, fillAlpha: 0.12, stroke: 0xff3b5c, strokeWidth: 3 };
+}
 
 /** Arco de corte na frente do herói, na direção em que ele olha. */
 export function createSlashEffect(
@@ -156,7 +173,7 @@ export function showDamageNumber(
 ): void {
   const damageText = scene.add.text(x, y - 24, `${sign}${amount}${suffix}`, {
     fontFamily: "Georgia, serif",
-    fontSize: "17px",
+    fontSize: fontPx(17),
     fontStyle: "bold",
     color,
     stroke: "#160d1c",
@@ -187,20 +204,32 @@ export function createSlamWarning(
   radius: number,
   duration: number,
 ): void {
+  const style = getWarningStyle();
   const warning = scene.add
-    .circle(x, y, radius, 0xff3b5c, 0.12)
-    .setStrokeStyle(3, 0xff3b5c, 0.85)
+    .circle(x, y, radius, style.fill, style.fillAlpha)
+    .setStrokeStyle(style.strokeWidth, style.stroke, 0.85)
     .setDepth(y - 5);
+  const parts: Phaser.GameObjects.Arc[] = [warning];
+
+  // Modo daltônico: anel de alvo no meio (a forma também avisa, não só a cor).
+  if (isColorblindMode()) {
+    parts.push(
+      scene.add
+        .circle(x, y, radius * 0.5)
+        .setStrokeStyle(3, 0xffffff, 0.85)
+        .setDepth(y - 5),
+    );
+  }
 
   scene.tweens.add({
-    targets: warning,
+    targets: parts,
     alpha: { from: 0.5, to: 1 },
     duration: duration / 4,
     yoyo: true,
     repeat: 1,
   });
 
-  scene.time.delayedCall(duration, () => warning.destroy());
+  scene.time.delayedCall(duration, () => parts.forEach((part) => part.destroy()));
 }
 
 /**
@@ -216,10 +245,11 @@ export function createChargeWarning(
   width: number,
   duration: number,
 ): void {
+  const style = getWarningStyle();
   const warning = scene.add
-    .rectangle(x, y, length, width, 0xff3b5c, 0.14)
+    .rectangle(x, y, length, width, style.fill, style.fillAlpha + 0.02)
     .setOrigin(0, 0.5)
-    .setStrokeStyle(2, 0xff3b5c, 0.8)
+    .setStrokeStyle(style.strokeWidth - 1, style.stroke, 0.8)
     .setRotation(angle)
     .setDepth(y - 5);
 
@@ -460,7 +490,7 @@ export function createLevelUpEffect(
   const text = scene.add
     .text(x, y - 40, label, {
       fontFamily: "Georgia, serif",
-      fontSize: "18px",
+      fontSize: fontPx(18),
       fontStyle: "bold",
       color: "#ffd36b",
       stroke: "#160d1c",

@@ -1055,6 +1055,16 @@ export const TEXTS = {
     },
   },
 
+  // Painel "Opções" (ui/OptionsPanel.ts), na tela inicial e na pausa.
+  options: {
+    menu: { pt: "Opções", en: "Options" },
+    title: { pt: "Opções", en: "Options" },
+    textNormal: { pt: "Texto: normal", en: "Text: normal" },
+    textLarge: { pt: "Texto: grande", en: "Text: large" },
+    colorblindOff: { pt: "Modo daltônico: desligado", en: "Colorblind mode: off" },
+    colorblindOn: { pt: "Modo daltônico: ligado", en: "Colorblind mode: on" },
+  },
+
   // Botões da tela de toque (ui/touchControls.ts).
   touch: {
     attack: { pt: "Atacar", en: "Attack" },
@@ -1213,7 +1223,6 @@ export const TEXTS = {
       en: "Keep level and items, stronger enemies?  (Enter)",
     },
     language: { pt: "Idioma: Português", en: "Language: English" },
-    languagePanelTitle: { pt: "Escolha o idioma", en: "Choose your language" },
     back: { pt: "Voltar", en: "Back" },
     hint: {
       pt: "↑ ↓  escolher   •   Enter  confirmar",

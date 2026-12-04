@@ -10,6 +10,7 @@ import { ACHIEVEMENT_GOALS } from "../config";
 import { TEXTS } from "../i18n/texts";
 import { audio } from "../audio/engine";
 import { progress } from "../systems/progress";
+import { getTextScale } from "../systems/preferences";
 import {
   ACHIEVEMENT_IDS,
   countUnlockedAchievements,
@@ -131,7 +132,12 @@ export class AchievementsPanel {
   /** Centraliza na tela (e diminui se a tela for pequena). */
   layout(): void {
     const { width, height } = this.scene.scale;
-    const factor = Math.min(1, (width - 32) / WIDTH, (height - 70) / HEIGHT);
+    // "Texto: grande" aumenta o painel todo; a tela é o limite.
+    const factor = Math.min(
+      getTextScale(),
+      (width - 32) / WIDTH,
+      (height - 70) / HEIGHT,
+    );
     const at = (value: number) => Math.round(value * factor);
     const font = (size: number) => `${Math.max(11, at(size))}px`;
     const top = Math.max(10, Math.round((height - HEIGHT * factor) / 2 - 20));

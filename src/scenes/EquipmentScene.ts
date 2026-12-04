@@ -22,9 +22,11 @@ import { PLAYER_STATS, POTION_STATS } from "../config";
 import { TEXTS, type Localized } from "../i18n/texts";
 import { audio } from "../audio/engine";
 import { progress, saveProgress } from "../systems/progress";
+import { getTextScale, isColorblindMode } from "../systems/preferences";
 import {
   ITEM_RARITY,
   RARITY_COLORS,
+  RARITY_PIPS,
   describeEmptySlot,
   describeItemStats,
   equipItem,
@@ -243,8 +245,9 @@ export class EquipmentScene extends Phaser.Scene {
   /** Centraliza o quadro e diminui ele se a tela for pequena. */
   private layout(): void {
     const { width, height } = this.scale;
+    // "Texto: grande" aumenta o quadro todo; a tela é o limite.
     const scale = Math.min(
-      1,
+      getTextScale(),
       (width - 16) / DESIGN_WIDTH,
       (height - 16) / DESIGN_HEIGHT,
     );
@@ -536,6 +539,42 @@ export class EquipmentScene extends Phaser.Scene {
     );
   }
 
+  /**
+   * Modo daltônico: losangos brancos numa plaquinha escura no canto de cima
+   * do quadrado, um por nível de raridade (1 = comum ... 4 = muito raro).
+   * Ficam por cima do ícone (são adicionados depois dele).
+   */
+  private createRarityPips(cell: Cell, count: number): Phaser.GameObjects.Graphics {
+    const pips = this.add.graphics();
+    const size = 5;
+    const step = 12;
+    const left = cell.x - cell.size / 2 + 4;
+    const top = cell.y - cell.size / 2 + 4;
+    const centerY = top + size + 3;
+
+    // Plaquinha escura atrás dos losangos (contraste com qualquer ícone).
+    pips.fillStyle(0x0b0805, 0.85);
+    pips.fillRoundedRect(left, top, count * step + 4, size * 2 + 6, 3);
+
+    pips.fillStyle(0xffffff, 1);
+
+    for (let i = 0; i < count; i++) {
+      const x = left + 2 + step / 2 + i * step;
+
+      pips.fillPoints(
+        [
+          new Phaser.Math.Vector2(x, centerY - size),
+          new Phaser.Math.Vector2(x + size, centerY),
+          new Phaser.Math.Vector2(x, centerY + size),
+          new Phaser.Math.Vector2(x - size, centerY),
+        ],
+        true,
+      );
+    }
+
+    return pips;
+  }
+
   /** Cria um quadrado escolhível (com mouse: passar por cima e clicar). */
   private addCell(cell: Omit<Cell, "frame">): void {
     const index = this.cells.length;
@@ -617,6 +656,11 @@ export class EquipmentScene extends Phaser.Scene {
         this.cellIcons.push(icon);
       } else {
         this.cellIcons.push(null);
+      }
+
+      // Depois do ícone, para as marcas ficarem por cima dele.
+      if (id && isColorblindMode()) {
+        this.iconLayer.add(this.createRarityPips(cell, RARITY_PIPS[ITEM_RARITY[id]]));
       }
     }
 

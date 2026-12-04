@@ -7,11 +7,13 @@ import type Phaser from "phaser";
 import { TEXTS } from "../i18n/texts";
 import { audio } from "../audio/engine";
 import { progress } from "../systems/progress";
+import { fontPx, getTextScale } from "../systems/preferences";
 import {
   unlockAchievementId,
   type AchievementId,
 } from "../systems/achievements";
 
+// Medidas no texto normal (a caixa cresce com "Texto: grande").
 const WIDTH = 300;
 const HEIGHT = 58;
 const MARGIN = 18;
@@ -34,37 +36,41 @@ export function showAchievementToast(
   const index = activeToasts.get(scene) ?? 0;
   activeToasts.set(scene, index + 1);
 
-  const x = scene.scale.width - MARGIN - WIDTH;
-  const y = MARGIN + index * (HEIGHT + GAP);
+  const scale = getTextScale();
+  const at = (value: number) => Math.round(value * scale);
+  const width = at(WIDTH);
+  const height = at(HEIGHT);
+  const x = scene.scale.width - MARGIN - width;
+  const y = MARGIN + index * (height + GAP);
 
   const box = scene.add
-    .rectangle(0, 0, WIDTH, HEIGHT, 0x111710, 0.95)
+    .rectangle(0, 0, width, height, 0x111710, 0.95)
     .setOrigin(0, 0)
     .setStrokeStyle(2, 0xffd36b, 0.95);
 
   const icon = scene.add
-    .text(26, HEIGHT / 2, "◆", {
+    .text(at(26), height / 2, "◆", {
       fontFamily: "Georgia, serif",
-      fontSize: "26px",
+      fontSize: fontPx(26),
       color: "#ffd36b",
     })
     .setOrigin(0.5);
 
-  const headerText = scene.add.text(50, 10, header, {
+  const headerText = scene.add.text(at(50), at(10), header, {
     fontFamily: "Georgia, serif",
-    fontSize: "12px",
+    fontSize: fontPx(12),
     color: "#c2a76b",
   });
 
-  const nameText = scene.add.text(50, 27, name, {
+  const nameText = scene.add.text(at(50), at(27), name, {
     fontFamily: "Georgia, serif",
-    fontSize: "18px",
+    fontSize: fontPx(18),
     fontStyle: "bold",
     color: "#ffe08a",
   });
 
   const toast = scene.add
-    .container(x + WIDTH + MARGIN, y, [box, icon, headerText, nameText])
+    .container(x + width + MARGIN, y, [box, icon, headerText, nameText])
     .setScrollFactor(0)
     .setDepth(7000);
 

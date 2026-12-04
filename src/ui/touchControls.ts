@@ -13,6 +13,7 @@
 import Phaser from "phaser";
 import { TEXTS, type Localized } from "../i18n/texts";
 import { progress } from "../systems/progress";
+import { fontPx } from "../systems/preferences";
 import { snapToEightDirections } from "../utils/direction";
 import { isGameKey } from "../utils/keys";
 
@@ -157,7 +158,9 @@ export class TouchControls {
   /** Atualiza os textos dos botões (depois de trocar o idioma). */
   refresh(): void {
     for (const button of this.buttons) {
-      button.label.setText(button.spec.label[progress.language]);
+      button.label
+        .setText(button.spec.label[progress.language])
+        .setFontSize(fontPx(button.spec.radius >= 40 ? 15 : 12));
     }
 
     this.updateVisibility();
@@ -176,7 +179,7 @@ export class TouchControls {
     const label = this.scene.add
       .text(0, 0, "", {
         fontFamily: "Georgia, serif",
-        fontSize: spec.radius >= 40 ? "15px" : "12px",
+        fontSize: fontPx(spec.radius >= 40 ? 15 : 12),
         fontStyle: "bold",
         color: "#f0dfac",
       })

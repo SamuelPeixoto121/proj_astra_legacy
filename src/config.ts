@@ -162,6 +162,12 @@ export const ARENA = {
   spawns: Partial<Record<AreaId, { x: number; y: number }>>;
 };
 
+// Acessibilidade (painel "Opções"; preferências em systems/preferences.ts):
+// - largeTextScale: quanto o texto cresce no modo "Texto: grande" (1.25 = 25%).
+export const ACCESSIBILITY = {
+  largeTextScale: 1.25,
+} as const;
+
 // Conquistas (lógica em systems/achievements.ts):
 // - deflects: quantos projéteis rebater com a espada para "Espelho"
 //   (a contagem soma todas as jogadas).

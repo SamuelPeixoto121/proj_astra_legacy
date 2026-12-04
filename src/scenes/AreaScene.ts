@@ -122,7 +122,11 @@ import {
 } from "./areas";
 import type { PauseSceneData } from "./PauseScene";
 import type { EquipmentSceneData } from "./EquipmentScene";
-import { saveLanguagePreference } from "../systems/preferences";
+import {
+  fontPx,
+  getTextScale,
+  saveLanguagePreference,
+} from "../systems/preferences";
 import { audio } from "../audio/engine";
 import type { MusicTrackId } from "../audio/music";
 
@@ -343,6 +347,7 @@ export abstract class AreaScene extends Phaser.Scene {
 
     this.createInterface();
     this.touch = new TouchControls(this);
+    this.applyTextSize();
     this.createInput();
     this.setupPhysics(obstacles);
     this.setupCamera();
@@ -381,7 +386,7 @@ export abstract class AreaScene extends Phaser.Scene {
     const banner = this.add
       .text(this.scale.width / 2, this.scale.height * 0.3, title, {
         fontFamily: "Georgia, serif",
-        fontSize: "34px",
+        fontSize: fontPx(34),
         color: "#f0dfac",
         stroke: "#0d140f",
         strokeThickness: 6,
@@ -553,6 +558,9 @@ export abstract class AreaScene extends Phaser.Scene {
     this.input.keyboard?.resetKeys();
     this.refreshLanguage();
 
+    // O tamanho do texto pode ter mudado no painel Opções (pausa).
+    this.applyTextSize();
+
     // O equipamento pode ter mudado na tela de equipamento.
     setPlayerLook(this.player, getHeroLook());
     this.drawHud();
@@ -561,11 +569,7 @@ export abstract class AreaScene extends Phaser.Scene {
   private handleResize(gameSize: Phaser.Structs.Size): void {
     this.cameras.main.setSize(gameSize.width, gameSize.height);
 
-    this.dialoguePanel.setPosition(20, gameSize.height - 155);
-    this.dialoguePanel.setSize(gameSize.width - 40, 135);
-    this.dialogueName.setPosition(40, gameSize.height - 140);
-    this.dialogueText.setPosition(40, gameSize.height - 108);
-    this.dialogueHint.setPosition(gameSize.width - 245, gameSize.height - 43);
+    this.placeDialogue();
 
     this.gameOverOverlay?.setSize(gameSize.width, gameSize.height);
     this.gameOverText?.setPosition(gameSize.width / 2, gameSize.height / 2);
@@ -681,6 +685,50 @@ export abstract class AreaScene extends Phaser.Scene {
     this.drawHud();
   }
 
+  /**
+   * Aplica o tamanho do texto escolhido (painel Opções) ao HUD, ao diálogo,
+   * aos botões de toque e ao cronômetro da Arena. As posições do HUD seguem
+   * a altura dos textos (ver drawHud).
+   */
+  private applyTextSize(): void {
+    this.statusText.setFontSize(fontPx(14));
+    this.levelText.setFontSize(fontPx(14));
+    this.questText
+      .setFontSize(fontPx(14))
+      .setWordWrapWidth(Math.round(360 * getTextScale()));
+    this.interactionHint.setFontSize(fontPx(14));
+    this.dialogueName.setFontSize(fontPx(17));
+    this.dialogueText.setFontSize(fontPx(16));
+    this.dialogueHint.setFontSize(fontPx(12));
+    this.arenaTimerText?.setFontSize(fontPx(20));
+    this.touch.refresh();
+
+    this.placeDialogue();
+    this.drawHud();
+  }
+
+  /** Painel de diálogo embaixo da tela (mais alto com o texto grande). */
+  private placeDialogue(): void {
+    const { width, height } = this.scale;
+    const scale = getTextScale();
+    const panelHeight = Math.round(135 * scale);
+    const top = height - 20 - panelHeight;
+
+    this.dialoguePanel.setPosition(20, top).setSize(width - 40, panelHeight);
+    this.dialogueName.setPosition(40, top + Math.round(15 * scale));
+    this.dialogueText
+      .setPosition(40, top + Math.round(47 * scale))
+      .setWordWrapWidth(Math.max(300, width - 100));
+    this.dialogueHint
+      .setOrigin(1, 0)
+      .setPosition(width - 40, top + panelHeight - Math.round(23 * scale));
+  }
+
+  /** Altura (y) da barra de vida: logo abaixo do texto de status. */
+  private getHudBarY(): number {
+    return Math.round(this.statusText.y + this.statusText.height + 1);
+  }
+
   /** Escolhe o texto no idioma atual. */
   protected t<T>(text: Localized<T>): T {
     return text[progress.language];
@@ -689,18 +737,21 @@ export abstract class AreaScene extends Phaser.Scene {
   private drawHud(): void {
     this.hudGraphics.clear();
 
+    // Tudo abaixo do texto de status (que cresce com "Texto: grande").
+    const barY = this.getHudBarY();
+
     this.hudGraphics.fillStyle(0x111710, 0.9);
-    this.hudGraphics.fillRoundedRect(20, 54, 224, 24, 5);
+    this.hudGraphics.fillRoundedRect(20, barY, 224, 24, 5);
 
     this.hudGraphics.fillStyle(0x592e31, 1);
-    this.hudGraphics.fillRect(24, 58, 216, 16);
+    this.hudGraphics.fillRect(24, barY + 4, 216, 16);
 
     const healthWidth =
       216 * (this.playerHealth / getHeroStats().maxHealth);
 
     if (healthWidth > 0) {
       this.hudGraphics.fillStyle(0xb83e48, 1);
-      this.hudGraphics.fillRect(24, 58, healthWidth, 16);
+      this.hudGraphics.fillRect(24, barY + 4, healthWidth, 16);
     }
 
     // Barra de XP embaixo da vida (cheia no nível máximo).
@@ -708,25 +759,28 @@ export abstract class AreaScene extends Phaser.Scene {
     const xpWidth = needed > 0 ? 216 * (current / needed) : 216;
 
     this.hudGraphics.fillStyle(0x111710, 0.9);
-    this.hudGraphics.fillRoundedRect(20, 80, 224, 10, 3);
+    this.hudGraphics.fillRoundedRect(20, barY + 26, 224, 10, 3);
     this.hudGraphics.fillStyle(0x3a3220, 1);
-    this.hudGraphics.fillRect(24, 82, 216, 6);
+    this.hudGraphics.fillRect(24, barY + 28, 216, 6);
 
     if (xpWidth > 0) {
       this.hudGraphics.fillStyle(0xe0b84f, 1);
-      this.hudGraphics.fillRect(24, 82, xpWidth, 6);
+      this.hudGraphics.fillRect(24, barY + 28, xpWidth, 6);
     }
 
-    this.levelText.setText(
-      this.t(TEXTS.level.hud(level, progress.newGamePlus)),
-    );
+    this.levelText
+      .setText(this.t(TEXTS.level.hud(level, progress.newGamePlus)))
+      .setY(barY);
+
+    // A missão fica embaixo das barras.
+    this.questText.setY(barY + 58);
 
     // Poções ao lado da barra de vida (cheias e vazias).
     this.hudGraphics.fillStyle(0x111710, 0.9);
-    this.hudGraphics.fillRoundedRect(250, 54, POTION_STATS.max * 22 + 6, 24, 5);
+    this.hudGraphics.fillRoundedRect(250, barY, POTION_STATS.max * 22 + 6, 24, 5);
 
     for (let i = 0; i < POTION_STATS.max; i++) {
-      drawPotionIcon(this.hudGraphics, 264 + i * 22, 66, i < progress.potions);
+      drawPotionIcon(this.hudGraphics, 264 + i * 22, barY + 12, i < progress.potions);
     }
   }
 
@@ -1514,7 +1568,7 @@ export abstract class AreaScene extends Phaser.Scene {
     this.arenaTimerText = this.add
       .text(this.scale.width / 2, 18, formatRunTime(getArenaTime()), {
         fontFamily: "Georgia, serif",
-        fontSize: "20px",
+        fontSize: fontPx(20),
         fontStyle: "bold",
         color: "#ffb37a",
         backgroundColor: "#111710e6",
@@ -1789,7 +1843,7 @@ export abstract class AreaScene extends Phaser.Scene {
         this.getEndScreenMessage(),
         {
           fontFamily: "Georgia, serif",
-          fontSize: "24px",
+          fontSize: fontPx(24),
           color: isVictory ? "#f0dfac" : "#e9dfbf",
           align: "center",
           stroke: "#15231b",

@@ -1,6 +1,7 @@
 // Menu de pausa: abre por cima da área com Esc. A área fica pausada pelo
 // próprio Phaser (física, animações e ataques agendados congelam).
-// Opções: Continuar / Som / Idioma / Conquistas / Tela inicial.
+// Opções: Continuar / Opções (idioma, som, texto, daltônico) / Conquistas /
+// Tela inicial.
 // Esc também continua.
 
 import Phaser from "phaser";
@@ -10,7 +11,8 @@ import { LANGUAGE_CHANGED_EVENT } from "../i18n/page";
 import { audio } from "../audio/engine";
 import { progress } from "../systems/progress";
 import { Menu } from "../ui/Menu";
-import { LanguagePanel } from "../ui/LanguagePanel";
+import { OptionsPanel } from "../ui/OptionsPanel";
+import { fontPx } from "../systems/preferences";
 import { AchievementsPanel } from "../ui/AchievementsPanel";
 import { PAUSE_SCENE_KEY, TITLE_SCENE_KEY } from "./areas";
 
@@ -19,10 +21,10 @@ export interface PauseSceneData {
   areaKey: string;
 }
 
-/** Posição de "Idioma" no menu (para voltar a ela ao fechar o painel). */
-const LANGUAGE_OPTION_INDEX = 2;
+/** Posição de "Opções" no menu (para voltar a ela ao fechar o painel). */
+const OPTIONS_OPTION_INDEX = 1;
 /** Posição de "Conquistas" no menu. */
-const ACHIEVEMENTS_OPTION_INDEX = 3;
+const ACHIEVEMENTS_OPTION_INDEX = 2;
 
 export class PauseScene extends Phaser.Scene {
   private areaKey = "";
@@ -32,7 +34,7 @@ export class PauseScene extends Phaser.Scene {
   private title!: Phaser.GameObjects.Text;
   private hint!: Phaser.GameObjects.Text;
   private menu!: Menu;
-  private languagePanel!: LanguagePanel;
+  private optionsPanel!: OptionsPanel;
   private achievementsPanel!: AchievementsPanel;
   private backKey!: Phaser.Input.Keyboard.Key;
 
@@ -68,7 +70,7 @@ export class PauseScene extends Phaser.Scene {
       .setOrigin(0.5);
 
     this.menu = new Menu(this);
-    this.languagePanel = new LanguagePanel(this);
+    this.optionsPanel = new OptionsPanel(this);
     this.achievementsPanel = new AchievementsPanel(this);
 
     if (!this.input.keyboard) {
@@ -103,13 +105,14 @@ export class PauseScene extends Phaser.Scene {
     this.overlay.setSize(width, height);
     this.title.setPosition(centerX, height * 0.24);
     this.menu.setPosition(centerX, menuTop);
-    this.languagePanel.setPosition(centerX, menuTop + 70);
+    this.optionsPanel.setPosition(centerX, height / 2);
     this.achievementsPanel.layout();
     this.hint.setPosition(centerX, height - 30);
   }
 
   private refreshTexts(): void {
-    this.title.setText(this.t(TEXTS.pause.title));
+    this.title.setText(this.t(TEXTS.pause.title)).setFontSize(fontPx(40));
+    this.hint.setFontSize(fontPx(14));
 
     this.hint.setText(
       this.t(
@@ -131,17 +134,8 @@ export class PauseScene extends Phaser.Scene {
           onSelect: () => this.resumeGame(),
         },
         {
-          label: () =>
-            this.t(audio.isMuted() ? TEXTS.pause.soundOff : TEXTS.pause.soundOn),
-          onSelect: () => {
-            audio.toggleMute();
-            audio.play("tick");
-            this.menu.refresh();
-          },
-        },
-        {
-          label: () => this.t(TEXTS.title.language),
-          onSelect: () => this.openLanguagePanel(),
+          label: () => this.t(TEXTS.options.menu),
+          onSelect: () => this.openOptionsPanel(),
         },
         {
           label: () => this.t(TEXTS.achievements.menu),
@@ -156,13 +150,20 @@ export class PauseScene extends Phaser.Scene {
     );
   }
 
-  private openLanguagePanel(): void {
+  private openOptionsPanel(): void {
     this.menu.setOptions([]);
+    this.title.setVisible(false);
 
-    this.languagePanel.open(() => {
-      this.showMainMenu(LANGUAGE_OPTION_INDEX);
-      this.refreshTexts();
-    });
+    this.optionsPanel.open(
+      () => {
+        this.title.setVisible(true);
+        this.showMainMenu(OPTIONS_OPTION_INDEX);
+        this.refreshTexts();
+        this.layout();
+      },
+      // Idioma ou tamanho do texto mudou: atualiza esta tela também.
+      () => this.refreshTexts(),
+    );
 
     this.refreshTexts();
   }
@@ -181,7 +182,7 @@ export class PauseScene extends Phaser.Scene {
   }
 
   private isPanelOpen(): boolean {
-    return this.languagePanel.isOpen || this.achievementsPanel.isOpen;
+    return this.optionsPanel.isOpen || this.achievementsPanel.isOpen;
   }
 
   /** Fecha a pausa e continua o jogo de onde parou. */
@@ -224,8 +225,8 @@ export class PauseScene extends Phaser.Scene {
 
     // Esc: fecha o painel aberto ou, no menu, continua o jogo.
     if (Phaser.Input.Keyboard.JustDown(this.backKey)) {
-      if (this.languagePanel.isOpen) {
-        this.languagePanel.close();
+      if (this.optionsPanel.isOpen) {
+        this.optionsPanel.close();
       } else if (this.achievementsPanel.isOpen) {
         this.achievementsPanel.close();
       } else {
@@ -234,8 +235,8 @@ export class PauseScene extends Phaser.Scene {
       return;
     }
 
-    if (this.languagePanel.isOpen) {
-      this.languagePanel.update();
+    if (this.optionsPanel.isOpen) {
+      this.optionsPanel.update();
     } else if (this.achievementsPanel.isOpen) {
       this.achievementsPanel.update();
     } else {

@@ -21,7 +21,12 @@ import {
 } from "../systems/progress";
 import { Menu, type MenuOption } from "../ui/Menu";
 import { createTitleBackdrop, type TitleBackdrop } from "../ui/titleBackdrop";
-import { LanguagePanel } from "../ui/LanguagePanel";
+import { OptionsPanel } from "../ui/OptionsPanel";
+import {
+  fontPx,
+  getTextScale,
+  saveLanguagePreference,
+} from "../systems/preferences";
 import { AchievementsPanel } from "../ui/AchievementsPanel";
 import {
   AREA_SCENE_KEYS,
@@ -74,7 +79,7 @@ type TitleLayout = (typeof LAYOUTS)[keyof typeof LAYOUTS];
 
 export class TitleScene extends Phaser.Scene {
   private menu!: Menu;
-  private languagePanel!: LanguagePanel;
+  private optionsPanel!: OptionsPanel;
   private achievementsPanel!: AchievementsPanel;
   private hasSave = false;
   /**
@@ -86,8 +91,8 @@ export class TitleScene extends Phaser.Scene {
   private nextNewGamePlus = 0;
   /** true = o jogo já foi zerado uma vez (libera a Arena). */
   private arenaUnlocked = false;
-  /** Posição de "Idioma" no menu (para voltar a ela). */
-  private languageIndex = 0;
+  /** Posição de "Opções" no menu (para voltar a ela). */
+  private optionsIndex = 0;
   /** Posição de "Conquistas" no menu. */
   private achievementsIndex = 0;
   private leaving = false;
@@ -148,7 +153,7 @@ export class TitleScene extends Phaser.Scene {
     this.menu.onSelectionChange = () => {
       this.confirming = null;
     };
-    this.languagePanel = new LanguagePanel(this);
+    this.optionsPanel = new OptionsPanel(this);
     this.achievementsPanel = new AchievementsPanel(this);
 
     this.showMainMenu(0);
@@ -242,7 +247,7 @@ export class TitleScene extends Phaser.Scene {
     const metrics = compact ? LAYOUTS.compact : LAYOUTS.normal;
 
     this.metrics = metrics;
-    this.menu.setSpacing(metrics.optionSpacing);
+    this.menu.setSpacing(this.getOptionSpacing());
 
     // No layout normal, o título ainda diminui um pouco em telas médias.
     const logoScale = compact ? 1 : Phaser.Math.Clamp(height / 720, 0.7, 1);
@@ -256,14 +261,17 @@ export class TitleScene extends Phaser.Scene {
     this.logo.setPosition(Math.round(centerX), logoY);
     this.ornament.setPosition(Math.round(centerX), Math.round(logoY + 58 * logoScale));
     this.subtitle.setPosition(Math.round(centerX), Math.round(logoY + 86 * logoScale));
-    this.setHeaderVisible(!this.achievementsPanel.isOpen);
+    this.setHeaderVisible(!this.achievementsPanel.isOpen && !this.optionsPanel.isOpen);
 
     this.panelTop = Math.round(top + headerHeight + metrics.gap);
-    this.menu.setPosition(centerX, this.panelTop + metrics.panelPadding + 15);
+    this.menu.setPosition(
+      centerX,
+      this.panelTop + metrics.panelPadding + Math.round(15 * getTextScale()),
+    );
     this.panelState = "";
     this.drawMenuPanel();
 
-    this.languagePanel.setPosition(centerX, this.panelTop + panelHeight / 2);
+    this.optionsPanel.setPosition(centerX, height / 2);
     this.achievementsPanel.layout();
 
     this.hint.setPosition(centerX, height - Math.round(metrics.footer / 2));
@@ -272,7 +280,7 @@ export class TitleScene extends Phaser.Scene {
 
   /** Painel escuro com borda dourada atrás das opções (acompanha a maior). */
   private drawMenuPanel(): void {
-    const panelOpen = this.languagePanel.isOpen || this.achievementsPanel.isOpen;
+    const panelOpen = this.optionsPanel.isOpen || this.achievementsPanel.isOpen;
     const options = this.menu.optionCount;
     const width = Math.min(
       this.scale.width - 32,
@@ -323,10 +331,11 @@ export class TitleScene extends Phaser.Scene {
   }
 
   private refreshTexts(): void {
-    this.subtitle.setText(this.t(TEXTS.page.subtitle));
+    this.subtitle.setText(this.t(TEXTS.page.subtitle)).setFontSize(fontPx(18));
+    this.hint.setFontSize(fontPx(14));
 
     const hint =
-      this.languagePanel.isOpen || this.achievementsPanel.isOpen
+      this.optionsPanel.isOpen || this.achievementsPanel.isOpen
       ? TEXTS.title.panelHint
       : TEXTS.title.hint;
     const sound = audio.isMuted() ? TEXTS.title.soundOff : TEXTS.title.soundOn;
@@ -387,8 +396,8 @@ export class TitleScene extends Phaser.Scene {
         onSelect: () => this.selectNewGame(),
       },
       {
-        label: () => this.t(TEXTS.title.language),
-        onSelect: () => this.openLanguagePanel(),
+        label: () => this.t(TEXTS.options.menu),
+        onSelect: () => this.openOptionsPanel(),
       },
       {
         label: () => this.t(TEXTS.achievements.menu),
@@ -397,7 +406,7 @@ export class TitleScene extends Phaser.Scene {
     );
 
     this.mainOptionCount = options.length;
-    this.languageIndex = options.length - 2;
+    this.optionsIndex = options.length - 2;
     this.achievementsIndex = options.length - 1;
     this.confirming = null;
     this.menu.setOptions(options, selected);
@@ -437,15 +446,30 @@ export class TitleScene extends Phaser.Scene {
     });
   }
 
-  private openLanguagePanel(): void {
+  private openOptionsPanel(): void {
     this.menu.setOptions([]);
+    // O painel fica no meio da tela: o título sai da frente.
+    this.setHeaderVisible(false);
 
-    this.languagePanel.open(() => {
-      // Volta ao menu com "Idioma" selecionado.
-      this.showMainMenu(this.languageIndex);
-      this.refreshTexts();
-    });
+    this.optionsPanel.open(
+      () => {
+        // Volta ao menu com "Opções" selecionado (e a fonte nova, se mudou).
+        this.setHeaderVisible(true);
+        this.showMainMenu(this.optionsIndex);
+        this.refreshTexts();
+        this.layout();
+      },
+      () => this.refreshTexts(),
+    );
 
+    this.refreshTexts();
+  }
+
+  /** L: troca o idioma na hora (como dentro do jogo). */
+  private toggleLanguage(): void {
+    progress.language = progress.language === "pt" ? "en" : "pt";
+    saveLanguagePreference(progress.language);
+    audio.play("tick");
     this.refreshTexts();
   }
 
@@ -475,9 +499,18 @@ export class TitleScene extends Phaser.Scene {
 
   /** Altura do painel do menu principal (opções + margens). */
   private getPanelHeight(): number {
-    const { optionSpacing, panelPadding } = this.metrics;
+    const lineHeight = Math.round(30 * getTextScale());
 
-    return (this.mainOptionCount - 1) * optionSpacing + 30 + panelPadding * 2;
+    return (
+      (this.mainOptionCount - 1) * this.getOptionSpacing() +
+      lineHeight +
+      this.metrics.panelPadding * 2
+    );
+  }
+
+  /** Distância entre as opções (cresce com "Texto: grande"). */
+  private getOptionSpacing(): number {
+    return Math.round(this.metrics.optionSpacing * getTextScale());
   }
 
   /** Escurece a tela e então executa `next` (abrir o jogo). */
@@ -520,11 +553,11 @@ export class TitleScene extends Phaser.Scene {
 
     const { JustDown } = Phaser.Input.Keyboard;
 
-    if (this.languagePanel.isOpen) {
+    if (this.optionsPanel.isOpen) {
       if (JustDown(this.keys.back)) {
-        this.languagePanel.close();
+        this.optionsPanel.close();
       } else {
-        this.languagePanel.update();
+        this.optionsPanel.update();
       }
     } else if (this.achievementsPanel.isOpen) {
       if (JustDown(this.keys.back)) {
@@ -534,7 +567,7 @@ export class TitleScene extends Phaser.Scene {
       }
     } else {
       if (JustDown(this.keys.language) && !isShortcut(this.keys.language)) {
-        this.openLanguagePanel();
+        this.toggleLanguage();
       } else {
         this.menu.update();
       }

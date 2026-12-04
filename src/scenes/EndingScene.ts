@@ -12,6 +12,7 @@ import { TEXTS, type Localized } from "../i18n/texts";
 import { audio } from "../audio/engine";
 import type { MusicTrackId } from "../audio/music";
 import { progress } from "../systems/progress";
+import { fontPx } from "../systems/preferences";
 import { ENDING_SCENE_KEY, TITLE_SCENE_KEY } from "./areas";
 
 export interface EndingSceneData {
@@ -72,7 +73,7 @@ export class EndingScene extends Phaser.Scene {
     this.paragraph = this.add
       .text(width / 2, height / 2, "", {
         fontFamily: "Georgia, serif",
-        fontSize: "24px",
+        fontSize: fontPx(24),
         color: "#f0dfac",
         align: "center",
         lineSpacing: 10,
@@ -100,7 +101,7 @@ export class EndingScene extends Phaser.Scene {
     this.hint = this.add
       .text(width / 2, 30, this.t(TEXTS.ending.skip), {
         fontFamily: "Georgia, serif",
-        fontSize: "16px",
+        fontSize: fontPx(16),
         color: "#8a7c60",
       })
       .setOrigin(0.5)
@@ -223,7 +224,7 @@ export class EndingScene extends Phaser.Scene {
         this.add
           .text(0, index * CREDIT_LINE_HEIGHT, line, {
             fontFamily: "Georgia, serif",
-            fontSize: isTitle ? "40px" : "22px",
+            fontSize: fontPx(isTitle ? 40 : 22),
             fontStyle: isTitle ? "bold" : "normal",
             color: isTitle ? "#ffe08a" : "#e9dfbf",
             stroke: "#120c08",
@@ -284,7 +285,7 @@ export class EndingScene extends Phaser.Scene {
         this.t(TEXTS.ending.newGamePlusUnlocked),
         {
           fontFamily: "Georgia, serif",
-          fontSize: "18px",
+          fontSize: fontPx(18),
           color: "#f0dfac",
           stroke: "#2a1a08",
           strokeThickness: 4,

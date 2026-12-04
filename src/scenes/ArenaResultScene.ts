@@ -8,6 +8,7 @@ import { AREA_FADE_TIME } from "../config";
 import { TEXTS, type Localized } from "../i18n/texts";
 import { audio } from "../audio/engine";
 import { progress } from "../systems/progress";
+import { fontPx } from "../systems/preferences";
 import { Menu } from "../ui/Menu";
 import { announceAchievement } from "../ui/achievementToast";
 import { formatRunTime, type ArenaRecord } from "../systems/arenaRecord";
@@ -55,7 +56,7 @@ export class ArenaResultScene extends Phaser.Scene {
     this.title = this.add
       .text(0, 0, this.t(data.victory ? TEXTS.arena.victoryTitle : TEXTS.arena.defeatTitle), {
         fontFamily: "Georgia, serif",
-        fontSize: "44px",
+        fontSize: fontPx(44),
         fontStyle: "bold",
         color: data.victory ? "#ffe08a" : "#e9dfbf",
         stroke: "#0d140f",
@@ -66,7 +67,7 @@ export class ArenaResultScene extends Phaser.Scene {
     this.summary = this.add
       .text(0, 0, this.t(TEXTS.arena.defeatedCount(data.run.defeated, data.total)), {
         fontFamily: "Georgia, serif",
-        fontSize: "22px",
+        fontSize: fontPx(22),
         color: "#f0dfac",
       })
       .setOrigin(0.5);
@@ -74,7 +75,7 @@ export class ArenaResultScene extends Phaser.Scene {
     this.timeText = this.add
       .text(0, 0, this.t(TEXTS.arena.time(formatRunTime(data.run.timeMs))), {
         fontFamily: "Georgia, serif",
-        fontSize: "22px",
+        fontSize: fontPx(22),
         color: "#ffb37a",
       })
       .setOrigin(0.5);
@@ -95,7 +96,7 @@ export class ArenaResultScene extends Phaser.Scene {
         ),
         {
           fontFamily: "Georgia, serif",
-          fontSize: data.isNewRecord ? "24px" : "18px",
+          fontSize: fontPx(data.isNewRecord ? 24 : 18),
           fontStyle: data.isNewRecord ? "bold" : "normal",
           color: data.isNewRecord ? "#ffe08a" : "#c8d6b0",
         },
@@ -105,7 +106,7 @@ export class ArenaResultScene extends Phaser.Scene {
     this.hint = this.add
       .text(0, 0, this.t(TEXTS.title.hint), {
         fontFamily: "Georgia, serif",
-        fontSize: "14px",
+        fontSize: fontPx(14),
         color: "#7d8a74",
       })
       .setOrigin(0.5);
