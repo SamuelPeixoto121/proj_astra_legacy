@@ -1,7 +1,8 @@
 // Preferências da pessoa que joga, guardadas no navegador separadas do save:
 // continuam valendo ao começar um jogo novo ou apagar o progresso.
 // - idioma;
-// - tamanho do texto (normal/grande) e modo daltônico (painel "Opções").
+// - tamanho do texto (normal/grande) e modo daltônico (painel "Opções");
+// - último nome usado no placar online (para não digitar toda vez).
 // (O som fica guardado pelo próprio motor de áudio, em audio/engine.ts.)
 
 import { ACCESSIBILITY } from "../config";
@@ -10,6 +11,7 @@ import type { Language } from "../types";
 const LANGUAGE_KEY = "astra-legacy:language";
 const TEXT_SIZE_KEY = "astra-legacy:text-size";
 const COLORBLIND_KEY = "astra-legacy:colorblind";
+const PLAYER_NAME_KEY = "astra-legacy:player-name";
 
 export type TextSize = "normal" | "large";
 
@@ -41,6 +43,19 @@ export function readLanguagePreference(): Language | null {
 
 export function saveLanguagePreference(language: Language): void {
   write(LANGUAGE_KEY, language);
+}
+
+// ---------------------------------------------------------------------------
+// Nome no placar online
+// ---------------------------------------------------------------------------
+
+/** Último nome enviado ao placar ("" se nunca enviou). */
+export function readPlayerName(): string {
+  return read(PLAYER_NAME_KEY) ?? "";
+}
+
+export function savePlayerName(name: string): void {
+  write(PLAYER_NAME_KEY, name);
 }
 
 // ---------------------------------------------------------------------------

@@ -162,6 +162,17 @@ export const ARENA = {
   spawns: Partial<Record<AreaId, { x: number; y: number }>>;
 };
 
+// Placar online da Arena (systems/leaderboard.ts; a API fica em api/):
+// - requestTimeoutMs: quanto esperar a API antes de desistir (o jogo segue
+//   funcionando se ela estiver fora do ar);
+// - topLimit: quantos tempos o painel "Top 10" mostra;
+// - nameMax: tamanho máximo do nome (o mesmo que a API aceita).
+export const LEADERBOARD = {
+  requestTimeoutMs: 6000,
+  topLimit: 10,
+  nameMax: 16,
+} as const;
+
 // Acessibilidade (painel "Opções"; preferências em systems/preferences.ts):
 // - largeTextScale: quanto o texto cresce no modo "Texto: grande" (1.25 = 25%).
 export const ACCESSIBILITY = {

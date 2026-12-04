@@ -1055,6 +1055,44 @@ export const TEXTS = {
     },
   },
 
+  // Placar online da Arena (systems/leaderboard.ts), na tela de resultado.
+  leaderboard: {
+    submit: { pt: "Enviar ao placar", en: "Submit to leaderboard" },
+    viewTop: { pt: "Ver Top 10", en: "View Top 10" },
+    namePrompt: { pt: "Seu nome no placar:", en: "Your leaderboard name:" },
+    namePlaceholder: { pt: "Seu nome", en: "Your name" },
+    send: { pt: "Enviar", en: "Send" },
+    cancel: { pt: "Cancelar", en: "Cancel" },
+    inputHint: {
+      pt: "Enter  enviar   •   Esc  cancelar",
+      en: "Enter  send   •   Esc  cancel",
+    },
+    sending: { pt: "Enviando...", en: "Sending..." },
+    sent: (rank: number): Localized => ({
+      pt: `Enviado! Você está em ${rank}º lugar.`,
+      en: `Sent! You are #${rank}.`,
+    }),
+    invalidName: {
+      pt: "Nome: 1 a 16 letras, números, espaço, . - _",
+      en: "Name: 1 to 16 letters, numbers, space, . - _",
+    },
+    offline: {
+      pt: "Placar indisponível agora. Tente mais tarde.",
+      en: "Leaderboard unavailable right now. Try again later.",
+    },
+    rejected: {
+      pt: "O placar recusou este tempo.",
+      en: "The leaderboard rejected this time.",
+    },
+    title: { pt: "Placar online — Top 10", en: "Online leaderboard — Top 10" },
+    loading: { pt: "Carregando...", en: "Loading..." },
+    empty: {
+      pt: "Ainda não há tempos. Seja o primeiro!",
+      en: "No times yet. Be the first!",
+    },
+    bosses: (defeated: number, total: number): string => `${defeated}/${total}`,
+  },
+
   // Painel "Opções" (ui/OptionsPanel.ts), na tela inicial e na pausa.
   options: {
     menu: { pt: "Opções", en: "Options" },
