@@ -131,15 +131,21 @@ A história está **completa**: prólogo, **seis capítulos** e um final com cr�
 - **Várias áreas** ligadas por passagens, com transição de tela e o nome da área
   aparecendo ao entrar
 - **Tela inicial** com Continuar / Novo Jogo+ / Arena / Novo jogo (com
-  confirmação antes de apagar o progresso) / Idioma / Conquistas, céu noturno
+  confirmação antes de apagar o progresso) / Opções / Conquistas, céu noturno
   animado e navegação por teclado ou mouse
 - **Jogável no celular**: em telas de toque aparecem um **joystick virtual** e
   botões (Atacar, Rolar, Poção, Usar, Bolsa, Menu). O jogo ocupa a tela
   inteira, a página não rola nem dá zoom durante o jogo, e com o celular em pé
   um aviso pede para girar. Teclado e toque funcionam juntos: os botões somem
   ao usar o teclado e voltam no primeiro toque
-- **Menu de pausa** (Esc): o jogo congela por completo, com opções de som,
-  idioma, conquistas e volta à tela inicial
+- **Menu de pausa** (Esc): o jogo congela por completo, com Opções,
+  Conquistas e volta à tela inicial
+- **Acessibilidade** (painel **Opções**, na tela inicial e na pausa, junto com
+  idioma e som): **texto grande** (25% maior em todo o jogo, com o HUD se
+  reorganizando sozinho) e **modo daltônico**, em que os avisos de ataque
+  deixam de depender do vermelho (ficam amarelos, com contorno branco e um
+  anel de alvo) e a raridade dos itens também aparece por marcas (1 a 4
+  losangos). As escolhas ficam guardadas no navegador
 - **Sistema de missões** em etapas e **diálogos** que mudam conforme o progresso
 - **Salvamento automático** e **checkpoints** (Pedras Astrais): ao ser derrotado,
   o jogador volta ao último checkpoint sem perder o progresso
@@ -163,7 +169,7 @@ A história está **completa**: prólogo, **seis capítulos** e um final com cr�
 | `E` | Conversar / avançar diálogo |
 | `L` | Trocar idioma (PT/EN) |
 | `M` | Ligar/desligar o som |
-| `Esc` | Menu de pausa (Continuar, Som, Idioma, Conquistas, Tela inicial) |
+| `Esc` | Menu de pausa (Continuar, Opções, Conquistas, Tela inicial) |
 | `R` | Voltar ao último checkpoint (na tela de derrota) |
 | `Enter` | Continuar explorando (na tela de vitória) |
 | `N` | Começar um novo jogo (na tela de derrota) |
@@ -217,7 +223,7 @@ src/
 │   ├── texts.ts               Todos os textos em PT e EN
 │   └── page.ts                Tradução da página HTML ao redor do jogo
 ├── scenes/
-│   ├── TitleScene.ts          Tela inicial: Continuar, Novo jogo, Idioma
+│   ├── TitleScene.ts          Tela inicial: Continuar, Novo Jogo+, Arena, Novo jogo, Opções, Conquistas
 │   ├── PauseScene.ts          Menu de pausa, aberto por cima da área
 │   ├── EquipmentScene.ts      Inventário (Tab), aberto por cima da área
 │   ├── AreaScene.ts           Cena-base: herói, HUD, diálogo, combate, checkpoints
@@ -235,11 +241,11 @@ src/
 ├── world/                     Cenários, geometria, escuridão, tochas, selo, portal e Fragmento Astral
 ├── effects/                   Efeitos visuais de combate
 ├── audio/                     Motor de áudio, efeitos sonoros e música gerados por código
-├── ui/                        Menu, painéis de idioma e conquistas, aviso de conquista, ícones dos itens, controles de toque
+├── ui/                        Menu, painéis de opções e conquistas, aviso de conquista, ícones dos itens, controles de toque
 ├── utils/                     Formas auxiliares de desenho, direção do joystick, teclas de atalho
 └── systems/
     ├── progress.ts            Progresso do jogador, compartilhado entre as áreas
-    ├── preferences.ts         Preferências (idioma) guardadas fora do save
+    ├── preferences.ts         Preferências (idioma, tamanho do texto, modo daltônico) fora do save
     ├── enemies.ts             Tipos de inimigos descritos por dados
     ├── projectiles.ts         Projéteis (inimigos e chefes que atacam de longe)
     ├── bosses.ts              Partes comuns dos chefes
@@ -327,7 +333,7 @@ Algumas decisões do projeto:
 - [x] Testes automatizados (Vitest)
 - [x] Modo Arena (os 7 chefes em sequência, com cronômetro e recorde)
 - [x] Controles por toque (jogável no celular)
-- [ ] Acessibilidade: tamanho de texto e modo daltônico
+- [x] Acessibilidade: tamanho de texto e modo daltônico
 - [ ] Mais áreas para explorar depois do final
 
 ## Autor
@@ -357,7 +363,8 @@ graveyard lit by torches, slippery ice, slowing mud and burning lava,
 healing potions, a
 drag-and-drop inventory with item rarities and stat comparison, multiple areas
 with transitions, a staged quest system, dialogue, **autosave with checkpoints**,
-and full **Portuguese/English** localization. All graphics, sound effects and
+full **Portuguese/English** localization, and accessibility options (large
+text and a colorblind mode). All graphics, sound effects and
 music are generated procedurally in code (Web Audio API) — no image or audio files.
 The core game rules (leveling, equipment stats, New Game+ scaling, the Arena and its records) are covered by
 automated tests with **Vitest** (`npm test`).
