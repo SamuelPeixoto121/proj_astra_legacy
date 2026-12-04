@@ -4,6 +4,9 @@
 
 ### [▶ Jogue agora no navegador](https://samuelpeixoto121.github.io/proj_astra_legacy/)
 
+API do placar online: [astra-legacy-api.onrender.com](https://astra-legacy-api.onrender.com/scores/top)
+(Top 10 em JSON; detalhes em [`api/README.md`](api/README.md))
+
 ![Captura de tela do Astra Legacy](docs/screenshot.png)
 
 > O mundo foi devastado por Ignis, o Dragão das Sombras, que destruiu o Fragmento
@@ -60,8 +63,8 @@ A história está **completa**: prólogo, **seis capítulos** e um final com cr�
 
 - **Movimentação em 8 direções** com colisão no cenário e câmera que acompanha o herói
 - **Combate corpo a corpo** com alcance e direção do golpe, efeitos de corte,
-  impacto, números de dano e barras de vida. Cada golpe que acerta **congela a
-  ação por um instante** (*hit-stop*), o que dá peso aos golpes
+  impacto, números de dano e barras de vida. Cada golpe que acerta (menos o que
+  derrota) **congela a ação por um instante** (*hit-stop*), o que dá peso aos golpes
 - **Rolamento** (Shift) com invencibilidade: dá para rolar através da investida
   de Kael, para fora do golpe em área da Sentinela ou por dentro de projéteis
 - **Inimigos com perseguição**: o Lobo Corrompido da missão e Aranhas Corrompidas
@@ -128,7 +131,11 @@ A história está **completa**: prólogo, **seis capítulos** e um final com cr�
 - **Placar online da Arena**: no fim da tentativa dá para **enviar o tempo**
   com um nome e ver o **Top 10**, com o seu tempo em destaque. Uma API própria
   (Node.js + Express + Sequelize, pasta [`api/`](api/README.md)) valida e guarda
-  os tempos. Se ela estiver fora do ar, o jogo avisa e a Arena segue normal
+  os tempos. Se ela estiver fora do ar, o jogo avisa e a Arena segue normal.
+  Na [demonstração publicada](https://astra-legacy-api.onrender.com/scores/top)
+  (Render grátis) o placar fica em memória: ele volta a ter só 3 tempos de
+  exemplo quando a API reinicia, e a primeira chamada depois de um tempo sem
+  uso pode demorar (a API "dorme")
 - **13 conquistas** (Primeiro Duelo, Intocável, Campeão da Arena, Espelho...): um
   aviso com som aparece ao desbloquear, e a lista fica na tela inicial e no
   menu de pausa. Elas valem para sempre, mesmo começando um jogo novo
@@ -136,7 +143,7 @@ A história está **completa**: prólogo, **seis capítulos** e um final com cr�
   aparecendo ao entrar
 - **Tela inicial** com Continuar / Novo Jogo+ / Arena / Novo jogo (com
   confirmação antes de apagar o progresso) / Opções / Conquistas, céu noturno
-  animado e navegação por teclado ou mouse
+  animado e navegação por teclado, mouse ou toque
 - **Jogável no celular**: em telas de toque aparecem um **joystick virtual** e
   botões (Atacar, Rolar, Poção, Usar, Bolsa, Menu). O jogo ocupa a tela
   inteira, a página não rola nem dá zoom durante o jogo, e com o celular em pé
@@ -185,7 +192,8 @@ computador: no Chrome, `F12` e depois `Ctrl+Shift+M` (modo celular).
 
 ## Como rodar
 
-Pré-requisitos: [Node.js](https://nodejs.org/) 22 ou mais recente e Git.
+Pré-requisitos: [Node.js](https://nodejs.org/) 22.18 ou mais recente (o projeto
+usa o 24) e Git.
 
 ```bash
 git clone https://github.com/SamuelPeixoto121/proj_astra_legacy.git
@@ -206,8 +214,15 @@ Depois abra **http://localhost:5173** no navegador.
 | `npm run test:watch` | Roda os testes de novo a cada alteração |
 | `npm run balance` | Tabela de balanceamento dos chefes (1ª jogada e Novo Jogo+) |
 
+O placar online da Arena usa a API da pasta `api/`. No `npm run dev` o jogo
+procura a API em `http://localhost:3000`; para rodá-la, veja
+[`api/README.md`](api/README.md). Sem a API, o jogo funciona normalmente e só
+o placar fica indisponível.
+
 A cada push na branch `main`, o GitHub Actions gera o build e publica o jogo
-automaticamente no GitHub Pages (`.github/workflows/deploy.yml`).
+automaticamente no GitHub Pages (`.github/workflows/deploy.yml`). O endereço
+da API publicada vem da variável `SCORES_API_URL` do repositório (Settings →
+Secrets and variables → Actions → Variables).
 
 ## Tecnologias
 
@@ -217,7 +232,7 @@ automaticamente no GitHub Pages (`.github/workflows/deploy.yml`).
 - **[Vitest](https://vitest.dev/)**: testes automatizados
 - **API do placar** ([`api/`](api/README.md)): **Node.js**, **Express 5**,
   **Sequelize** + **MySQL** (local) e testes com **Vitest + Supertest**;
-  publicada no **Render**
+  publicada no **Render** (lá, com o placar em memória)
 
 ## Arquitetura
 
@@ -248,7 +263,7 @@ src/
 ├── world/                     Cenários, geometria, escuridão, tochas, selo, portal e Fragmento Astral
 ├── effects/                   Efeitos visuais de combate
 ├── audio/                     Motor de áudio, efeitos sonoros e música gerados por código
-├── ui/                        Menu, painéis de opções e conquistas, aviso de conquista, ícones dos itens, controles de toque
+├── ui/                        Menu, painéis (opções, conquistas, Top 10), campo de nome, aviso de conquista, ícones dos itens, controles de toque
 ├── utils/                     Formas auxiliares de desenho, direção do joystick, teclas de atalho
 └── systems/
     ├── progress.ts            Progresso do jogador, compartilhado entre as áreas
@@ -262,9 +277,9 @@ src/
     ├── achievements.ts        Conquistas, guardadas à parte do save
     ├── arena.ts               Modo Arena: ordem dos chefes, cura, cronômetro
     ├── arenaRecord.ts         Recorde da Arena, guardado à parte do save
-    ├── __tests__/             Testes automatizados (níveis, equipamento, Novo Jogo+, Arena)
     ├── leaderboard.ts         Placar online: envio do tempo e Top 10 (fala com a API)
-    └── saveGame.ts            Salvamento no navegador
+    ├── saveGame.ts            Salvamento no navegador
+    └── __tests__/             Testes automatizados (níveis, equipamento, Novo Jogo+, Arena, recorde, placar, preferências, controles)
 
 api/                           API do placar (projeto à parte; ver api/README.md)
 ```
@@ -288,10 +303,11 @@ Algumas decisões do projeto:
   fora de sincronia. Saves feitos antes dos níveis recebem o XP correspondente
   ao ponto da história em que estão.
 - **Testes automatizados.** As regras que não dependem da tela (níveis e XP,
-  atributos do equipamento, dificuldade do Novo Jogo+, Arena e recorde) têm testes com Vitest em
+  atributos do equipamento, dificuldade do Novo Jogo+, Arena e recorde, placar
+  online, preferências e controles de toque) têm testes com Vitest em
   `src/systems/__tests__/` (`npm test`). Os valores esperados vêm do próprio
   `config.ts`, então um ajuste de balanceamento não quebra os testes, mas uma
-  regra errada sim.
+  regra errada sim. A API tem os próprios testes (`npm test` dentro de `api/`).
 - **Arena sem duplicar chefes.** O comportamento de cada chefe fica na cena da
   área dele. Em vez de copiar os 7 chefes para uma cena nova, a Arena abre a
   própria cena de cada chefe num "modo arena": coloca o progresso na etapa da
@@ -383,8 +399,10 @@ with transitions, a staged quest system, dialogue, **autosave with checkpoints**
 full **Portuguese/English** localization, and accessibility options (large
 text and a colorblind mode). All graphics, sound effects and
 music are generated procedurally in code (Web Audio API) — no image or audio files.
-The core game rules (leveling, equipment stats, New Game+ scaling, the Arena and its records) are covered by
-automated tests with **Vitest** (`npm test`).
+The core game rules (leveling, equipment stats, New Game+ scaling, the Arena and its records,
+the online leaderboard, preferences and touch controls) are covered by automated tests with
+**Vitest** (`npm test`); the API has its own tests. Leaderboard API (demo, in-memory):
+[astra-legacy-api.onrender.com](https://astra-legacy-api.onrender.com/scores/top).
 
 **[Play it in your browser](https://samuelpeixoto121.github.io/proj_astra_legacy/)**,
 or run it locally with `npm install` and `npm run dev`, then open http://localhost:5173.
