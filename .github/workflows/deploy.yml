@@ -37,6 +37,11 @@ jobs:
 
       - name: Verificar tipos e gerar o build
         run: npm run build
+        env:
+          # Endereço da API do placar online (Render). Vem da variável
+          # SCORES_API_URL do repositório (Settings → Secrets and variables
+          # → Actions → Variables). Vazia = placar desligado no site.
+          VITE_SCORES_API_URL: ${{ vars.SCORES_API_URL }}
 
       - name: Enviar o build para o Pages
         uses: actions/upload-pages-artifact@v3

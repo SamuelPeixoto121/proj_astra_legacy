@@ -8,6 +8,7 @@ import {
   isLeaderboardEnabled,
   isValidPlayerName,
   submitScore,
+  wakeLeaderboard,
 } from "../leaderboard";
 
 const API = "http://api.teste";
@@ -95,6 +96,24 @@ describe("submitScore", () => {
     mockFetch(201, { ok: "sim" });
 
     expect(await submitScore(run, API)).toEqual({ ok: false, reason: "offline" });
+  });
+});
+
+describe("wakeLeaderboard", () => {
+  it("chama o /health para acordar a API (sem esperar)", () => {
+    const fetchMock = mockFetch(200, { status: "ok" });
+
+    wakeLeaderboard(API);
+
+    expect(fetchMock.mock.calls[0]?.[0]).toBe(`${API}/health`);
+  });
+
+  it("com o placar desligado, não chama nada", () => {
+    const fetchMock = mockFetch(200, {});
+
+    wakeLeaderboard("");
+
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 });
 

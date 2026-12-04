@@ -6,6 +6,7 @@ import { TEXTS } from "../i18n/texts";
 import { loadProgress, progress, resetProgress } from "../systems/progress";
 import { getHeroStats } from "../systems/equipment";
 import { endArenaRun, getArenaBoss, startArenaRun } from "../systems/arena";
+import { wakeLeaderboard } from "../systems/leaderboard";
 import type { AreaId } from "../types";
 
 /** Nome (chave) da cena da tela inicial. */
@@ -71,5 +72,7 @@ export function startArena(scene: Phaser.Scene): void {
   }
 
   startArenaRun(getHeroStats().maxHealth);
+  // A API do placar pode estar "dormindo": acorda já, durante a luta.
+  wakeLeaderboard();
   scene.scene.start(AREA_SCENE_KEYS[getArenaBoss().area]);
 }

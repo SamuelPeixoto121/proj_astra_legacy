@@ -17,6 +17,11 @@ function required(name) {
 
 export const config = {
   port: Number(process.env.PORT ?? 3000),
+  /**
+   * Onde guardar o placar: "mysql" (padrão) ou "memory" (sem banco; os
+   * tempos somem quando a API reinicia — ex.: Render grátis sem banco).
+   */
+  storage: process.env.STORAGE === "memory" ? "memory" : "mysql",
   db: {
     host: process.env.DB_HOST ?? "localhost",
     port: Number(process.env.DB_PORT ?? 3306),

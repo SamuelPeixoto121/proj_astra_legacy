@@ -99,6 +99,20 @@ function parseEntry(value: unknown): LeaderboardEntry | null {
   return { id, name, timeMs, defeated, date };
 }
 
+/**
+ * "Acorda" a API sem esperar resposta. No Render grátis ela dorme depois de
+ * ~15 min sem uso e leva uns 30–50 s para voltar: chamando isto quando a
+ * Arena começa, ela já está acordada quando a tentativa termina.
+ */
+export function wakeLeaderboard(baseUrl = getLeaderboardUrl()): void {
+  if (!isLeaderboardEnabled(baseUrl)) {
+    return;
+  }
+
+  // Sem limite de tempo (deixa a API acordar) e sem avisar erro.
+  fetch(`${baseUrl}/health`).catch(() => undefined);
+}
+
 /** Envia o tempo de uma tentativa. O nome já deve estar limpo e válido. */
 export async function submitScore(
   run: { name: string; timeMs: number; defeated: number },

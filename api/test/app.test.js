@@ -1,42 +1,16 @@
-// Testes das rotas (src/app.js) com um placar em memória no lugar do MySQL.
-// O repositório falso segue a mesma ordem do real: mais chefes primeiro,
-// depois o menor tempo, depois quem enviou antes.
+// Testes das rotas (src/app.js) com o placar em memória
+// (repositories/memoryScoreRepository.js) no lugar do MySQL.
 
 import { beforeEach, describe, expect, it } from "vitest";
 import request from "supertest";
 import { createApp } from "../src/app.js";
-
-function createMemoryScores() {
-  const saved = [];
-  const isBetter = (a, b) =>
-    a.defeated !== b.defeated ? a.defeated > b.defeated : a.timeMs < b.timeMs;
-
-  return {
-    async create(data) {
-      const score = {
-        id: saved.length + 1,
-        ...data,
-        date: new Date(Date.UTC(2026, 11, 4, 12, 0, saved.length)).toISOString(),
-      };
-      saved.push(score);
-      return score;
-    },
-    async top(limit) {
-      return [...saved]
-        .sort((a, b) => (isBetter(a, b) ? -1 : isBetter(b, a) ? 1 : a.id - b.id))
-        .slice(0, limit);
-    },
-    async rankOf(score) {
-      return saved.filter((other) => isBetter(other, score)).length + 1;
-    },
-  };
-}
+import { createMemoryScoreRepository } from "../src/repositories/memoryScoreRepository.js";
 
 let app;
 
 beforeEach(() => {
   app = createApp({
-    scores: createMemoryScores(),
+    scores: createMemoryScoreRepository(),
     corsOrigins: ["http://localhost:5173"],
   });
 });

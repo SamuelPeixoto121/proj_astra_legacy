@@ -125,6 +125,10 @@ A história está **completa**: prólogo, **seis capítulos** e um final com cr�
   conta só o tempo de luta, e a tela de resultado mostra o tempo, os chefes
   derrotados e o **recorde** (guardado no navegador). A Arena usa o nível e o
   equipamento do save, sempre na dificuldade normal, e não altera o save
+- **Placar online da Arena**: no fim da tentativa dá para **enviar o tempo**
+  com um nome e ver o **Top 10**, com o seu tempo em destaque. Uma API própria
+  (Node.js + Express + Sequelize, pasta [`api/`](api/README.md)) valida e guarda
+  os tempos. Se ela estiver fora do ar, o jogo avisa e a Arena segue normal
 - **13 conquistas** (Primeiro Duelo, Intocável, Campeão da Arena, Espelho...): um
   aviso com som aparece ao desbloquear, e a lista fica na tela inicial e no
   menu de pausa. Elas valem para sempre, mesmo começando um jogo novo
@@ -211,6 +215,9 @@ automaticamente no GitHub Pages (`.github/workflows/deploy.yml`).
 - **[TypeScript](https://www.typescriptlang.org/)** em modo `strict`
 - **[Vite](https://vite.dev/)**: servidor de desenvolvimento e build
 - **[Vitest](https://vitest.dev/)**: testes automatizados
+- **API do placar** ([`api/`](api/README.md)): **Node.js**, **Express 5**,
+  **Sequelize** + **MySQL** (local) e testes com **Vitest + Supertest**;
+  publicada no **Render**
 
 ## Arquitetura
 
@@ -256,7 +263,10 @@ src/
     ├── arena.ts               Modo Arena: ordem dos chefes, cura, cronômetro
     ├── arenaRecord.ts         Recorde da Arena, guardado à parte do save
     ├── __tests__/             Testes automatizados (níveis, equipamento, Novo Jogo+, Arena)
+    ├── leaderboard.ts         Placar online: envio do tempo e Top 10 (fala com a API)
     └── saveGame.ts            Salvamento no navegador
+
+api/                           API do placar (projeto à parte; ver api/README.md)
 ```
 
 Algumas decisões do projeto:
@@ -292,6 +302,11 @@ Algumas decisões do projeto:
   `{ tempo em ms, chefes derrotados, data }`: o mesmo formato que um placar
   online pode receber. A melhor tentativa é a que derrota mais chefes; com o
   mesmo número, a de menor tempo.
+- **Placar online que nunca trava o jogo.** O módulo do placar não lança erro:
+  API fora do ar, lenta ou com resposta estranha vira um aviso na tela. A API
+  não confia no navegador (valida nome, tempo e chefes, limita o tamanho do
+  JSON e só aceita o site do jogo via CORS). As rotas recebem o "repositório"
+  de fora: MySQL no computador, memória na demonstração publicada e nos testes.
 - **Conquistas fora do save.** Ficam guardadas à parte (como o idioma), então
   um jogo novo não as apaga e o formato do save não precisou mudar. Saves
   antigos recebem na hora as conquistas do que já foi feito.
@@ -332,6 +347,7 @@ Algumas decisões do projeto:
 - [x] Conquistas
 - [x] Testes automatizados (Vitest)
 - [x] Modo Arena (os 7 chefes em sequência, com cronômetro e recorde)
+- [x] Placar online da Arena (API própria com Express + Sequelize)
 - [x] Controles por toque (jogável no celular)
 - [x] Acessibilidade: tamanho de texto e modo daltônico
 - [ ] Mais áreas para explorar depois do final
@@ -350,7 +366,8 @@ Desenvolvido por **Samuel Peixoto**: [github.com/SamuelPeixoto121](https://githu
 **XP and 10 levels** (more health and damage per level), a **New Game+** mode
 (keep your level and items while enemies grow stronger each cycle),
 **13 achievements** that persist across new games, an unlockable **Boss Rush
-Arena** (all seven bosses back to back, with a timer and a local best time),
+Arena** (all seven bosses back to back, with a timer, a local best time and an
+**online leaderboard** backed by its own Node.js/Express/Sequelize API),
 data-driven enemies (including ranged ones with deflectable projectiles and
 shielded knights that block frontal attacks, living embers that explode, and
 spectres that can only be hit inside torchlight), **seven boss fights** (a

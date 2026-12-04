@@ -6,6 +6,17 @@ API que guarda os melhores tempos do **Modo Arena** do
 **Node.js + Express 5 + Sequelize + MySQL.** O jogo continua sendo um site
 estático (GitHub Pages); esta API roda num serviço à parte.
 
+## Onde o placar fica guardado
+
+| `STORAGE` | Onde | Uso |
+|---|---|---|
+| `mysql` (padrão) | No MySQL (`.env` com os dados do banco) | No computador, para desenvolver |
+| `memory` | Na memória da API, sem banco | Na demonstração publicada (Render grátis) |
+
+No modo `memory` os tempos **somem quando a API reinicia** (no Render grátis,
+sempre que ela "dorme" por falta de uso). Para o Top 10 nunca aparecer vazio,
+a API começa com 3 tempos de exemplo (`src/sampleScores.js`).
+
 ## Rotas
 
 | Método | Rota | O que faz |
@@ -51,6 +62,39 @@ Invoke-RestMethod -Method Post http://localhost:3000/scores -ContentType "applic
 Invoke-RestMethod http://localhost:3000/scores/top
 ```
 
+## Publicar no Render (demonstração grátis)
+
+Um único **Web Service** grátis, com o placar em memória (`STORAGE=memory`).
+Em [render.com](https://render.com): **New → Web Service**, conecte o
+repositório `proj_astra_legacy` e preencha:
+
+| Campo | Valor |
+|---|---|
+| Language | `Node` |
+| Branch | `main` |
+| Root Directory | `api` |
+| Build Command | `npm ci` |
+| Start Command | `npm start` |
+| Instance Type | `Free` |
+| Health Check Path (em Advanced) | `/health` |
+
+Variáveis de ambiente (**Environment Variables**):
+
+| Nome | Valor |
+|---|---|
+| `STORAGE` | `memory` |
+| `CORS_ORIGINS` | `https://samuelpeixoto121.github.io` |
+| `NODE_VERSION` | `24` |
+
+O `PORT` o próprio Render define. Depois de publicar, o endereço da API
+(ex.: `https://astra-legacy-api.onrender.com`) vai na variável
+`SCORES_API_URL` do repositório no GitHub (Settings → Secrets and
+variables → Actions → **Variables**). O build do jogo lê essa variável.
+
+No plano grátis a API "dorme" depois de ~15 min sem uso e leva ~30–50 s
+para acordar. O jogo chama o `/health` quando a Arena começa, para ela já
+estar acordada no fim da tentativa.
+
 ## Comandos
 
 | Comando | O que faz |
@@ -70,11 +114,15 @@ api/
 │   ├── config.js                      variáveis de ambiente (.env)
 │   ├── db.js                          conexão do Sequelize
 │   ├── validation.js                  validação do que chega do jogo
+│   ├── sampleScores.js                tempos de exemplo (placar em memória)
 │   ├── models/Score.js                tabela "scores"
-│   └── repositories/scoreRepository.js  consultas do placar
+│   └── repositories/
+│       ├── scoreRepository.js         placar no MySQL (Sequelize)
+│       └── memoryScoreRepository.js   placar em memória (STORAGE=memory e testes)
 ├── scripts/createDatabase.js          npm run db:create
 └── test/                              testes (com um placar em memória no lugar do MySQL)
 ```
 
-As rotas recebem o repositório de fora: em produção é o do Sequelize; nos
-testes, um em memória. Assim os testes rodam rápido e sem banco.
+As rotas recebem o repositório de fora: com MySQL, o do Sequelize; na
+demonstração e nos testes, o de memória. Assim os testes rodam rápido e sem
+banco, e trocar onde o placar fica não mexe nas rotas.
