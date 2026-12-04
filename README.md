@@ -133,6 +133,11 @@ A história está **completa**: prólogo, **seis capítulos** e um final com cr�
 - **Tela inicial** com Continuar / Novo Jogo+ / Arena / Novo jogo (com
   confirmação antes de apagar o progresso) / Idioma / Conquistas, céu noturno
   animado e navegação por teclado ou mouse
+- **Jogável no celular**: em telas de toque aparecem um **joystick virtual** e
+  botões (Atacar, Rolar, Poção, Usar, Bolsa, Menu). O jogo ocupa a tela
+  inteira, a página não rola nem dá zoom durante o jogo, e com o celular em pé
+  um aviso pede para girar. Teclado e toque funcionam juntos: os botões somem
+  ao usar o teclado e voltam no primeiro toque
 - **Menu de pausa** (Esc): o jogo congela por completo, com opções de som,
   idioma, conquistas e volta à tela inicial
 - **Sistema de missões** em etapas e **diálogos** que mudam conforme o progresso
@@ -162,6 +167,11 @@ A história está **completa**: prólogo, **seis capítulos** e um final com cr�
 | `R` | Voltar ao último checkpoint (na tela de derrota) |
 | `Enter` | Continuar explorando (na tela de vitória) |
 | `N` | Começar um novo jogo (na tela de derrota) |
+
+No celular ou tablet: arraste o dedo na metade esquerda da tela para andar
+(o joystick aparece onde você tocar) e use os botões da direita. **Bolsa**
+abre o inventário (feche no ✕) e **Menu** abre a pausa. Para testar no
+computador: no Chrome, `F12` e depois `Ctrl+Shift+M` (modo celular).
 
 ## Como rodar
 
@@ -225,8 +235,8 @@ src/
 ├── world/                     Cenários, geometria, escuridão, tochas, selo, portal e Fragmento Astral
 ├── effects/                   Efeitos visuais de combate
 ├── audio/                     Motor de áudio, efeitos sonoros e música gerados por código
-├── ui/                        Menu, painéis de idioma e conquistas, aviso de conquista, ícones dos itens
-├── utils/                     Formas auxiliares de desenho
+├── ui/                        Menu, painéis de idioma e conquistas, aviso de conquista, ícones dos itens, controles de toque
+├── utils/                     Formas auxiliares de desenho, direção do joystick, teclas de atalho
 └── systems/
     ├── progress.ts            Progresso do jogador, compartilhado entre as áreas
     ├── preferences.ts         Preferências (idioma) guardadas fora do save
@@ -316,6 +326,8 @@ Algumas decisões do projeto:
 - [x] Conquistas
 - [x] Testes automatizados (Vitest)
 - [x] Modo Arena (os 7 chefes em sequência, com cronômetro e recorde)
+- [x] Controles por toque (jogável no celular)
+- [ ] Acessibilidade: tamanho de texto e modo daltônico
 - [ ] Mais áreas para explorar depois do final
 
 ## Autor
@@ -352,4 +364,4 @@ automated tests with **Vitest** (`npm test`).
 
 **[Play it in your browser](https://samuelpeixoto121.github.io/proj_astra_legacy/)**,
 or run it locally with `npm install` and `npm run dev`, then open http://localhost:5173.
-Controls: WASD/arrows to move, J to attack, Shift to roll, Q to drink a potion, Tab for the inventory, E to interact, L to switch language, M to toggle sound, Esc for the pause menu.
+Controls: WASD/arrows to move, J to attack, Shift to roll, Q to drink a potion, Tab for the inventory, E to interact, L to switch language, M to toggle sound, Esc for the pause menu. On phones and tablets, a virtual joystick and on-screen buttons appear automatically.
