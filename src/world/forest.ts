@@ -1,15 +1,15 @@
-// Cenário da Floresta Sussurrante: chão, trilha, árvores e placas.
+// Cenário da Floresta Sussurrante: chão, trilha, árvores e placas (em pixel art).
 
 import Phaser from "phaser";
 import {
   ASTRAL_GATE_POSITION,
   FOREST_WEST_TRAIL,
-  TILE_SIZE,
   VILLAGE_PORTAL_POSITION,
   WORLD_HEIGHT,
   WORLD_WIDTH,
 } from "../config";
 import { createSeededRandom, distanceToLine } from "./geometry";
+import { PIXEL_SCALE } from "../sprites/pixelSprites";
 
 export interface ForestWorld {
   /** Obstáculos das árvores, usados pela cena para criar as colisões. */
@@ -22,76 +22,130 @@ export interface ForestWorld {
 }
 
 export function createForestWorld(scene: Phaser.Scene): ForestWorld {
-  drawGround(scene);
-  drawPath(scene);
+  drawGroundAndPaths(scene);
   const treeColliders = createTrees(scene);
   const signs = createLandmarks(scene);
 
   return { treeColliders, signs };
 }
 
-function drawGround(scene: Phaser.Scene): void {
-  const graphics = scene.add.graphics();
+// Chão em pixel art: desenhado uma vez numa textura pequena (1 pixel da
+// textura = 1 pixel da arte) e mostrado ampliado PIXEL_SCALE vezes, para
+// combinar com os sprites dos personagens.
+const GROUND_TEXTURE = "forest-ground";
 
-  graphics.fillStyle(0x263d2c, 1);
-  graphics.fillRect(0, 0, WORLD_WIDTH, WORLD_HEIGHT);
+// Paleta Endesga 32 (a mesma dos sprites, ver scripts/pixel-art/palette.ts).
+const GROUND_COLORS = {
+  grass: 0x3e8948,
+  grassLight: 0x63c74d,
+  grassDark: 0x265c42,
+  dirt: 0xe4a672,
+  dirtLight: 0xead4aa,
+  dirtMid: 0xb86f50,
+  dirtEdge: 0x733e39,
+  leaves: 0x3e8948,
+} as const;
 
-  const colors = [0x2d4932, 0x304b35, 0x29432f, 0x334d36, 0x2a4530];
+/** Trilha principal, do sul da vila até o norte (rumo às Ruínas). */
+const MAIN_TRAIL = [
+  { x: 790, y: WORLD_HEIGHT },
+  { x: 790, y: 870 },
+  { x: 720, y: 760 },
+  { x: 820, y: 650 },
+  { x: 800, y: 500 },
+  { x: 850, y: 380 },
+  // Continuação ao norte, rumo às Ruínas do Santuário.
+  { x: 865, y: 230 },
+  { x: 850, y: 0 },
+] as const;
 
-  for (let y = 0; y < WORLD_HEIGHT; y += TILE_SIZE) {
-    for (let x = 0; x < WORLD_WIDTH; x += TILE_SIZE) {
-      const variation = (x * 7 + y * 13) % 5;
+/** Meia largura das trilhas, em pixels do mundo. */
+const MAIN_TRAIL_HALF_WIDTH = 40;
+const WEST_TRAIL_HALF_WIDTH = 30;
 
-      graphics.fillStyle(colors[variation], 0.8);
-      graphics.fillRect(x + 2, y + 2, TILE_SIZE - 4, TILE_SIZE - 4);
-
-      if ((x + y) % 3 === 0) {
-        graphics.fillStyle(0x6c8250, 0.35);
-        graphics.fillCircle(x + 17 + (y % 21), y + 23, 2);
-        graphics.fillCircle(x + 42, y + 44, 2);
-      }
-    }
+function drawGroundAndPaths(scene: Phaser.Scene): void {
+  // A textura não muda: ao voltar para a Floresta, reaproveita a já desenhada.
+  if (!scene.textures.exists(GROUND_TEXTURE)) {
+    paintGroundTexture(scene);
   }
+
+  scene.add.image(0, 0, GROUND_TEXTURE).setOrigin(0).setScale(PIXEL_SCALE);
 }
 
-function drawPath(scene: Phaser.Scene): void {
-  const graphics = scene.add.graphics();
+function paintGroundTexture(scene: Phaser.Scene): void {
+  const width = Math.ceil(WORLD_WIDTH / PIXEL_SCALE);
+  const height = Math.ceil(WORLD_HEIGHT / PIXEL_SCALE);
+  const texture = scene.textures.createCanvas(GROUND_TEXTURE, width, height);
 
-  const drawTrail = (width: number, color: number, alpha: number): void => {
-    graphics.lineStyle(width, color, alpha);
-    graphics.beginPath();
-    graphics.moveTo(790, WORLD_HEIGHT);
-    graphics.lineTo(790, 870);
-    graphics.lineTo(720, 760);
-    graphics.lineTo(820, 650);
-    graphics.lineTo(800, 500);
-    graphics.lineTo(850, 380);
-    // Continuação ao norte, rumo às Ruínas do Santuário.
-    graphics.lineTo(865, 230);
-    graphics.lineTo(850, 0);
-    graphics.strokePath();
-  };
+  if (!texture) {
+    return;
+  }
 
-  drawTrail(90, 0x554a35, 1);
-  drawTrail(72, 0x817050, 0.9);
-  drawTrail(2, 0xc5b58b, 0.25);
+  const context = texture.getContext();
+  const image = context.createImageData(width, height);
+  const random = createSeededRandom(2741);
 
-  // Trilha a oeste da vila, até o Selo Astral (Capítulo 5): mais estreita
-  // e coberta de folhas, porque ninguém passa por ali há séculos.
-  const drawWestTrail = (width: number, color: number, alpha: number): void => {
-    graphics.lineStyle(width, color, alpha);
-    graphics.beginPath();
-    graphics.moveTo(FOREST_WEST_TRAIL[0].x, FOREST_WEST_TRAIL[0].y);
+  for (let py = 0; py < height; py++) {
+    for (let px = 0; px < width; px++) {
+      // Centro deste pixel no mundo.
+      const x = (px + 0.5) * PIXEL_SCALE;
+      const y = (py + 0.5) * PIXEL_SCALE;
+      const roll = random(1);
 
-    for (const point of FOREST_WEST_TRAIL.slice(1)) {
-      graphics.lineTo(point.x, point.y);
+      let color = grassColor(px, py, roll);
+
+      // Trilha principal: borda escura, faixa média e terra clara no meio.
+      const mainEdge = MAIN_TRAIL_HALF_WIDTH - distanceToLine(x, y, MAIN_TRAIL);
+
+      if (mainEdge >= 0) {
+        color = dirtColor(mainEdge, roll);
+      } else {
+        // Trilha a oeste da vila, até o Selo Astral (Capítulo 5): mais
+        // estreita e coberta de folhas, porque ninguém passa por ali há séculos.
+        const westEdge =
+          WEST_TRAIL_HALF_WIDTH - distanceToLine(x, y, FOREST_WEST_TRAIL);
+
+        if (westEdge >= 0) {
+          color = roll < 0.22 ? GROUND_COLORS.leaves : dirtColor(westEdge, roll);
+        }
+      }
+
+      const i = (py * width + px) * 4;
+
+      image.data[i] = (color >> 16) & 0xff;
+      image.data[i + 1] = (color >> 8) & 0xff;
+      image.data[i + 2] = color & 0xff;
+      image.data[i + 3] = 255;
     }
+  }
 
-    graphics.strokePath();
-  };
+  context.putImageData(image, 0, 0);
+  texture.refresh();
+}
 
-  drawWestTrail(70, 0x4a412f, 1);
-  drawWestTrail(52, 0x6e5f44, 0.85);
+/** Grama com manchas mais claras/escuras (pixels alternados) e pontinhos. */
+function grassColor(px: number, py: number, roll: number): number {
+  if (roll < 0.03) return GROUND_COLORS.grassLight;
+  if (roll < 0.06) return GROUND_COLORS.grassDark;
+
+  const patch = Math.sin(px / 23 + Math.sin(py / 17)) + Math.cos(py / 19 - px / 41);
+  const checker = (px + py) % 2 === 0;
+  const sparse = px % 2 === 0 && py % 2 === 0;
+
+  if ((patch > 1.3 && checker) || (patch > 0.9 && sparse)) return GROUND_COLORS.grassLight;
+  if ((patch < -1.4 && checker) || (patch < -1 && sparse)) return GROUND_COLORS.grassDark;
+
+  return GROUND_COLORS.grass;
+}
+
+/** Terra da trilha; `edge` = distância (no mundo) até a beira. */
+function dirtColor(edge: number, roll: number): number {
+  if (edge < PIXEL_SCALE) return GROUND_COLORS.dirtEdge;
+  if (edge < PIXEL_SCALE * 2.5) return GROUND_COLORS.dirtMid;
+  if (roll < 0.08) return GROUND_COLORS.dirtLight;
+  if (roll < 0.12) return GROUND_COLORS.dirtMid;
+
+  return GROUND_COLORS.dirt;
 }
 
 function createTrees(scene: Phaser.Scene): Phaser.GameObjects.Rectangle[] {
@@ -155,18 +209,17 @@ function createTree(
   y: number,
   size: number,
 ): Phaser.GameObjects.Rectangle {
-  const tree = scene.add.container(x, y);
+  // Árvores em pixel art: as menores usam os desenhos menores
+  // (quadros 2 e 3 da folha), as maiores os grandes (0 e 1).
+  const variant = Math.round(x + y) % 2;
+  const frame = size < 1 ? 2 + variant : variant;
 
-  tree.add([
-    scene.add.ellipse(4, 28, 53, 18, 0x15291d, 0.55),
-    scene.add.rectangle(0, 15, 13, 32, 0x59402c),
-    scene.add.circle(0, -4, 27, 0x1a3022),
-    scene.add.circle(-3, -9, 22, 0x355a36),
-    scene.add.circle(-8, -15, 11, 0x507445, 0.8),
-  ]);
-
-  tree.setScale(size);
-  tree.setDepth(y + 10);
+  scene.add
+    .image(x, y + 23 * size, "forest-trees", frame)
+    .setScale(PIXEL_SCALE)
+    // Linha 37 da arte = base do tronco, que fica no chão.
+    .setOrigin(0.5, 37 / 40)
+    .setDepth(y + 10);
 
   // Obstáculo invisível no tronco, usado para colisão.
   const obstacle = scene.add.rectangle(

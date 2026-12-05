@@ -27,12 +27,19 @@ const game = new Phaser.Game({
   pixelArt: true,
   antialias: false,
   // Até 3 dedos ao mesmo tempo (joystick + botões, ver ui/touchControls.ts).
+  // touch: true escuta o toque sempre, mesmo se o jogo abriu sem tela de
+  // toque (ex.: ligar o modo celular do F12 com o jogo já aberto). Sem isso,
+  // tocar nos botões funcionava (o navegador imita um clique), mas arrastar o
+  // joystick não.
   input: {
     activePointers: 3,
+    touch: true,
   },
+  // O tamanho do jogo é ajustado por fitGameToScreen() (logo abaixo).
   scale: {
-    mode: Phaser.Scale.RESIZE,
-    autoCenter: Phaser.Scale.CENTER_BOTH,
+    mode: Phaser.Scale.NONE,
+    // O canvas sempre ocupa a caixa inteira, então não precisa centralizar.
+    autoCenter: Phaser.Scale.NO_CENTER,
   },
   physics: {
     default: "arcade",
@@ -44,6 +51,55 @@ const game = new Phaser.Game({
   // A pausa vem por último para ser desenhada por cima das áreas.
   scene: [TitleScene, ForestScene, RuinsScene, SwampScene, PeaksScene, VolcanoScene, GraveyardScene, CitadelScene, HoardScene, PauseScene, EquipmentScene, EndingScene, ArenaResultScene],
 });
+
+// ---------------------------------------------------------------------------
+// Tamanho do jogo
+// ---------------------------------------------------------------------------
+// O jogo ocupa a caixa #game inteira. Em telas de toque grandes (tablet, ou o
+// modo celular do F12 num tamanho grande) isso mostraria o mapa quase todo,
+// com tudo minúsculo. Então, em tela de toque, a área vista fica perto de
+// 960x540 e o desenho é ampliado (zoom) até preencher a tela. No PC e em
+// celulares pequenos o zoom é 1 (como antes).
+const VIEW = { width: 960, height: 540 };
+const touchScreen = window.matchMedia("(pointer: coarse)");
+
+/** Último tamanho aplicado (caixa + toque), para só refazer quando mudar. */
+let fittedFor = "";
+
+function fitGameToScreen(): void {
+  const box = document.getElementById("game");
+
+  if (!box || box.clientWidth === 0 || box.clientHeight === 0) {
+    return;
+  }
+
+  const width = box.clientWidth;
+  const height = box.clientHeight;
+  const key = `${width}x${height}:${touchScreen.matches}`;
+
+  if (key === fittedFor) {
+    return;
+  }
+
+  fittedFor = key;
+
+  const zoom = touchScreen.matches
+    ? Math.max(1, Math.min(width / VIEW.width, height / VIEW.height))
+    : 1;
+
+  game.scale.setZoom(zoom);
+  game.scale.resize(Math.floor(width / zoom), Math.floor(height / zoom));
+
+  // A Phaser só atualiza o tamanho na tela (CSS) quando o zoom não é 1;
+  // então o definimos sempre aqui, do tamanho exato da caixa.
+  game.canvas.style.width = `${width}px`;
+  game.canvas.style.height = `${height}px`;
+}
+
+// Confere a cada quadro (é barato): assim o jogo sempre acompanha a caixa,
+// inclusive ao entrar e sair do modo celular do F12, quando o navegador
+// muda o tamanho da página em vários passos.
+game.events.on(Phaser.Core.Events.PRE_STEP, fitGameToScreen);
 
 // A cena avisa quando o idioma muda; aqui traduzimos a página ao redor do jogo.
 game.events.on(LANGUAGE_CHANGED_EVENT, updatePageLanguage);

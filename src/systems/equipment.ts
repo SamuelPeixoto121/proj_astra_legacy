@@ -29,25 +29,18 @@ import { progress } from "./progress";
 import { getDamageMultiplier, getMaxHealth } from "./leveling";
 import type { PlayerLook } from "../characters/player";
 
-/** Cor da camisa simples que o herói usa sem armadura. */
-const UNARMORED_TORSO = 0x8a7a66;
-
 /**
- * Cores de cada item:
- * - icon: brilho do item no chão (e no menu de equipamento);
- * - blade (armas): cor da lâmina;
- * - torso/cloak (armaduras): cor do peito e da capa do herói.
+ * Cor de cada item (icon): brilho do item no chão e do efeito ao pegá-lo.
+ * O desenho do item e o visual do herói com ele estão nos sprites em pixel
+ * art (ver src/sprites/pixelSprites.ts e characters/player.ts).
  */
-export const ITEM_LOOKS: Record<
-  ItemId,
-  { icon: number; blade?: number; torso?: number; cloak?: number }
-> = {
-  ironSword: { icon: 0xd7d8c9, blade: 0xd7d8c9 },
-  corruptedBlade: { icon: 0xe05a7a, blade: 0xc0405c },
-  glacialBlade: { icon: 0x9fe8ff, blade: 0xbfeeff },
-  travelerTunic: { icon: 0xb6a47b, torso: 0xb6a47b, cloak: 0x762e36 },
-  stoneArmor: { icon: 0xa9a6b8, torso: 0x8f8c9c, cloak: 0x4f4d5a },
-  emberMantle: { icon: 0xff8a3a, torso: 0x8a2a1a, cloak: 0xe0662a },
+export const ITEM_LOOKS: Record<ItemId, { icon: number }> = {
+  ironSword: { icon: 0xd7d8c9 },
+  corruptedBlade: { icon: 0xe05a7a },
+  glacialBlade: { icon: 0x9fe8ff },
+  travelerTunic: { icon: 0xb6a47b },
+  stoneArmor: { icon: 0xa9a6b8 },
+  emberMantle: { icon: 0xff8a3a },
   swampAmulet: { icon: 0x7fffd4 },
   dragonHeart: { icon: 0xff4a5a },
 };
@@ -164,16 +157,11 @@ export function getHeroStats(
   };
 }
 
-/** Cores do herói com os equipamentos atuais. */
+/** Arma e armadura que aparecem no herói (null = espaço vazio). */
 export function getHeroLook(): PlayerLook {
   const { weapon, armor } = progress.equipped;
-  const armorLook = armor ? ITEM_LOOKS[armor] : null;
 
-  return {
-    blade: weapon ? (ITEM_LOOKS[weapon].blade ?? 0xd7d8c9) : null,
-    torso: armorLook ? (armorLook.torso ?? 0xb6a47b) : UNARMORED_TORSO,
-    cloak: armorLook ? (armorLook.cloak ?? 0x762e36) : null,
-  };
+  return { weapon, armor };
 }
 
 /** Esvazia um espaço (arma: soco; armadura: sem proteção). */

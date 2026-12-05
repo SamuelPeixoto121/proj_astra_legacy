@@ -1,8 +1,9 @@
 // Item de equipamento caído no chão (deixado por um chefe).
-// Um cristal girando dentro de um feixe de luz da cor do item.
+// O item girando dentro de um feixe de luz da cor dele.
 
 import type Phaser from "phaser";
 import type { ItemId } from "../types";
+import { ITEM_ICON_FRAMES } from "../sprites/pixelSprites";
 
 export interface ItemPickup {
   itemId: ItemId;
@@ -22,10 +23,8 @@ export function createItemPickup(
   const glow = scene.add.circle(0, -14, 18, color, 0.3);
   const crystal = scene.add.container(0, -14);
 
-  crystal.add([
-    scene.add.polygon(0, 0, [0, -12, 8, 0, 0, 12, -8, 0], color),
-    scene.add.polygon(0, -1, [0, -7, 4, 0, 0, 5, -4, 0], 0xffffff, 0.75),
-  ]);
+  // O próprio item, em pixel art, girando no feixe de luz.
+  crystal.add(scene.add.image(0, 0, "items", ITEM_ICON_FRAMES[itemId]).setScale(2));
 
   container.add([
     scene.add.ellipse(0, 4, 26, 8, 0x0b100d, 0.5), // sombra

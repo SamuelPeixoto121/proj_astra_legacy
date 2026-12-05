@@ -1,17 +1,20 @@
 // Pedra Astral: o checkpoint da trilha.
 // Apagada até o herói encostar nela; depois o cristal brilha e pulsa.
+// Desenho em pixel art (folha "shrine": quadro 0 = apagada, 1 = acesa).
 
 import type Phaser from "phaser";
+import { addPixelSprite } from "../sprites/pixelSprites";
 
 export interface CheckpointShrine {
   container: Phaser.GameObjects.Container;
-  crystal: Phaser.GameObjects.Polygon;
+  sprite: Phaser.GameObjects.Sprite;
   glow: Phaser.GameObjects.Arc;
   active: boolean;
 }
 
-const CRYSTAL_OFF = 0x5d6b8a;
 const CRYSTAL_ON = 0x9fd8ff;
+/** Altura do cristal no container (o brilho fica atrás dele). */
+const CRYSTAL_Y = -42;
 
 export function createCheckpointShrine(
   scene: Phaser.Scene,
@@ -20,25 +23,16 @@ export function createCheckpointShrine(
 ): CheckpointShrine {
   const container = scene.add.container(x, y);
 
-  const glow = scene.add.circle(0, -24, 22, CRYSTAL_ON, 0);
-  const crystal = scene.add.polygon(
-    0,
-    -24,
-    [0, -11, 7, 0, 0, 11, -7, 0],
-    CRYSTAL_OFF,
-  );
+  const glow = scene.add.circle(0, CRYSTAL_Y, 22, CRYSTAL_ON, 0);
 
-  container.add([
-    scene.add.ellipse(0, 10, 40, 14, 0x101810, 0.6),
-    scene.add.rectangle(0, 4, 30, 10, 0x4a4a52),
-    scene.add.rectangle(0, -6, 18, 14, 0x5f5f69),
-    glow,
-    crystal,
-  ]);
+  container.add([scene.add.ellipse(0, 11, 52, 14, 0x101810, 0.5), glow]);
+
+  // Pés da arte (linha 25) no chão do container.
+  const sprite = addPixelSprite(scene, container, "shrine", 25, 12);
 
   container.setDepth(y + 10);
 
-  return { container, crystal, glow, active: false };
+  return { container, sprite, glow, active: false };
 }
 
 /** Acende o cristal. Com animate = true, faz um brilho de ativação. */
@@ -52,7 +46,7 @@ export function activateShrine(
   }
 
   shrine.active = true;
-  shrine.crystal.setFillStyle(CRYSTAL_ON);
+  shrine.sprite.setFrame(1);
   shrine.glow.setAlpha(0.3);
 
   // Pulsação contínua do brilho.
@@ -72,7 +66,7 @@ export function activateShrine(
 
   const burst = scene.add.circle(
     shrine.container.x,
-    shrine.container.y - 24,
+    shrine.container.y + CRYSTAL_Y,
     10,
     CRYSTAL_ON,
     0.7,

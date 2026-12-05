@@ -5,7 +5,9 @@
 //   toque; somem quando uma tecla de jogo é apertada (o que foi usado por
 //   último manda). Atalhos do navegador (F12, Ctrl+Shift+M...) não contam.
 //   Teclado e toque funcionam juntos, um não trava o outro.
-// - O joystick nasce onde o dedo encostar (metade esquerda da tela).
+// - O joystick fica parado, meio apagado, no canto de baixo à esquerda (para
+//   o jogador ver onde tocar) e "pula" para onde o dedo encostar na metade
+//   esquerda da tela.
 // - Os botões funcionam como JustDown do teclado: o toque fica guardado até
 //   a cena ler com consume() (ver AreaScene).
 // - Desenho fixo na tela (scrollFactor 0), acima do HUD e do diálogo.
@@ -32,7 +34,11 @@ const JOYSTICK = {
   /** Abaixo desta fração do raio, o herói fica parado. */
   deadZone: 0.25,
   /** O joystick só começa na parte esquerda da tela (fração da largura). */
-  areaWidth: 0.45,
+  areaWidth: 0.5,
+  /** Posição de descanso: distância do canto de baixo à esquerda. */
+  restOffset: 100,
+  /** Transparência do joystick parado (esperando o dedo). */
+  restAlpha: 0.45,
 } as const;
 
 const DEPTH = 7000;
@@ -221,7 +227,7 @@ export class TouchControls {
       label.setVisible(touchMode);
     }
 
-    if (!touchMode) {
+    if (!touchMode || this.joystickPointer === null) {
       this.releaseJoystick();
     }
   }
@@ -243,8 +249,8 @@ export class TouchControls {
     }
 
     this.joystickPointer = pointer.id;
-    this.base.setPosition(pointer.x, pointer.y).setVisible(true);
-    this.knob.setPosition(pointer.x, pointer.y).setVisible(true);
+    this.base.setPosition(pointer.x, pointer.y).setVisible(true).setAlpha(1);
+    this.knob.setPosition(pointer.x, pointer.y).setVisible(true).setAlpha(1);
     this.vector = { x: 0, y: 0 };
   }
 
@@ -271,11 +277,16 @@ export class TouchControls {
     }
   }
 
+  /** Solta o joystick: ele volta ao canto, meio apagado (só no modo toque). */
   private releaseJoystick(): void {
+    const { height } = this.scene.scale;
+    const x = JOYSTICK.restOffset;
+    const y = height - JOYSTICK.restOffset;
+
     this.joystickPointer = null;
     this.vector = { x: 0, y: 0 };
-    this.base.setVisible(false);
-    this.knob.setVisible(false);
+    this.base.setPosition(x, y).setAlpha(JOYSTICK.restAlpha).setVisible(touchMode);
+    this.knob.setPosition(x, y).setAlpha(JOYSTICK.restAlpha).setVisible(touchMode);
   }
 
   /** Tecla de jogo apertada: volta ao modo teclado (os botões somem). */

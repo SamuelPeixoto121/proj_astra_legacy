@@ -1,0 +1,1742 @@
+{
+  "hero-tunic-iron": {
+    "file": "sprites/hero-tunic-iron.png",
+    "frameWidth": 32,
+    "frameHeight": 32,
+    "columns": 4,
+    "anims": {
+      "idle-down": {
+        "row": 0,
+        "frames": 2,
+        "fps": 3,
+        "loop": true
+      },
+      "walk-down": {
+        "row": 1,
+        "frames": 4,
+        "fps": 8,
+        "loop": true
+      },
+      "attack-down": {
+        "row": 2,
+        "frames": 4,
+        "fps": 14,
+        "loop": false
+      },
+      "roll-down": {
+        "row": 3,
+        "frames": 4,
+        "fps": 14,
+        "loop": false
+      },
+      "hurt-down": {
+        "row": 4,
+        "frames": 4,
+        "fps": 10,
+        "loop": false
+      },
+      "idle-up": {
+        "row": 5,
+        "frames": 2,
+        "fps": 3,
+        "loop": true
+      },
+      "walk-up": {
+        "row": 6,
+        "frames": 4,
+        "fps": 8,
+        "loop": true
+      },
+      "attack-up": {
+        "row": 7,
+        "frames": 4,
+        "fps": 14,
+        "loop": false
+      },
+      "roll-up": {
+        "row": 8,
+        "frames": 4,
+        "fps": 14,
+        "loop": false
+      },
+      "hurt-up": {
+        "row": 9,
+        "frames": 4,
+        "fps": 10,
+        "loop": false
+      },
+      "idle-right": {
+        "row": 10,
+        "frames": 2,
+        "fps": 3,
+        "loop": true
+      },
+      "walk-right": {
+        "row": 11,
+        "frames": 4,
+        "fps": 8,
+        "loop": true
+      },
+      "attack-right": {
+        "row": 12,
+        "frames": 4,
+        "fps": 14,
+        "loop": false
+      },
+      "roll-right": {
+        "row": 13,
+        "frames": 4,
+        "fps": 14,
+        "loop": false
+      },
+      "hurt-right": {
+        "row": 14,
+        "frames": 4,
+        "fps": 10,
+        "loop": false
+      }
+    }
+  },
+  "hero-tunic-corrupted": {
+    "file": "sprites/hero-tunic-corrupted.png",
+    "frameWidth": 32,
+    "frameHeight": 32,
+    "columns": 4,
+    "anims": {
+      "idle-down": {
+        "row": 0,
+        "frames": 2,
+        "fps": 3,
+        "loop": true
+      },
+      "walk-down": {
+        "row": 1,
+        "frames": 4,
+        "fps": 8,
+        "loop": true
+      },
+      "attack-down": {
+        "row": 2,
+        "frames": 4,
+        "fps": 14,
+        "loop": false
+      },
+      "roll-down": {
+        "row": 3,
+        "frames": 4,
+        "fps": 14,
+        "loop": false
+      },
+      "hurt-down": {
+        "row": 4,
+        "frames": 4,
+        "fps": 10,
+        "loop": false
+      },
+      "idle-up": {
+        "row": 5,
+        "frames": 2,
+        "fps": 3,
+        "loop": true
+      },
+      "walk-up": {
+        "row": 6,
+        "frames": 4,
+        "fps": 8,
+        "loop": true
+      },
+      "attack-up": {
+        "row": 7,
+        "frames": 4,
+        "fps": 14,
+        "loop": false
+      },
+      "roll-up": {
+        "row": 8,
+        "frames": 4,
+        "fps": 14,
+        "loop": false
+      },
+      "hurt-up": {
+        "row": 9,
+        "frames": 4,
+        "fps": 10,
+        "loop": false
+      },
+      "idle-right": {
+        "row": 10,
+        "frames": 2,
+        "fps": 3,
+        "loop": true
+      },
+      "walk-right": {
+        "row": 11,
+        "frames": 4,
+        "fps": 8,
+        "loop": true
+      },
+      "attack-right": {
+        "row": 12,
+        "frames": 4,
+        "fps": 14,
+        "loop": false
+      },
+      "roll-right": {
+        "row": 13,
+        "frames": 4,
+        "fps": 14,
+        "loop": false
+      },
+      "hurt-right": {
+        "row": 14,
+        "frames": 4,
+        "fps": 10,
+        "loop": false
+      }
+    }
+  },
+  "hero-tunic-glacial": {
+    "file": "sprites/hero-tunic-glacial.png",
+    "frameWidth": 32,
+    "frameHeight": 32,
+    "columns": 4,
+    "anims": {
+      "idle-down": {
+        "row": 0,
+        "frames": 2,
+        "fps": 3,
+        "loop": true
+      },
+      "walk-down": {
+        "row": 1,
+        "frames": 4,
+        "fps": 8,
+        "loop": true
+      },
+      "attack-down": {
+        "row": 2,
+        "frames": 4,
+        "fps": 14,
+        "loop": false
+      },
+      "roll-down": {
+        "row": 3,
+        "frames": 4,
+        "fps": 14,
+        "loop": false
+      },
+      "hurt-down": {
+        "row": 4,
+        "frames": 4,
+        "fps": 10,
+        "loop": false
+      },
+      "idle-up": {
+        "row": 5,
+        "frames": 2,
+        "fps": 3,
+        "loop": true
+      },
+      "walk-up": {
+        "row": 6,
+        "frames": 4,
+        "fps": 8,
+        "loop": true
+      },
+      "attack-up": {
+        "row": 7,
+        "frames": 4,
+        "fps": 14,
+        "loop": false
+      },
+      "roll-up": {
+        "row": 8,
+        "frames": 4,
+        "fps": 14,
+        "loop": false
+      },
+      "hurt-up": {
+        "row": 9,
+        "frames": 4,
+        "fps": 10,
+        "loop": false
+      },
+      "idle-right": {
+        "row": 10,
+        "frames": 2,
+        "fps": 3,
+        "loop": true
+      },
+      "walk-right": {
+        "row": 11,
+        "frames": 4,
+        "fps": 8,
+        "loop": true
+      },
+      "attack-right": {
+        "row": 12,
+        "frames": 4,
+        "fps": 14,
+        "loop": false
+      },
+      "roll-right": {
+        "row": 13,
+        "frames": 4,
+        "fps": 14,
+        "loop": false
+      },
+      "hurt-right": {
+        "row": 14,
+        "frames": 4,
+        "fps": 10,
+        "loop": false
+      }
+    }
+  },
+  "hero-tunic-none": {
+    "file": "sprites/hero-tunic-none.png",
+    "frameWidth": 32,
+    "frameHeight": 32,
+    "columns": 4,
+    "anims": {
+      "idle-down": {
+        "row": 0,
+        "frames": 2,
+        "fps": 3,
+        "loop": true
+      },
+      "walk-down": {
+        "row": 1,
+        "frames": 4,
+        "fps": 8,
+        "loop": true
+      },
+      "attack-down": {
+        "row": 2,
+        "frames": 4,
+        "fps": 14,
+        "loop": false
+      },
+      "roll-down": {
+        "row": 3,
+        "frames": 4,
+        "fps": 14,
+        "loop": false
+      },
+      "hurt-down": {
+        "row": 4,
+        "frames": 4,
+        "fps": 10,
+        "loop": false
+      },
+      "idle-up": {
+        "row": 5,
+        "frames": 2,
+        "fps": 3,
+        "loop": true
+      },
+      "walk-up": {
+        "row": 6,
+        "frames": 4,
+        "fps": 8,
+        "loop": true
+      },
+      "attack-up": {
+        "row": 7,
+        "frames": 4,
+        "fps": 14,
+        "loop": false
+      },
+      "roll-up": {
+        "row": 8,
+        "frames": 4,
+        "fps": 14,
+        "loop": false
+      },
+      "hurt-up": {
+        "row": 9,
+        "frames": 4,
+        "fps": 10,
+        "loop": false
+      },
+      "idle-right": {
+        "row": 10,
+        "frames": 2,
+        "fps": 3,
+        "loop": true
+      },
+      "walk-right": {
+        "row": 11,
+        "frames": 4,
+        "fps": 8,
+        "loop": true
+      },
+      "attack-right": {
+        "row": 12,
+        "frames": 4,
+        "fps": 14,
+        "loop": false
+      },
+      "roll-right": {
+        "row": 13,
+        "frames": 4,
+        "fps": 14,
+        "loop": false
+      },
+      "hurt-right": {
+        "row": 14,
+        "frames": 4,
+        "fps": 10,
+        "loop": false
+      }
+    }
+  },
+  "hero-stone-iron": {
+    "file": "sprites/hero-stone-iron.png",
+    "frameWidth": 32,
+    "frameHeight": 32,
+    "columns": 4,
+    "anims": {
+      "idle-down": {
+        "row": 0,
+        "frames": 2,
+        "fps": 3,
+        "loop": true
+      },
+      "walk-down": {
+        "row": 1,
+        "frames": 4,
+        "fps": 8,
+        "loop": true
+      },
+      "attack-down": {
+        "row": 2,
+        "frames": 4,
+        "fps": 14,
+        "loop": false
+      },
+      "roll-down": {
+        "row": 3,
+        "frames": 4,
+        "fps": 14,
+        "loop": false
+      },
+      "hurt-down": {
+        "row": 4,
+        "frames": 4,
+        "fps": 10,
+        "loop": false
+      },
+      "idle-up": {
+        "row": 5,
+        "frames": 2,
+        "fps": 3,
+        "loop": true
+      },
+      "walk-up": {
+        "row": 6,
+        "frames": 4,
+        "fps": 8,
+        "loop": true
+      },
+      "attack-up": {
+        "row": 7,
+        "frames": 4,
+        "fps": 14,
+        "loop": false
+      },
+      "roll-up": {
+        "row": 8,
+        "frames": 4,
+        "fps": 14,
+        "loop": false
+      },
+      "hurt-up": {
+        "row": 9,
+        "frames": 4,
+        "fps": 10,
+        "loop": false
+      },
+      "idle-right": {
+        "row": 10,
+        "frames": 2,
+        "fps": 3,
+        "loop": true
+      },
+      "walk-right": {
+        "row": 11,
+        "frames": 4,
+        "fps": 8,
+        "loop": true
+      },
+      "attack-right": {
+        "row": 12,
+        "frames": 4,
+        "fps": 14,
+        "loop": false
+      },
+      "roll-right": {
+        "row": 13,
+        "frames": 4,
+        "fps": 14,
+        "loop": false
+      },
+      "hurt-right": {
+        "row": 14,
+        "frames": 4,
+        "fps": 10,
+        "loop": false
+      }
+    }
+  },
+  "hero-stone-corrupted": {
+    "file": "sprites/hero-stone-corrupted.png",
+    "frameWidth": 32,
+    "frameHeight": 32,
+    "columns": 4,
+    "anims": {
+      "idle-down": {
+        "row": 0,
+        "frames": 2,
+        "fps": 3,
+        "loop": true
+      },
+      "walk-down": {
+        "row": 1,
+        "frames": 4,
+        "fps": 8,
+        "loop": true
+      },
+      "attack-down": {
+        "row": 2,
+        "frames": 4,
+        "fps": 14,
+        "loop": false
+      },
+      "roll-down": {
+        "row": 3,
+        "frames": 4,
+        "fps": 14,
+        "loop": false
+      },
+      "hurt-down": {
+        "row": 4,
+        "frames": 4,
+        "fps": 10,
+        "loop": false
+      },
+      "idle-up": {
+        "row": 5,
+        "frames": 2,
+        "fps": 3,
+        "loop": true
+      },
+      "walk-up": {
+        "row": 6,
+        "frames": 4,
+        "fps": 8,
+        "loop": true
+      },
+      "attack-up": {
+        "row": 7,
+        "frames": 4,
+        "fps": 14,
+        "loop": false
+      },
+      "roll-up": {
+        "row": 8,
+        "frames": 4,
+        "fps": 14,
+        "loop": false
+      },
+      "hurt-up": {
+        "row": 9,
+        "frames": 4,
+        "fps": 10,
+        "loop": false
+      },
+      "idle-right": {
+        "row": 10,
+        "frames": 2,
+        "fps": 3,
+        "loop": true
+      },
+      "walk-right": {
+        "row": 11,
+        "frames": 4,
+        "fps": 8,
+        "loop": true
+      },
+      "attack-right": {
+        "row": 12,
+        "frames": 4,
+        "fps": 14,
+        "loop": false
+      },
+      "roll-right": {
+        "row": 13,
+        "frames": 4,
+        "fps": 14,
+        "loop": false
+      },
+      "hurt-right": {
+        "row": 14,
+        "frames": 4,
+        "fps": 10,
+        "loop": false
+      }
+    }
+  },
+  "hero-stone-glacial": {
+    "file": "sprites/hero-stone-glacial.png",
+    "frameWidth": 32,
+    "frameHeight": 32,
+    "columns": 4,
+    "anims": {
+      "idle-down": {
+        "row": 0,
+        "frames": 2,
+        "fps": 3,
+        "loop": true
+      },
+      "walk-down": {
+        "row": 1,
+        "frames": 4,
+        "fps": 8,
+        "loop": true
+      },
+      "attack-down": {
+        "row": 2,
+        "frames": 4,
+        "fps": 14,
+        "loop": false
+      },
+      "roll-down": {
+        "row": 3,
+        "frames": 4,
+        "fps": 14,
+        "loop": false
+      },
+      "hurt-down": {
+        "row": 4,
+        "frames": 4,
+        "fps": 10,
+        "loop": false
+      },
+      "idle-up": {
+        "row": 5,
+        "frames": 2,
+        "fps": 3,
+        "loop": true
+      },
+      "walk-up": {
+        "row": 6,
+        "frames": 4,
+        "fps": 8,
+        "loop": true
+      },
+      "attack-up": {
+        "row": 7,
+        "frames": 4,
+        "fps": 14,
+        "loop": false
+      },
+      "roll-up": {
+        "row": 8,
+        "frames": 4,
+        "fps": 14,
+        "loop": false
+      },
+      "hurt-up": {
+        "row": 9,
+        "frames": 4,
+        "fps": 10,
+        "loop": false
+      },
+      "idle-right": {
+        "row": 10,
+        "frames": 2,
+        "fps": 3,
+        "loop": true
+      },
+      "walk-right": {
+        "row": 11,
+        "frames": 4,
+        "fps": 8,
+        "loop": true
+      },
+      "attack-right": {
+        "row": 12,
+        "frames": 4,
+        "fps": 14,
+        "loop": false
+      },
+      "roll-right": {
+        "row": 13,
+        "frames": 4,
+        "fps": 14,
+        "loop": false
+      },
+      "hurt-right": {
+        "row": 14,
+        "frames": 4,
+        "fps": 10,
+        "loop": false
+      }
+    }
+  },
+  "hero-stone-none": {
+    "file": "sprites/hero-stone-none.png",
+    "frameWidth": 32,
+    "frameHeight": 32,
+    "columns": 4,
+    "anims": {
+      "idle-down": {
+        "row": 0,
+        "frames": 2,
+        "fps": 3,
+        "loop": true
+      },
+      "walk-down": {
+        "row": 1,
+        "frames": 4,
+        "fps": 8,
+        "loop": true
+      },
+      "attack-down": {
+        "row": 2,
+        "frames": 4,
+        "fps": 14,
+        "loop": false
+      },
+      "roll-down": {
+        "row": 3,
+        "frames": 4,
+        "fps": 14,
+        "loop": false
+      },
+      "hurt-down": {
+        "row": 4,
+        "frames": 4,
+        "fps": 10,
+        "loop": false
+      },
+      "idle-up": {
+        "row": 5,
+        "frames": 2,
+        "fps": 3,
+        "loop": true
+      },
+      "walk-up": {
+        "row": 6,
+        "frames": 4,
+        "fps": 8,
+        "loop": true
+      },
+      "attack-up": {
+        "row": 7,
+        "frames": 4,
+        "fps": 14,
+        "loop": false
+      },
+      "roll-up": {
+        "row": 8,
+        "frames": 4,
+        "fps": 14,
+        "loop": false
+      },
+      "hurt-up": {
+        "row": 9,
+        "frames": 4,
+        "fps": 10,
+        "loop": false
+      },
+      "idle-right": {
+        "row": 10,
+        "frames": 2,
+        "fps": 3,
+        "loop": true
+      },
+      "walk-right": {
+        "row": 11,
+        "frames": 4,
+        "fps": 8,
+        "loop": true
+      },
+      "attack-right": {
+        "row": 12,
+        "frames": 4,
+        "fps": 14,
+        "loop": false
+      },
+      "roll-right": {
+        "row": 13,
+        "frames": 4,
+        "fps": 14,
+        "loop": false
+      },
+      "hurt-right": {
+        "row": 14,
+        "frames": 4,
+        "fps": 10,
+        "loop": false
+      }
+    }
+  },
+  "hero-ember-iron": {
+    "file": "sprites/hero-ember-iron.png",
+    "frameWidth": 32,
+    "frameHeight": 32,
+    "columns": 4,
+    "anims": {
+      "idle-down": {
+        "row": 0,
+        "frames": 2,
+        "fps": 3,
+        "loop": true
+      },
+      "walk-down": {
+        "row": 1,
+        "frames": 4,
+        "fps": 8,
+        "loop": true
+      },
+      "attack-down": {
+        "row": 2,
+        "frames": 4,
+        "fps": 14,
+        "loop": false
+      },
+      "roll-down": {
+        "row": 3,
+        "frames": 4,
+        "fps": 14,
+        "loop": false
+      },
+      "hurt-down": {
+        "row": 4,
+        "frames": 4,
+        "fps": 10,
+        "loop": false
+      },
+      "idle-up": {
+        "row": 5,
+        "frames": 2,
+        "fps": 3,
+        "loop": true
+      },
+      "walk-up": {
+        "row": 6,
+        "frames": 4,
+        "fps": 8,
+        "loop": true
+      },
+      "attack-up": {
+        "row": 7,
+        "frames": 4,
+        "fps": 14,
+        "loop": false
+      },
+      "roll-up": {
+        "row": 8,
+        "frames": 4,
+        "fps": 14,
+        "loop": false
+      },
+      "hurt-up": {
+        "row": 9,
+        "frames": 4,
+        "fps": 10,
+        "loop": false
+      },
+      "idle-right": {
+        "row": 10,
+        "frames": 2,
+        "fps": 3,
+        "loop": true
+      },
+      "walk-right": {
+        "row": 11,
+        "frames": 4,
+        "fps": 8,
+        "loop": true
+      },
+      "attack-right": {
+        "row": 12,
+        "frames": 4,
+        "fps": 14,
+        "loop": false
+      },
+      "roll-right": {
+        "row": 13,
+        "frames": 4,
+        "fps": 14,
+        "loop": false
+      },
+      "hurt-right": {
+        "row": 14,
+        "frames": 4,
+        "fps": 10,
+        "loop": false
+      }
+    }
+  },
+  "hero-ember-corrupted": {
+    "file": "sprites/hero-ember-corrupted.png",
+    "frameWidth": 32,
+    "frameHeight": 32,
+    "columns": 4,
+    "anims": {
+      "idle-down": {
+        "row": 0,
+        "frames": 2,
+        "fps": 3,
+        "loop": true
+      },
+      "walk-down": {
+        "row": 1,
+        "frames": 4,
+        "fps": 8,
+        "loop": true
+      },
+      "attack-down": {
+        "row": 2,
+        "frames": 4,
+        "fps": 14,
+        "loop": false
+      },
+      "roll-down": {
+        "row": 3,
+        "frames": 4,
+        "fps": 14,
+        "loop": false
+      },
+      "hurt-down": {
+        "row": 4,
+        "frames": 4,
+        "fps": 10,
+        "loop": false
+      },
+      "idle-up": {
+        "row": 5,
+        "frames": 2,
+        "fps": 3,
+        "loop": true
+      },
+      "walk-up": {
+        "row": 6,
+        "frames": 4,
+        "fps": 8,
+        "loop": true
+      },
+      "attack-up": {
+        "row": 7,
+        "frames": 4,
+        "fps": 14,
+        "loop": false
+      },
+      "roll-up": {
+        "row": 8,
+        "frames": 4,
+        "fps": 14,
+        "loop": false
+      },
+      "hurt-up": {
+        "row": 9,
+        "frames": 4,
+        "fps": 10,
+        "loop": false
+      },
+      "idle-right": {
+        "row": 10,
+        "frames": 2,
+        "fps": 3,
+        "loop": true
+      },
+      "walk-right": {
+        "row": 11,
+        "frames": 4,
+        "fps": 8,
+        "loop": true
+      },
+      "attack-right": {
+        "row": 12,
+        "frames": 4,
+        "fps": 14,
+        "loop": false
+      },
+      "roll-right": {
+        "row": 13,
+        "frames": 4,
+        "fps": 14,
+        "loop": false
+      },
+      "hurt-right": {
+        "row": 14,
+        "frames": 4,
+        "fps": 10,
+        "loop": false
+      }
+    }
+  },
+  "hero-ember-glacial": {
+    "file": "sprites/hero-ember-glacial.png",
+    "frameWidth": 32,
+    "frameHeight": 32,
+    "columns": 4,
+    "anims": {
+      "idle-down": {
+        "row": 0,
+        "frames": 2,
+        "fps": 3,
+        "loop": true
+      },
+      "walk-down": {
+        "row": 1,
+        "frames": 4,
+        "fps": 8,
+        "loop": true
+      },
+      "attack-down": {
+        "row": 2,
+        "frames": 4,
+        "fps": 14,
+        "loop": false
+      },
+      "roll-down": {
+        "row": 3,
+        "frames": 4,
+        "fps": 14,
+        "loop": false
+      },
+      "hurt-down": {
+        "row": 4,
+        "frames": 4,
+        "fps": 10,
+        "loop": false
+      },
+      "idle-up": {
+        "row": 5,
+        "frames": 2,
+        "fps": 3,
+        "loop": true
+      },
+      "walk-up": {
+        "row": 6,
+        "frames": 4,
+        "fps": 8,
+        "loop": true
+      },
+      "attack-up": {
+        "row": 7,
+        "frames": 4,
+        "fps": 14,
+        "loop": false
+      },
+      "roll-up": {
+        "row": 8,
+        "frames": 4,
+        "fps": 14,
+        "loop": false
+      },
+      "hurt-up": {
+        "row": 9,
+        "frames": 4,
+        "fps": 10,
+        "loop": false
+      },
+      "idle-right": {
+        "row": 10,
+        "frames": 2,
+        "fps": 3,
+        "loop": true
+      },
+      "walk-right": {
+        "row": 11,
+        "frames": 4,
+        "fps": 8,
+        "loop": true
+      },
+      "attack-right": {
+        "row": 12,
+        "frames": 4,
+        "fps": 14,
+        "loop": false
+      },
+      "roll-right": {
+        "row": 13,
+        "frames": 4,
+        "fps": 14,
+        "loop": false
+      },
+      "hurt-right": {
+        "row": 14,
+        "frames": 4,
+        "fps": 10,
+        "loop": false
+      }
+    }
+  },
+  "hero-ember-none": {
+    "file": "sprites/hero-ember-none.png",
+    "frameWidth": 32,
+    "frameHeight": 32,
+    "columns": 4,
+    "anims": {
+      "idle-down": {
+        "row": 0,
+        "frames": 2,
+        "fps": 3,
+        "loop": true
+      },
+      "walk-down": {
+        "row": 1,
+        "frames": 4,
+        "fps": 8,
+        "loop": true
+      },
+      "attack-down": {
+        "row": 2,
+        "frames": 4,
+        "fps": 14,
+        "loop": false
+      },
+      "roll-down": {
+        "row": 3,
+        "frames": 4,
+        "fps": 14,
+        "loop": false
+      },
+      "hurt-down": {
+        "row": 4,
+        "frames": 4,
+        "fps": 10,
+        "loop": false
+      },
+      "idle-up": {
+        "row": 5,
+        "frames": 2,
+        "fps": 3,
+        "loop": true
+      },
+      "walk-up": {
+        "row": 6,
+        "frames": 4,
+        "fps": 8,
+        "loop": true
+      },
+      "attack-up": {
+        "row": 7,
+        "frames": 4,
+        "fps": 14,
+        "loop": false
+      },
+      "roll-up": {
+        "row": 8,
+        "frames": 4,
+        "fps": 14,
+        "loop": false
+      },
+      "hurt-up": {
+        "row": 9,
+        "frames": 4,
+        "fps": 10,
+        "loop": false
+      },
+      "idle-right": {
+        "row": 10,
+        "frames": 2,
+        "fps": 3,
+        "loop": true
+      },
+      "walk-right": {
+        "row": 11,
+        "frames": 4,
+        "fps": 8,
+        "loop": true
+      },
+      "attack-right": {
+        "row": 12,
+        "frames": 4,
+        "fps": 14,
+        "loop": false
+      },
+      "roll-right": {
+        "row": 13,
+        "frames": 4,
+        "fps": 14,
+        "loop": false
+      },
+      "hurt-right": {
+        "row": 14,
+        "frames": 4,
+        "fps": 10,
+        "loop": false
+      }
+    }
+  },
+  "hero-none-iron": {
+    "file": "sprites/hero-none-iron.png",
+    "frameWidth": 32,
+    "frameHeight": 32,
+    "columns": 4,
+    "anims": {
+      "idle-down": {
+        "row": 0,
+        "frames": 2,
+        "fps": 3,
+        "loop": true
+      },
+      "walk-down": {
+        "row": 1,
+        "frames": 4,
+        "fps": 8,
+        "loop": true
+      },
+      "attack-down": {
+        "row": 2,
+        "frames": 4,
+        "fps": 14,
+        "loop": false
+      },
+      "roll-down": {
+        "row": 3,
+        "frames": 4,
+        "fps": 14,
+        "loop": false
+      },
+      "hurt-down": {
+        "row": 4,
+        "frames": 4,
+        "fps": 10,
+        "loop": false
+      },
+      "idle-up": {
+        "row": 5,
+        "frames": 2,
+        "fps": 3,
+        "loop": true
+      },
+      "walk-up": {
+        "row": 6,
+        "frames": 4,
+        "fps": 8,
+        "loop": true
+      },
+      "attack-up": {
+        "row": 7,
+        "frames": 4,
+        "fps": 14,
+        "loop": false
+      },
+      "roll-up": {
+        "row": 8,
+        "frames": 4,
+        "fps": 14,
+        "loop": false
+      },
+      "hurt-up": {
+        "row": 9,
+        "frames": 4,
+        "fps": 10,
+        "loop": false
+      },
+      "idle-right": {
+        "row": 10,
+        "frames": 2,
+        "fps": 3,
+        "loop": true
+      },
+      "walk-right": {
+        "row": 11,
+        "frames": 4,
+        "fps": 8,
+        "loop": true
+      },
+      "attack-right": {
+        "row": 12,
+        "frames": 4,
+        "fps": 14,
+        "loop": false
+      },
+      "roll-right": {
+        "row": 13,
+        "frames": 4,
+        "fps": 14,
+        "loop": false
+      },
+      "hurt-right": {
+        "row": 14,
+        "frames": 4,
+        "fps": 10,
+        "loop": false
+      }
+    }
+  },
+  "hero-none-corrupted": {
+    "file": "sprites/hero-none-corrupted.png",
+    "frameWidth": 32,
+    "frameHeight": 32,
+    "columns": 4,
+    "anims": {
+      "idle-down": {
+        "row": 0,
+        "frames": 2,
+        "fps": 3,
+        "loop": true
+      },
+      "walk-down": {
+        "row": 1,
+        "frames": 4,
+        "fps": 8,
+        "loop": true
+      },
+      "attack-down": {
+        "row": 2,
+        "frames": 4,
+        "fps": 14,
+        "loop": false
+      },
+      "roll-down": {
+        "row": 3,
+        "frames": 4,
+        "fps": 14,
+        "loop": false
+      },
+      "hurt-down": {
+        "row": 4,
+        "frames": 4,
+        "fps": 10,
+        "loop": false
+      },
+      "idle-up": {
+        "row": 5,
+        "frames": 2,
+        "fps": 3,
+        "loop": true
+      },
+      "walk-up": {
+        "row": 6,
+        "frames": 4,
+        "fps": 8,
+        "loop": true
+      },
+      "attack-up": {
+        "row": 7,
+        "frames": 4,
+        "fps": 14,
+        "loop": false
+      },
+      "roll-up": {
+        "row": 8,
+        "frames": 4,
+        "fps": 14,
+        "loop": false
+      },
+      "hurt-up": {
+        "row": 9,
+        "frames": 4,
+        "fps": 10,
+        "loop": false
+      },
+      "idle-right": {
+        "row": 10,
+        "frames": 2,
+        "fps": 3,
+        "loop": true
+      },
+      "walk-right": {
+        "row": 11,
+        "frames": 4,
+        "fps": 8,
+        "loop": true
+      },
+      "attack-right": {
+        "row": 12,
+        "frames": 4,
+        "fps": 14,
+        "loop": false
+      },
+      "roll-right": {
+        "row": 13,
+        "frames": 4,
+        "fps": 14,
+        "loop": false
+      },
+      "hurt-right": {
+        "row": 14,
+        "frames": 4,
+        "fps": 10,
+        "loop": false
+      }
+    }
+  },
+  "hero-none-glacial": {
+    "file": "sprites/hero-none-glacial.png",
+    "frameWidth": 32,
+    "frameHeight": 32,
+    "columns": 4,
+    "anims": {
+      "idle-down": {
+        "row": 0,
+        "frames": 2,
+        "fps": 3,
+        "loop": true
+      },
+      "walk-down": {
+        "row": 1,
+        "frames": 4,
+        "fps": 8,
+        "loop": true
+      },
+      "attack-down": {
+        "row": 2,
+        "frames": 4,
+        "fps": 14,
+        "loop": false
+      },
+      "roll-down": {
+        "row": 3,
+        "frames": 4,
+        "fps": 14,
+        "loop": false
+      },
+      "hurt-down": {
+        "row": 4,
+        "frames": 4,
+        "fps": 10,
+        "loop": false
+      },
+      "idle-up": {
+        "row": 5,
+        "frames": 2,
+        "fps": 3,
+        "loop": true
+      },
+      "walk-up": {
+        "row": 6,
+        "frames": 4,
+        "fps": 8,
+        "loop": true
+      },
+      "attack-up": {
+        "row": 7,
+        "frames": 4,
+        "fps": 14,
+        "loop": false
+      },
+      "roll-up": {
+        "row": 8,
+        "frames": 4,
+        "fps": 14,
+        "loop": false
+      },
+      "hurt-up": {
+        "row": 9,
+        "frames": 4,
+        "fps": 10,
+        "loop": false
+      },
+      "idle-right": {
+        "row": 10,
+        "frames": 2,
+        "fps": 3,
+        "loop": true
+      },
+      "walk-right": {
+        "row": 11,
+        "frames": 4,
+        "fps": 8,
+        "loop": true
+      },
+      "attack-right": {
+        "row": 12,
+        "frames": 4,
+        "fps": 14,
+        "loop": false
+      },
+      "roll-right": {
+        "row": 13,
+        "frames": 4,
+        "fps": 14,
+        "loop": false
+      },
+      "hurt-right": {
+        "row": 14,
+        "frames": 4,
+        "fps": 10,
+        "loop": false
+      }
+    }
+  },
+  "hero-none-none": {
+    "file": "sprites/hero-none-none.png",
+    "frameWidth": 32,
+    "frameHeight": 32,
+    "columns": 4,
+    "anims": {
+      "idle-down": {
+        "row": 0,
+        "frames": 2,
+        "fps": 3,
+        "loop": true
+      },
+      "walk-down": {
+        "row": 1,
+        "frames": 4,
+        "fps": 8,
+        "loop": true
+      },
+      "attack-down": {
+        "row": 2,
+        "frames": 4,
+        "fps": 14,
+        "loop": false
+      },
+      "roll-down": {
+        "row": 3,
+        "frames": 4,
+        "fps": 14,
+        "loop": false
+      },
+      "hurt-down": {
+        "row": 4,
+        "frames": 4,
+        "fps": 10,
+        "loop": false
+      },
+      "idle-up": {
+        "row": 5,
+        "frames": 2,
+        "fps": 3,
+        "loop": true
+      },
+      "walk-up": {
+        "row": 6,
+        "frames": 4,
+        "fps": 8,
+        "loop": true
+      },
+      "attack-up": {
+        "row": 7,
+        "frames": 4,
+        "fps": 14,
+        "loop": false
+      },
+      "roll-up": {
+        "row": 8,
+        "frames": 4,
+        "fps": 14,
+        "loop": false
+      },
+      "hurt-up": {
+        "row": 9,
+        "frames": 4,
+        "fps": 10,
+        "loop": false
+      },
+      "idle-right": {
+        "row": 10,
+        "frames": 2,
+        "fps": 3,
+        "loop": true
+      },
+      "walk-right": {
+        "row": 11,
+        "frames": 4,
+        "fps": 8,
+        "loop": true
+      },
+      "attack-right": {
+        "row": 12,
+        "frames": 4,
+        "fps": 14,
+        "loop": false
+      },
+      "roll-right": {
+        "row": 13,
+        "frames": 4,
+        "fps": 14,
+        "loop": false
+      },
+      "hurt-right": {
+        "row": 14,
+        "frames": 4,
+        "fps": 10,
+        "loop": false
+      }
+    }
+  },
+  "wolf": {
+    "file": "sprites/wolf.png",
+    "frameWidth": 24,
+    "frameHeight": 18,
+    "columns": 5,
+    "anims": {
+      "idle": {
+        "row": 0,
+        "frames": 2,
+        "fps": 3,
+        "loop": true
+      },
+      "walk": {
+        "row": 1,
+        "frames": 4,
+        "fps": 9,
+        "loop": true
+      },
+      "attack": {
+        "row": 2,
+        "frames": 5,
+        "fps": 10,
+        "loop": false
+      },
+      "hurt": {
+        "row": 3,
+        "frames": 2,
+        "fps": 10,
+        "loop": false
+      }
+    }
+  },
+  "spider": {
+    "file": "sprites/spider.png",
+    "frameWidth": 20,
+    "frameHeight": 18,
+    "columns": 4,
+    "anims": {
+      "idle": {
+        "row": 0,
+        "frames": 2,
+        "fps": 2,
+        "loop": true
+      },
+      "walk": {
+        "row": 1,
+        "frames": 4,
+        "fps": 10,
+        "loop": true
+      },
+      "attack": {
+        "row": 2,
+        "frames": 3,
+        "fps": 8,
+        "loop": false
+      },
+      "hurt": {
+        "row": 3,
+        "frames": 2,
+        "fps": 10,
+        "loop": false
+      }
+    }
+  },
+  "kael": {
+    "file": "sprites/kael.png",
+    "frameWidth": 40,
+    "frameHeight": 44,
+    "columns": 6,
+    "anims": {
+      "idle": {
+        "row": 0,
+        "frames": 6,
+        "fps": 6,
+        "loop": true
+      },
+      "walk": {
+        "row": 1,
+        "frames": 6,
+        "fps": 10,
+        "loop": true
+      },
+      "attack": {
+        "row": 2,
+        "frames": 6,
+        "fps": 8,
+        "loop": false
+      },
+      "charge": {
+        "row": 3,
+        "frames": 2,
+        "fps": 12,
+        "loop": true
+      },
+      "hurt": {
+        "row": 4,
+        "frames": 2,
+        "fps": 10,
+        "loop": false
+      }
+    }
+  },
+  "elder": {
+    "file": "sprites/elder.png",
+    "frameWidth": 16,
+    "frameHeight": 17,
+    "columns": 2,
+    "anims": {
+      "idle": {
+        "row": 0,
+        "frames": 2,
+        "fps": 2,
+        "loop": true
+      }
+    }
+  },
+  "items": {
+    "file": "sprites/items.png",
+    "frameWidth": 16,
+    "frameHeight": 16,
+    "columns": 9,
+    "anims": {}
+  },
+  "shrine": {
+    "file": "sprites/shrine.png",
+    "frameWidth": 20,
+    "frameHeight": 28,
+    "columns": 2,
+    "anims": {}
+  },
+  "forest-trees": {
+    "file": "sprites/forest-trees.png",
+    "frameWidth": 32,
+    "frameHeight": 40,
+    "columns": 4,
+    "anims": {}
+  },
+  "ui-frame": {
+    "file": "sprites/ui-frame.png",
+    "frameWidth": 16,
+    "frameHeight": 16,
+    "columns": 1,
+    "anims": {}
+  },
+  "ui-box": {
+    "file": "sprites/ui-box.png",
+    "frameWidth": 9,
+    "frameHeight": 9,
+    "columns": 1,
+    "anims": {}
+  },
+  "ui-slot": {
+    "file": "sprites/ui-slot.png",
+    "frameWidth": 9,
+    "frameHeight": 9,
+    "columns": 1,
+    "anims": {}
+  },
+  "ui-close": {
+    "file": "sprites/ui-close.png",
+    "frameWidth": 13,
+    "frameHeight": 13,
+    "columns": 1,
+    "anims": {}
+  },
+  "ui-pedestal": {
+    "file": "sprites/ui-pedestal.png",
+    "frameWidth": 48,
+    "frameHeight": 18,
+    "columns": 1,
+    "anims": {}
+  }
+}

@@ -54,6 +54,7 @@ import {
 import { playFragmentCeremony } from "../world/fragmentCeremony";
 import { createElder, type ElderSprite } from "../characters/elder";
 import { createKael } from "../characters/kael";
+import { animateMovement, getPixelSprite } from "../sprites/pixelSprites";
 import {
   createChargeWarning,
   createDeathBurst,
@@ -508,6 +509,15 @@ export class ForestScene extends AreaScene {
       20,
     );
 
+    // Deslizando atrás do herói: braços balançando; parado: flutuando.
+    const kaelSprite = getPixelSprite(this.kael.sprite.container);
+
+    if (kaelSprite) {
+      const { velocity } = this.getPhysicsBody(this.kael.sprite);
+
+      animateMovement(kaelSprite, Math.abs(velocity.x) + Math.abs(velocity.y) > 1);
+    }
+
     // Ataque de perto.
     if (
       distance <= KAEL_STATS.meleeReach &&
@@ -554,7 +564,10 @@ export class ForestScene extends AreaScene {
       KAEL_STATS.chargeWindup,
     );
 
-    // Kael "se agacha" enquanto prepara a investida.
+    // Kael "se agacha", ergue os braços e acende o núcleo enquanto prepara
+    // a investida (a animação dura o mesmo tempo do aviso).
+    this.playKaelAnim("attack", KAEL_STATS.chargeWindup);
+
     this.tweens.add({
       targets: this.kael.sprite.container,
       scaleX: 1.1,
@@ -582,6 +595,9 @@ export class ForestScene extends AreaScene {
     this.tweens.killTweensOf(container);
     container.setScale(1);
 
+    // Garras abertas e manto voando durante a investida.
+    this.playKaelAnim("charge");
+
     this.getPhysicsBody(this.kael.sprite).setVelocity(
       this.chargeDirection.x * KAEL_STATS.chargeSpeed,
       this.chargeDirection.y * KAEL_STATS.chargeSpeed,
@@ -604,6 +620,7 @@ export class ForestScene extends AreaScene {
     const { container, body } = this.kael.sprite;
 
     this.getPhysicsBody(this.kael.sprite).setVelocity(0, 0);
+    this.playKaelAnim(crashed ? "hurt" : "idle");
 
     if (crashed) {
       this.cameras.main.shake(200, 0.007);
@@ -632,6 +649,19 @@ export class ForestScene extends AreaScene {
       container.setAngle(0);
       this.kaelState = "chasing";
     });
+  }
+
+  /** Toca uma animação de Kael (com `duration`, ela dura esse tempo em ms). */
+  private playKaelAnim(name: string, duration?: number): void {
+    const sprite = getPixelSprite(this.kael.sprite.container);
+
+    if (!sprite) {
+      return;
+    }
+
+    const key = `${sprite.texture.key}:${name}`;
+
+    sprite.play(duration ? { key, duration } : key);
   }
 
   /** Mantém o desenho de Kael junto do corpo físico. */

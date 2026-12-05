@@ -37,6 +37,10 @@ import {
 import { isAchievementUnlocked } from "../systems/achievements";
 import { endArenaRun } from "../systems/arena";
 import { isShortcut } from "../utils/keys";
+import {
+  createPixelAnimations,
+  preloadPixelSprites,
+} from "../sprites/pixelSprites";
 
 const COLOR_WARNING = "#ff9aa8";
 
@@ -122,7 +126,15 @@ export class TitleScene extends Phaser.Scene {
     super(TITLE_SCENE_KEY);
   }
 
+  /** Carrega os sprites em pixel art (a tela inicial é a primeira cena). */
+  preload(): void {
+    preloadPixelSprites(this);
+  }
+
   create(): void {
+    // As animações valem para o jogo todo; só são criadas na primeira vez.
+    createPixelAnimations(this);
+
     this.confirming = null;
     this.leaving = false;
 

@@ -1,7 +1,8 @@
-// Aparência do Lobo Corrompido.
+// Aparência do Lobo Corrompido, em pixel art.
 
 import type Phaser from "phaser";
 import type { CharacterSprite } from "./types";
+import { addPixelSprite, playPixelAnim } from "../sprites/pixelSprites";
 
 export function createWolf(
   scene: Phaser.Scene,
@@ -17,18 +18,14 @@ export function createWolf(
 
   const container = scene.add.container(x, y);
 
-  container.add([
-    scene.add.ellipse(0, 11, 43, 18, 0x10150f, 0.65),
-    scene.add.ellipse(-2, 0, 35, 26, 0x483e43),
-    scene.add.ellipse(0, -2, 30, 23, 0x6c565b),
-    scene.add.circle(15, -7, 12, 0x80636a),
-    scene.add.triangle(8, -17, -5, 6, 5, 6, 0, -10, 0x59434a),
-    scene.add.triangle(20, -17, -5, 6, 5, 6, 0, -10, 0x59434a),
-    scene.add.circle(19, -8, 2.5, 0xff453f),
-    scene.add.circle(11, -8, 2.5, 0xff453f),
-    scene.add.ellipse(21, 0, 12, 8, 0xb9a0a0),
-  ]);
+  container.add(scene.add.ellipse(0, 12, 54, 14, 0x10150f, 0.5));
 
+  const sprite = addPixelSprite(scene, container, "wolf", 16, 13);
+
+  // A arte olha para a esquerda; o jogo espera o lobo olhando para a
+  // direita (ele é espelhado ao andar para a esquerda, ver ENEMY_TYPES).
+  sprite.setFlipX(true);
+  playPixelAnim(sprite, "idle");
   container.setDepth(800);
 
   return { container, body };

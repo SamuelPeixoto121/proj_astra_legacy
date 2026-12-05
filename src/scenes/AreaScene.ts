@@ -68,6 +68,8 @@ import {
 } from "../systems/arena";
 import type { ArenaResultSceneData } from "./ArenaResultScene";
 import {
+  animatePlayerHurt,
+  animatePlayerRoll,
   animatePlayerWalk,
   animatePunch,
   animateSwordSwing,
@@ -76,6 +78,11 @@ import {
   updatePlayerDirection,
   type PlayerSprite,
 } from "../characters/player";
+import {
+  animateMovement,
+  getPixelSprite,
+  playPixelAnim,
+} from "../sprites/pixelSprites";
 import type { CharacterSprite } from "../characters/types";
 import {
   activateShrine,
@@ -1765,7 +1772,8 @@ export abstract class AreaScene extends Phaser.Scene {
 
     this.statusText.setText(this.t(TEXTS.combat.playerHurt(amount)));
 
-    // O herói pisca duas vezes ao receber dano.
+    // O herói pisca em branco e depois duas vezes ao receber dano.
+    animatePlayerHurt(this.player);
     container.setAlpha(0.4);
 
     for (const [delay, alpha] of [
@@ -2144,23 +2152,15 @@ export abstract class AreaScene extends Phaser.Scene {
 
     const { container, body } = this.player;
 
-    animatePlayerWalk(this.player, false, now);
-
-    // Uma volta completa, girando para o lado em que rola.
-    const spin = this.facingX < 0 ? -360 : 360;
-
+    // O herói vira uma bola girando (animação do sprite) e fica translúcido.
     this.tweens.killTweensOf(container);
     container.setAlpha(0.75);
+    animatePlayerRoll(this.player, PLAYER_STATS.rollDuration);
 
-    this.tweens.add({
-      targets: container,
-      angle: { from: 0, to: spin },
-      duration: PLAYER_STATS.rollDuration,
-      ease: "Sine.InOut",
-      onComplete: () => {
-        container.setAngle(0);
+    this.time.delayedCall(PLAYER_STATS.rollDuration, () => {
+      if (container.active) {
         container.setAlpha(1);
-      },
+      }
     });
 
     // Poeira na saída.
@@ -2239,6 +2239,12 @@ export abstract class AreaScene extends Phaser.Scene {
     }
 
     enemy.lastAttackAt = this.time.now;
+
+    const pixelSprite = getPixelSprite(enemy.sprite.container);
+
+    if (pixelSprite) {
+      playPixelAnim(pixelSprite, "attack");
+    }
 
     // Pequeno "pulo" para o jogador ver o ataque. Só a altura muda:
     // a largura (scaleX) guarda o espelhamento do desenho.
@@ -2579,7 +2585,16 @@ export abstract class AreaScene extends Phaser.Scene {
 
     container.setPosition(body.x, body.y);
     container.setDepth(body.y + 10);
-    container.setAngle(moving ? Math.sin(this.time.now / 90) * 4 : 0);
+
+    // Com sprite em pixel art, a animação de andar já dá o movimento;
+    // os desenhados com formas balançam o corpo.
+    const pixelSprite = getPixelSprite(container);
+
+    if (pixelSprite) {
+      animateMovement(pixelSprite, moving);
+    } else {
+      container.setAngle(moving ? Math.sin(this.time.now / 90) * 4 : 0);
+    }
 
     if (enemy.definition.facesRight && Math.abs(velocity.x) > 1) {
       container.scaleX = velocity.x < 0 ? -1 : 1;

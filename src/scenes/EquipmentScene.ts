@@ -50,7 +50,11 @@ import {
   setPlayerLook,
   type PlayerFigure,
 } from "../characters/player";
-import { drawPotionIcon } from "../world/potion";
+import {
+  ITEM_ICON_FRAMES,
+  PIXEL_SCALE,
+  addPixelPanel,
+} from "../sprites/pixelSprites";
 import { createItemIcon } from "../ui/itemIcon";
 import { EQUIPMENT_SCENE_KEY } from "./areas";
 
@@ -64,22 +68,20 @@ export interface EquipmentSceneData {
 const DESIGN_WIDTH = 920;
 const DESIGN_HEIGHT = 500;
 
+// Cores da paleta Endesga 32 (a mesma da pixel art do jogo).
 const COLORS = {
-  frame: 0x14100b,
-  gold: 0x9c7a3c,
-  panel: 0x1e1810,
-  panelLine: 0x4d3c22,
-  cell: 0x261f15,
-  cursor: 0xf0d38a,
+  gold: 0xfeae34,
+  panelLine: 0x5a6988,
+  cursor: 0xfee761,
 };
 
 const TEXT_COLORS = {
-  title: "#e8c98a",
-  label: "#b3a07c",
-  value: "#f2e6c8",
-  better: "#7fe08a",
-  worse: "#ff7a7a",
-  muted: "#8a7c60",
+  title: "#feae34",
+  label: "#8b9bb4",
+  value: "#ead4aa",
+  better: "#63c74d",
+  worse: "#e43b44",
+  muted: "#5a6988",
 };
 
 /** Espaços de equipamento em volta do herói (posição no quadro). */
@@ -166,7 +168,7 @@ export class EquipmentScene extends Phaser.Scene {
   private healthValue!: Phaser.GameObjects.Text;
   private levelValue!: Phaser.GameObjects.Text;
   private heroFigure!: PlayerFigure;
-  private potionIcons!: Phaser.GameObjects.Graphics;
+  private potionIcons!: Phaser.GameObjects.Container;
 
   private detailName!: Phaser.GameObjects.Text;
   private detailRarity!: Phaser.GameObjects.Text;
@@ -311,7 +313,7 @@ export class EquipmentScene extends Phaser.Scene {
       fontSize: `${fontSize}px`,
       fontStyle: bold ? "bold" : "normal",
       color,
-      stroke: "#0b0805",
+      stroke: "#181425",
       strokeThickness: 3,
     });
 
@@ -321,13 +323,9 @@ export class EquipmentScene extends Phaser.Scene {
     return text;
   }
 
-  /** Painel escuro com borda (uma coluna). */
+  /** Painel de pedra em pixel art (uma coluna). */
   private panel(centerX: number, width: number): void {
-    this.root.add(
-      this.add
-        .rectangle(centerX, 3, width, 402, COLORS.panel, 0.95)
-        .setStrokeStyle(1, COLORS.panelLine),
-    );
+    this.root.add(addPixelPanel(this, centerX, 3, "ui-box", width, 402));
   }
 
   /**
@@ -338,24 +336,14 @@ export class EquipmentScene extends Phaser.Scene {
   private createCloseButton(): void {
     const x = DESIGN_WIDTH / 2 - 26;
     const y = -DESIGN_HEIGHT / 2 + 26;
-    const button = this.add.graphics({ x, y });
-    const draw = (hover: boolean) => {
-      button.clear();
-      button.fillStyle(hover ? COLORS.gold : COLORS.panel, hover ? 0.5 : 0.95);
-      button.fillCircle(0, 0, 15);
-      button.lineStyle(2, COLORS.gold, 1);
-      button.strokeCircle(0, 0, 15);
-      button.lineBetween(-6, -6, 6, 6);
-      button.lineBetween(-6, 6, 6, -6);
-    };
+    // Pedra vermelha com X em pixel art; clareia com o mouse por cima.
+    const button = this.add
+      .image(x, y, "ui-close")
+      .setScale(PIXEL_SCALE)
+      .setInteractive({ useHandCursor: true });
 
-    draw(false);
-    button.setInteractive(
-      new Phaser.Geom.Circle(0, 0, 18),
-      Phaser.Geom.Circle.Contains,
-    );
-    button.on(Phaser.Input.Events.GAMEOBJECT_POINTER_OVER, () => draw(true));
-    button.on(Phaser.Input.Events.GAMEOBJECT_POINTER_OUT, () => draw(false));
+    button.on(Phaser.Input.Events.GAMEOBJECT_POINTER_OVER, () => button.setTint(0xffd0c0));
+    button.on(Phaser.Input.Events.GAMEOBJECT_POINTER_OUT, () => button.clearTint());
     button.on(Phaser.Input.Events.GAMEOBJECT_POINTER_DOWN, () => this.close());
 
     this.root.add(button);
@@ -363,39 +351,27 @@ export class EquipmentScene extends Phaser.Scene {
 
   private createFrame(): void {
     const halfWidth = DESIGN_WIDTH / 2;
-    const halfHeight = DESIGN_HEIGHT / 2;
 
-    this.root.add([
-      this.add
-        .rectangle(0, 0, DESIGN_WIDTH, DESIGN_HEIGHT, COLORS.frame, 0.97)
-        .setStrokeStyle(2, COLORS.gold),
-      this.add
-        .rectangle(0, 0, DESIGN_WIDTH - 12, DESIGN_HEIGHT - 12)
-        .setStrokeStyle(1, COLORS.panelLine),
-      // Linhas douradas dos lados do título.
-      this.add.rectangle(-215, -224, 200, 1, COLORS.gold),
-      this.add.rectangle(215, -224, 200, 1, COLORS.gold),
-    ]);
+    // Moldura de madeira com friso dourado e rebites (pixel art esticável).
+    this.root.add(
+      addPixelPanel(this, 0, 0, "ui-frame", DESIGN_WIDTH, DESIGN_HEIGHT),
+    );
 
-    // Losangos dourados nos cantos.
-    for (const [x, y] of [
-      [-halfWidth, -halfHeight],
-      [halfWidth, -halfHeight],
-      [-halfWidth, halfHeight],
-      [halfWidth, halfHeight],
-    ]) {
-      this.root.add(
+    // Friso dourado dos lados do título, em "pixels" de 3x3.
+    for (const side of [-1, 1]) {
+      this.root.add([
+        this.add.rectangle(side * 215, -224, 200, PIXEL_SCALE, COLORS.gold),
+        this.add.rectangle(side * 215, -224 + PIXEL_SCALE, 200, PIXEL_SCALE, 0xb86f50),
         this.add
-          .rectangle(x, y, 12, 12, COLORS.frame)
-          .setStrokeStyle(2, COLORS.gold)
+          .rectangle(side * (halfWidth - 340), -224, PIXEL_SCALE * 3, PIXEL_SCALE * 3, COLORS.gold)
           .setAngle(45),
-      );
+      ]);
     }
 
     this.text(0, -224, this.t(TEXTS.equipment.title), 26, TEXT_COLORS.title, true)
       .setOrigin(0.5);
 
-    this.text(0, 230, this.t(TEXTS.equipment.hint), 13, TEXT_COLORS.muted)
+    this.text(0, 230, this.t(TEXTS.equipment.hint), 13, TEXT_COLORS.label)
       .setOrigin(0.5)
       .setStroke("#000000", 0);
 
@@ -479,11 +455,12 @@ export class EquipmentScene extends Phaser.Scene {
 
   /** Coluna do meio: o herói, os espaços em volta e as poções. */
   private createHeroColumn(): void {
-    // Brilho no chão atrás do herói.
-    this.root.add(this.add.ellipse(-25, 52, 150, 40, COLORS.gold, 0.12));
+    // Pedestal de pedra com grama, onde o herói fica de pé.
+    this.root.add(this.add.image(-25, 50, "ui-pedestal").setScale(PIXEL_SCALE));
 
     this.heroFigure = createPlayerFigure(this, -25, 10);
-    this.heroFigure.container.setScale(3.2);
+    // Herói em pixel art: cada pixel da arte vira 7 pixels na tela.
+    this.heroFigure.container.setScale(7 / PIXEL_SCALE);
     this.root.add(this.heroFigure.container);
 
     for (const { slot, x, y } of SLOT_CELLS) {
@@ -495,8 +472,7 @@ export class EquipmentScene extends Phaser.Scene {
     this.text(-25, 150, this.t(TEXTS.equipment.potions), 13, TEXT_COLORS.label)
       .setOrigin(0.5);
 
-    this.potionIcons = this.add.graphics();
-    this.potionIcons.setPosition(-25, 180).setScale(1.5);
+    this.potionIcons = this.add.container(-25, 180);
     this.root.add(this.potionIcons);
   }
 
@@ -578,9 +554,13 @@ export class EquipmentScene extends Phaser.Scene {
   /** Cria um quadrado escolhível (com mouse: passar por cima e clicar). */
   private addCell(cell: Omit<Cell, "frame">): void {
     const index = this.cells.length;
+    // Encaixe em pixel art por baixo; por cima, a borda colorida (raridade
+    // do item, ou dourada onde dá para soltar ao arrastar).
+    this.root.add(addPixelPanel(this, cell.x, cell.y, "ui-slot", cell.size, cell.size));
+
     const frame = this.add
-      .rectangle(cell.x, cell.y, cell.size, cell.size, COLORS.cell)
-      .setStrokeStyle(2, COLORS.panelLine)
+      .rectangle(cell.x, cell.y, cell.size, cell.size)
+      .setStrokeStyle(PIXEL_SCALE, COLORS.panelLine)
       .setInteractive({ useHandCursor: true });
 
     frame.on("pointerover", () => {
@@ -595,11 +575,7 @@ export class EquipmentScene extends Phaser.Scene {
       this.drag = { from: index, startX: pointer.x, startY: pointer.y };
     });
 
-    this.root.add([
-      frame,
-      // Fundo interno um pouco mais claro, para parecer um encaixe.
-      this.add.rectangle(cell.x, cell.y, cell.size - 10, cell.size - 10, 0x2f2619, 0.6),
-    ]);
+    this.root.add(frame);
 
     this.cells.push({ ...cell, frame });
   }
@@ -642,9 +618,11 @@ export class EquipmentScene extends Phaser.Scene {
       const id = this.getCellItem(cell);
       const slot = cell.slot ?? (id ? getItemSlot(id) : null);
 
+      // Borda na cor da raridade; sem item, fica só o encaixe de pedra.
       cell.frame.setStrokeStyle(
-        2,
+        PIXEL_SCALE,
         id ? RARITY_COLORS[ITEM_RARITY[id]] : COLORS.panelLine,
+        id ? 1 : 0,
       );
 
       // Quadrado vazio da mochila: sem ícone. Espaço vazio: silhueta.
@@ -666,15 +644,19 @@ export class EquipmentScene extends Phaser.Scene {
 
     setPlayerLook(this.heroFigure, getHeroLook());
 
-    this.potionIcons.clear();
+    // Poções em pixel art: cheias coloridas, vazias como silhueta apagada.
+    this.potionIcons.removeAll(true);
 
     for (let i = 0; i < POTION_STATS.max; i++) {
-      drawPotionIcon(
-        this.potionIcons,
-        (i - (POTION_STATS.max - 1) / 2) * 20,
-        0,
-        i < progress.potions,
-      );
+      const icon = this.add
+        .image((i - (POTION_STATS.max - 1) / 2) * 30, 0, "items", ITEM_ICON_FRAMES.potion)
+        .setScale(2);
+
+      if (i >= progress.potions) {
+        icon.setTint(0x262b44).setTintMode(Phaser.TintModes.FILL).setAlpha(0.7);
+      }
+
+      this.potionIcons.add(icon);
     }
 
     const { level, current, needed } = getLevelProgress();
@@ -981,7 +963,7 @@ export class EquipmentScene extends Phaser.Scene {
 
     for (const cell of this.cells) {
       if (this.getDropAction(from, cell)) {
-        cell.frame.setStrokeStyle(3, COLORS.cursor);
+        cell.frame.setStrokeStyle(PIXEL_SCALE, COLORS.cursor, 1);
       }
     }
 

@@ -3,6 +3,7 @@
 // O mesmo desenho (drawPotionIcon) é usado no HUD.
 
 import type Phaser from "phaser";
+import { ITEM_ICON_FRAMES } from "../sprites/pixelSprites";
 
 export interface PotionPickup {
   container: Phaser.GameObjects.Container;
@@ -24,13 +25,8 @@ export function createPotionPickup(
   const glow = scene.add.circle(0, -10, 16, LIQUID, 0.22);
   const floating = scene.add.container(0, -10);
 
-  floating.add([
-    scene.add.circle(0, 3, 8, GLASS, 0.9), // vidro
-    scene.add.circle(0, 4, 6.5, LIQUID), // líquido
-    scene.add.circle(-2, 1, 2, 0xffffff, 0.8), // reflexo
-    scene.add.rectangle(0, -7, 5, 6, GLASS, 0.9), // gargalo
-    scene.add.rectangle(0, -11, 6, 3, CORK), // rolha
-  ]);
+  // Frasco em pixel art (mesmo desenho do ícone da poção no inventário).
+  floating.add(scene.add.image(0, 0, "items", ITEM_ICON_FRAMES.potion).setScale(2));
 
   container.add([
     scene.add.ellipse(0, 4, 18, 6, 0x0b100d, 0.45), // sombra

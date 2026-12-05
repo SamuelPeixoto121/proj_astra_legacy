@@ -1,0 +1,94 @@
+// Gera todos os sprites em pixel art do jogo.
+//
+// Rodar na pasta do projeto:  npm run sprites
+//
+// Saída:
+// - public/sprites/*.png       folhas de sprites (cada linha = uma animação)
+// - src/sprites/manifest.json  tamanho dos quadros e as animações de cada folha
+//
+// Tudo é desenhado por código (paleta Endesga 32, em palette.ts), então a
+// mesma execução sempre gera as mesmas imagens.
+import fs from "node:fs";
+import path from "node:path";
+import { PixelCanvas } from "./canvas.ts";
+import {
+  ARMOR_LOOKS, WEAPON_LOOKS, heroAnims, wolfAnims, spiderAnims, kaelAnims, elderAnims,
+  type Anim,
+} from "./animations.ts";
+import * as props from "./props.ts";
+import { tree, smallTree } from "./procedural.ts";
+import * as ui from "./ui.ts";
+
+const ROOT = path.resolve(import.meta.dirname, "../..");
+const OUT_DIR = path.join(ROOT, "public/sprites");
+const MANIFEST = path.join(ROOT, "src/sprites/manifest.json");
+
+type SheetInfo = {
+  file: string;
+  frameWidth: number;
+  frameHeight: number;
+  columns: number;
+  anims: Record<string, { row: number; frames: number; fps: number; loop: boolean }>;
+};
+
+const manifest: Record<string, SheetInfo> = {};
+const LOOPING = new Set(["idle", "walk", "charge"]);
+
+/** Junta as animações numa folha: uma linha por animação. */
+function saveAnimSheet(key: string, anims: Anim[]): void {
+  const w = anims[0].frames[0].width, h = anims[0].frames[0].height;
+  const columns = Math.max(...anims.map((a) => a.frames.length));
+  const sheet = new PixelCanvas(w * columns, h * anims.length);
+  const info: SheetInfo = { file: `sprites/${key}.png`, frameWidth: w, frameHeight: h, columns, anims: {} };
+  anims.forEach((a, row) => {
+    a.frames.forEach((f, i) => sheet.draw(f, i * w, row * h));
+    const base = a.name.split("-")[0];
+    info.anims[a.name] = { row, frames: a.frames.length, fps: a.fps, loop: LOOPING.has(base) };
+  });
+  sheet.savePng(path.join(OUT_DIR, `${key}.png`));
+  manifest[key] = info;
+}
+
+/** Folha de quadros soltos (sem animação), alinhados pela base. */
+function saveFrameSheet(key: string, frames: PixelCanvas[]): void {
+  const w = Math.max(...frames.map((f) => f.width));
+  const h = Math.max(...frames.map((f) => f.height));
+  const sheet = new PixelCanvas(w * frames.length, h);
+  frames.forEach((f, i) => sheet.draw(f, i * w + Math.floor((w - f.width) / 2), h - f.height));
+  sheet.savePng(path.join(OUT_DIR, `${key}.png`));
+  manifest[key] = { file: `sprites/${key}.png`, frameWidth: w, frameHeight: h, columns: frames.length, anims: {} };
+}
+
+fs.mkdirSync(OUT_DIR, { recursive: true });
+fs.mkdirSync(path.dirname(MANIFEST), { recursive: true });
+
+// Herói: uma folha para cada combinação de armadura e arma.
+for (const armor of Object.keys(ARMOR_LOOKS)) {
+  for (const weapon of Object.keys(WEAPON_LOOKS)) {
+    saveAnimSheet(`hero-${armor}-${weapon}`, heroAnims(ARMOR_LOOKS[armor], WEAPON_LOOKS[weapon]));
+  }
+}
+
+saveAnimSheet("wolf", wolfAnims());
+saveAnimSheet("spider", spiderAnims());
+saveAnimSheet("kael", kaelAnims());
+saveAnimSheet("elder", elderAnims());
+
+// Ícones na mesma ordem de ITEM_ICON_FRAMES (src/sprites/pixelSprites.ts).
+saveFrameSheet("items", [
+  props.ironSword(), props.corruptedBlade(), props.glacialBlade(),
+  props.travelerTunic(), props.stoneArmor(), props.emberMantle(),
+  props.swampAmulet(), props.dragonHeart(), props.potion(),
+]);
+saveFrameSheet("shrine", [props.shrine(false), props.shrine(true)]);
+saveFrameSheet("forest-trees", [tree(1), tree(2), smallTree(3), smallTree(4)]);
+
+// Interface do inventário (molduras esticáveis: ver UI_SLICES em ui.ts).
+saveFrameSheet("ui-frame", [ui.uiFrame()]);
+saveFrameSheet("ui-box", [ui.uiBox()]);
+saveFrameSheet("ui-slot", [ui.uiSlot()]);
+saveFrameSheet("ui-close", [ui.uiClose()]);
+saveFrameSheet("ui-pedestal", [ui.uiPedestal()]);
+
+fs.writeFileSync(MANIFEST, JSON.stringify(manifest, null, 2) + "\n");
+console.log(`${Object.keys(manifest).length} folhas de sprites geradas em public/sprites/`);
