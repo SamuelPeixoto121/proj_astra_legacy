@@ -101,6 +101,15 @@ export const MAIN_TRAIL = [
 export const MAIN_TRAIL_HALF_WIDTH = 40;
 export const WEST_TRAIL_HALF_WIDTH = 30;
 
+/** Chão num ponto do mapa: trilha de terra ou grama (efeito de passos). */
+export function forestSurfaceAt(x: number, y: number): "grass" | "dirt" {
+  const onTrail =
+    distanceToLine(x, y, MAIN_TRAIL) <= MAIN_TRAIL_HALF_WIDTH ||
+    distanceToLine(x, y, FOREST_WEST_TRAIL) <= WEST_TRAIL_HALF_WIDTH;
+
+  return onTrail ? "dirt" : "grass";
+}
+
 function drawGroundAndPaths(scene: Phaser.Scene): void {
   // A textura não muda: ao voltar para a Floresta, reaproveita a já desenhada.
   if (!scene.textures.exists(GROUND_TEXTURE)) {

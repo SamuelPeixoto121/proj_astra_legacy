@@ -34,9 +34,10 @@ import {
   drawBossHealthBar,
   type Boss,
 } from "../systems/bosses";
-import { createForestWorld, type ForestWorld } from "../world/forest";
+import { createForestWorld, forestSurfaceAt, type ForestWorld } from "../world/forest";
 import { createForestAmbience } from "../world/forestAmbience";
 import { createForestLighting } from "../world/forestLighting";
+import { createFootsteps } from "../world/footsteps";
 import {
   createCorruptionBarrier,
   openCorruptionBarrier,
@@ -124,6 +125,13 @@ export class ForestScene extends AreaScene {
 
     // Folhas caindo das copas, rajadas de vento e vaga-lumes.
     createForestAmbience(this, trees);
+
+    // Passos: poeira na trilha, folhinhas na grama.
+    createFootsteps(
+      this,
+      () => this.player && { x: this.player.body.x, y: this.player.body.y },
+      forestSurfaceAt,
+    );
 
     // Noite na mata: filtro azulado, feixes de luz, luz quente em volta do
     // herói e brilho azul nos cristais; copas escuras na frente da tela.
