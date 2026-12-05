@@ -13,6 +13,14 @@ import manifest from "./manifest.json";
 /** Cada pixel da arte vira um quadrado de 3x3 na tela. */
 export const PIXEL_SCALE = 3;
 
+/**
+ * Ordem de desenho (profundidade) = altura dos pés + este valor. É a conta do
+ * herói (corpo físico + 50, com os pés 14 px abaixo do corpo); objetos e
+ * personagens em pixel art usam a mesma, para quem está mais embaixo na tela
+ * ficar na frente.
+ */
+export const FEET_DEPTH_OFFSET = 36;
+
 export type SheetKey = keyof typeof manifest;
 
 interface SheetInfo {

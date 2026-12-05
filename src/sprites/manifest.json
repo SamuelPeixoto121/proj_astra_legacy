@@ -1701,7 +1701,7 @@
     "file": "sprites/forest-trees.png",
     "frameWidth": 32,
     "frameHeight": 40,
-    "columns": 4,
+    "columns": 12,
     "anims": {}
   },
   "ui-frame": {

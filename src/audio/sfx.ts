@@ -29,7 +29,8 @@ export type SfxName =
   | "levelUp" // herói subiu de nível
   | "achievement" // conquista desbloqueada
   | "victory"
-  | "defeat";
+  | "defeat"
+  | "wind"; // rajada de vento (ambiente da Floresta)
 
 interface ToneOptions {
   freq: number;
@@ -52,6 +53,8 @@ interface NoiseOptions {
   to?: number;
   q?: number;
   delay?: number;
+  /** Tempo (s) para o volume subir devagar (padrão: começa no máximo). */
+  attack?: number;
 }
 
 function tone(ctx: AudioContext, out: AudioNode, options: ToneOptions): void {
@@ -93,12 +96,15 @@ function noise(
 ): void {
   const { duration, gain, filter, freq, to, q = 1, delay = 0 } = options;
   const start = ctx.currentTime + delay;
+  const attack = options.attack ?? 0;
 
   const source = ctx.createBufferSource();
   const biquad = ctx.createBiquadFilter();
   const volume = ctx.createGain();
 
   source.buffer = buffer;
+  // O ruído guardado tem 1 s: sons mais longos repetem o trecho.
+  source.loop = duration > buffer.duration;
   biquad.type = filter;
   biquad.Q.value = q;
   biquad.frequency.setValueAtTime(freq, start);
@@ -107,7 +113,13 @@ function noise(
     biquad.frequency.exponentialRampToValueAtTime(to, start + duration);
   }
 
-  volume.gain.setValueAtTime(gain, start);
+  if (attack > 0) {
+    volume.gain.setValueAtTime(0.0001, start);
+    volume.gain.exponentialRampToValueAtTime(gain, start + attack);
+  } else {
+    volume.gain.setValueAtTime(gain, start);
+  }
+
   volume.gain.exponentialRampToValueAtTime(0.0001, start + duration);
 
   source.connect(biquad).connect(volume).connect(out);
@@ -144,6 +156,29 @@ export function playSfx(
   name: SfxName,
 ): void {
   switch (name) {
+    case "wind":
+      // Sopro grave que cresce e some devagar, com um assobio leve por cima.
+      noise(ctx, out, noiseBuffer, {
+        duration: 3.2,
+        gain: 0.07,
+        filter: "bandpass",
+        freq: 260,
+        to: 620,
+        q: 0.7,
+        attack: 1.3,
+      });
+      noise(ctx, out, noiseBuffer, {
+        duration: 2.6,
+        gain: 0.018,
+        filter: "bandpass",
+        freq: 1400,
+        to: 1900,
+        q: 6,
+        attack: 1.1,
+        delay: 0.3,
+      });
+      return;
+
     case "swing":
       noise(ctx, out, noiseBuffer, {
         duration: 0.13,

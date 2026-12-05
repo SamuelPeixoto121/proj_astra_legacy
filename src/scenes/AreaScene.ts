@@ -78,6 +78,7 @@ import {
   updatePlayerDirection,
   type PlayerSprite,
 } from "../characters/player";
+import { fadeOccluders } from "../world/seeThrough";
 import {
   animateMovement,
   getPixelSprite,
@@ -2094,6 +2095,9 @@ export abstract class AreaScene extends Phaser.Scene {
     this.player.container.setPosition(this.player.body.x, this.player.body.y);
     this.player.container.setDepth(this.player.body.y + 50);
 
+    // Copa de árvore na frente do herói fica meio transparente.
+    fadeOccluders(this, this.player.body.x, this.player.body.y - 8, this.player.container.depth);
+
     animatePlayerWalk(this.player, moving, this.time.now);
   }
 
@@ -2584,7 +2588,9 @@ export abstract class AreaScene extends Phaser.Scene {
     const moving = Math.abs(velocity.x) + Math.abs(velocity.y) > 1;
 
     container.setPosition(body.x, body.y);
-    container.setDepth(body.y + 10);
+    // Mesma conta do herói (pés ~14 px abaixo do corpo), para inimigos e
+    // herói se sobreporem certo entre si e com as árvores.
+    container.setDepth(body.y + 50);
 
     // Com sprite em pixel art, a animação de andar já dá o movimento;
     // os desenhados com formas balançam o corpo.

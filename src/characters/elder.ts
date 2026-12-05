@@ -2,7 +2,11 @@
 
 import type Phaser from "phaser";
 import type { CharacterSprite } from "./types";
-import { addPixelSprite, playPixelAnim } from "../sprites/pixelSprites";
+import {
+  FEET_DEPTH_OFFSET,
+  addPixelSprite,
+  playPixelAnim,
+} from "../sprites/pixelSprites";
 
 export interface ElderSprite extends CharacterSprite {
   /** Nome acima da cabeça; a cena preenche o texto conforme o idioma. */
@@ -28,7 +32,8 @@ export function createElder(
 
   playPixelAnim(sprite, "idle");
 
-  container.setDepth(1020);
+  // Pés 16 px abaixo do centro (ver FEET_DEPTH_OFFSET).
+  container.setDepth(y + 16 + FEET_DEPTH_OFFSET);
 
   const label = scene.add
     .text(x, y - 46, "", {

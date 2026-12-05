@@ -9,11 +9,14 @@ import {
   WORLD_WIDTH,
 } from "../config";
 import { createSeededRandom, distanceToLine } from "./geometry";
-import { PIXEL_SCALE } from "../sprites/pixelSprites";
+import { FEET_DEPTH_OFFSET, PIXEL_SCALE } from "../sprites/pixelSprites";
+import { registerOccluder } from "./seeThrough";
 
 export interface ForestWorld {
   /** Obstáculos das árvores, usados pela cena para criar as colisões. */
   treeColliders: Phaser.GameObjects.Rectangle[];
+  /** Desenhos das árvores (o ambiente solta folhas das copas). */
+  trees: Phaser.GameObjects.Image[];
   /** Placas do mapa; a cena preenche o texto conforme o idioma. */
   signs: {
     trail: Phaser.GameObjects.Text;
@@ -23,11 +26,15 @@ export interface ForestWorld {
 
 export function createForestWorld(scene: Phaser.Scene): ForestWorld {
   drawGroundAndPaths(scene);
-  const treeColliders = createTrees(scene);
+  const trees: Phaser.GameObjects.Image[] = [];
+  const treeColliders = createTrees(scene, trees);
   const signs = createLandmarks(scene);
 
-  return { treeColliders, signs };
+  return { treeColliders, trees, signs };
 }
+
+/** Quadros de cada árvore na folha "forest-trees": reta, inclinada 2 e 3 px. */
+export const TREE_LEAN_FRAMES = 3;
 
 // Chão em pixel art: desenhado uma vez numa textura pequena (1 pixel da
 // textura = 1 pixel da arte) e mostrado ampliado PIXEL_SCALE vezes, para
@@ -148,7 +155,10 @@ function dirtColor(edge: number, roll: number): number {
   return GROUND_COLORS.dirt;
 }
 
-function createTrees(scene: Phaser.Scene): Phaser.GameObjects.Rectangle[] {
+function createTrees(
+  scene: Phaser.Scene,
+  images: Phaser.GameObjects.Image[],
+): Phaser.GameObjects.Rectangle[] {
   const colliders: Phaser.GameObjects.Rectangle[] = [];
 
   // Gerador "aleatório" com semente fixa: a floresta é sempre igual.
@@ -197,7 +207,7 @@ function createTrees(scene: Phaser.Scene): Phaser.GameObjects.Rectangle[] {
       continue;
     }
 
-    colliders.push(createTree(scene, x, y, size));
+    colliders.push(createTree(scene, x, y, size, images));
   }
 
   return colliders;
@@ -208,18 +218,29 @@ function createTree(
   x: number,
   y: number,
   size: number,
+  images: Phaser.GameObjects.Image[],
 ): Phaser.GameObjects.Rectangle {
   // Árvores em pixel art: as menores usam os desenhos menores
   // (quadros 2 e 3 da folha), as maiores os grandes (0 e 1).
   const variant = Math.round(x + y) % 2;
-  const frame = size < 1 ? 2 + variant : variant;
+  // Cada árvore tem 3 quadros (inclinações para o vento, ver forestAmbience).
+  const frame = (size < 1 ? 2 + variant : variant) * TREE_LEAN_FRAMES;
 
-  scene.add
-    .image(x, y + 23 * size, "forest-trees", frame)
+  // Linha 37 da arte = base do tronco, que fica no chão.
+  const trunkBase = y + 23 * size;
+
+  const treeImage = scene.add
+    .image(x, trunkBase, "forest-trees", frame)
     .setScale(PIXEL_SCALE)
-    // Linha 37 da arte = base do tronco, que fica no chão.
     .setOrigin(0.5, 37 / 40)
-    .setDepth(y + 10);
+    // Profundidade pela base do tronco, na mesma conta dos personagens
+    // (pés + FEET_DEPTH_OFFSET): quem está acima da base fica atrás da copa.
+    .setDepth(trunkBase + FEET_DEPTH_OFFSET);
+
+  // Fica meio transparente quando o herói passa atrás da copa.
+  registerOccluder(scene, treeImage);
+  treeImage.setData("baseFrame", frame);
+  images.push(treeImage);
 
   // Obstáculo invisível no tronco, usado para colisão.
   const obstacle = scene.add.rectangle(

@@ -35,6 +35,7 @@ import {
   type Boss,
 } from "../systems/bosses";
 import { createForestWorld, type ForestWorld } from "../world/forest";
+import { createForestAmbience } from "../world/forestAmbience";
 import {
   createCorruptionBarrier,
   openCorruptionBarrier,
@@ -54,7 +55,11 @@ import {
 import { playFragmentCeremony } from "../world/fragmentCeremony";
 import { createElder, type ElderSprite } from "../characters/elder";
 import { createKael } from "../characters/kael";
-import { animateMovement, getPixelSprite } from "../sprites/pixelSprites";
+import {
+  FEET_DEPTH_OFFSET,
+  animateMovement,
+  getPixelSprite,
+} from "../sprites/pixelSprites";
 import {
   createChargeWarning,
   createDeathBurst,
@@ -111,7 +116,10 @@ export class ForestScene extends AreaScene {
   // ---------------------------------------------------------------------------
 
   protected createWorld(): Phaser.GameObjects.Rectangle[] {
-    const { treeColliders, signs } = createForestWorld(this);
+    const { treeColliders, trees, signs } = createForestWorld(this);
+
+    // Folhas caindo das copas, rajadas de vento e vaga-lumes.
+    createForestAmbience(this, trees);
 
     this.signs = signs;
 
@@ -506,7 +514,8 @@ export class ForestScene extends AreaScene {
       KAEL_STATS.speed,
       KAEL_STATS.stopDistance,
       KAEL_STATS.sightRange,
-      20,
+      // Os pés (barra do manto) ficam 24 px abaixo do corpo.
+      24 + FEET_DEPTH_OFFSET,
     );
 
     // Deslizando atrás do herói: braços balançando; parado: flutuando.
@@ -669,7 +678,7 @@ export class ForestScene extends AreaScene {
     const { container, body } = this.kael.sprite;
 
     container.setPosition(body.x, body.y);
-    container.setDepth(body.y + 20);
+    container.setDepth(body.y + 24 + FEET_DEPTH_OFFSET);
   }
 
   /** Derrotar Kael desfaz a barreira e envia o herói às Ruínas. */

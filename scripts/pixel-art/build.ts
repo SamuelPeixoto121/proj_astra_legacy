@@ -59,6 +59,19 @@ function saveFrameSheet(key: string, frames: PixelCanvas[]): void {
   manifest[key] = { file: `sprites/${key}.png`, frameWidth: w, frameHeight: h, columns: frames.length, anims: {} };
 }
 
+/**
+ * Inclina a copa para a direita: as linhas acima de `pivot` andam até
+ * `amount` pixels (o topo anda mais); o tronco e a sombra ficam parados.
+ */
+function lean(src: PixelCanvas, amount: number, pivot: number): PixelCanvas {
+  const out = new PixelCanvas(src.width, src.height);
+  for (let y = 0; y < src.height; y++) {
+    const dx = y < pivot ? Math.round((amount * (pivot - y)) / pivot) : 0;
+    for (let x = 0; x < src.width; x++) out.set(x + dx, y, src.get(x, y));
+  }
+  return out;
+}
+
 fs.mkdirSync(OUT_DIR, { recursive: true });
 fs.mkdirSync(path.dirname(MANIFEST), { recursive: true });
 
@@ -81,7 +94,16 @@ saveFrameSheet("items", [
   props.swampAmulet(), props.dragonHeart(), props.potion(),
 ]);
 saveFrameSheet("shrine", [props.shrine(false), props.shrine(true)]);
-saveFrameSheet("forest-trees", [tree(1), tree(2), smallTree(3), smallTree(4)]);
+// Árvores: cada uma em 3 inclinações (0, 2 e 3 pixels no topo), para
+// balançarem com o vento. Quadro = árvore * 3 + inclinação.
+saveFrameSheet(
+  "forest-trees",
+  [tree(1), tree(2), smallTree(3), smallTree(4)].flatMap((t) => {
+    const padded = new PixelCanvas(32, 40);
+    padded.draw(t, Math.floor((32 - t.width) / 2), 40 - t.height);
+    return [0, 2, 3].map((amount) => lean(padded, amount, 31));
+  }),
+);
 
 // Interface do inventário (molduras esticáveis: ver UI_SLICES em ui.ts).
 saveFrameSheet("ui-frame", [ui.uiFrame()]);

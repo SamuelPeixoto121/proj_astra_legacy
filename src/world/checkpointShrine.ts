@@ -3,7 +3,7 @@
 // Desenho em pixel art (folha "shrine": quadro 0 = apagada, 1 = acesa).
 
 import type Phaser from "phaser";
-import { addPixelSprite } from "../sprites/pixelSprites";
+import { FEET_DEPTH_OFFSET, addPixelSprite } from "../sprites/pixelSprites";
 
 export interface CheckpointShrine {
   container: Phaser.GameObjects.Container;
@@ -30,7 +30,8 @@ export function createCheckpointShrine(
   // Pés da arte (linha 25) no chão do container.
   const sprite = addPixelSprite(scene, container, "shrine", 25, 12);
 
-  container.setDepth(y + 10);
+  // Pela base da pedra (12 px abaixo), como os personagens.
+  container.setDepth(y + 12 + FEET_DEPTH_OFFSET);
 
   return { container, sprite, glow, active: false };
 }
