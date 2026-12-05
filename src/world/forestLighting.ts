@@ -137,7 +137,21 @@ function makeShaftTexture(scene: Phaser.Scene): void {
   texture.refresh();
 }
 
-export function createForestLighting(scene: Phaser.Scene, lights: ForestLight[]): void {
+/** Ajustes para outras áreas (as Ruínas usam o mesmo sistema de luz). */
+export interface LightingOptions {
+  /** Cor do filtro da noite (padrão: NIGHT_TINT). */
+  tint?: number;
+  /** Feixes de luz no mapa (padrão: os da Floresta; [] = nenhum). */
+  shafts?: { x: number; y: number }[];
+  /** Copas escuras nos cantos da tela (padrão: sim). */
+  canopies?: boolean;
+}
+
+export function createForestLighting(
+  scene: Phaser.Scene,
+  lights: ForestLight[],
+  options: LightingOptions = {},
+): void {
   makeVignetteTexture(scene);
   makeGlowTexture(scene);
   makeShaftTexture(scene);
@@ -146,14 +160,14 @@ export function createForestLighting(scene: Phaser.Scene, lights: ForestLight[])
 
   // ---------- Noite azulada ----------
   const tint = scene.add
-    .rectangle(0, 0, width, height, NIGHT_TINT)
+    .rectangle(0, 0, width, height, options.tint ?? NIGHT_TINT)
     .setOrigin(0)
     .setScrollFactor(0)
     .setBlendMode(Phaser.BlendModes.MULTIPLY)
     .setDepth(DEPTH.tint);
 
   // ---------- Feixes de luz (no mapa) ----------
-  const shafts = SHAFTS.map(({ x, y }, i) =>
+  const shafts = (options.shafts ?? SHAFTS).map(({ x, y }, i) =>
     scene.add
       .image(x, y, SHAFT_TEXTURE)
       .setOrigin(1, 0)
@@ -193,16 +207,21 @@ export function createForestLighting(scene: Phaser.Scene, lights: ForestLight[])
       .setScrollFactor(0)
       .setDepth(DEPTH.canopy);
 
-  const canopies = [
-    corner("forest-canopy-top", false, false),
-    corner("forest-canopy-top", true, false),
-    corner("forest-canopy-bottom", false, true),
-    corner("forest-canopy-bottom", true, true),
-  ];
+  const canopies =
+    options.canopies === false
+      ? []
+      : [
+          corner("forest-canopy-top", false, false),
+          corner("forest-canopy-top", true, false),
+          corner("forest-canopy-bottom", false, true),
+          corner("forest-canopy-bottom", true, true),
+        ];
 
   const place = (size: { width: number; height: number }): void => {
     tint.setSize(size.width, size.height);
     vignette.setDisplaySize(size.width, size.height);
+    if (canopies.length === 0) return;
+
     canopies[0].setPosition(0, 0);
     canopies[1].setPosition(size.width, 0);
     canopies[2].setPosition(0, size.height);
@@ -240,6 +259,8 @@ export function createForestLighting(scene: Phaser.Scene, lights: ForestLight[])
     }
 
     // Copas da frente balançam de leve (em passos de pixel da arte).
+    if (canopies.length === 0) return;
+
     const sway = Math.round(Math.sin(t * 0.9)) * PIXEL_SCALE;
     const { width: w, height: h } = scene.scale.gameSize;
 

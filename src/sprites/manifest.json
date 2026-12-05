@@ -1725,6 +1725,174 @@
     "columns": 1,
     "anims": {}
   },
+  "ruins-ground": {
+    "file": "sprites/ruins-ground.png",
+    "frameWidth": 467,
+    "frameHeight": 334,
+    "columns": 1,
+    "anims": {}
+  },
+  "ruins-columns": {
+    "file": "sprites/ruins-columns.png",
+    "frameWidth": 18,
+    "frameHeight": 58,
+    "columns": 4,
+    "anims": {}
+  },
+  "ruins-rubble": {
+    "file": "sprites/ruins-rubble.png",
+    "frameWidth": 20,
+    "frameHeight": 10,
+    "columns": 4,
+    "anims": {}
+  },
+  "ruins-altar": {
+    "file": "sprites/ruins-altar.png",
+    "frameWidth": 76,
+    "frameHeight": 28,
+    "columns": 1,
+    "anims": {}
+  },
+  "ruins-brazier": {
+    "file": "sprites/ruins-brazier.png",
+    "frameWidth": 14,
+    "frameHeight": 26,
+    "columns": 4,
+    "anims": {
+      "burn": {
+        "row": 0,
+        "frames": 4,
+        "fps": 7,
+        "loop": true
+      }
+    }
+  },
+  "ruins-sconce": {
+    "file": "sprites/ruins-sconce.png",
+    "frameWidth": 8,
+    "frameHeight": 18,
+    "columns": 4,
+    "anims": {
+      "burn": {
+        "row": 0,
+        "frames": 4,
+        "fps": 6,
+        "loop": true
+      }
+    }
+  },
+  "sentinel": {
+    "file": "sprites/sentinel.png",
+    "frameWidth": 80,
+    "frameHeight": 98,
+    "columns": 9,
+    "anims": {
+      "dormant": {
+        "row": 0,
+        "frames": 1,
+        "fps": 1,
+        "loop": false
+      },
+      "wake": {
+        "row": 1,
+        "frames": 9,
+        "fps": 6,
+        "loop": false
+      },
+      "idle": {
+        "row": 2,
+        "frames": 6,
+        "fps": 4,
+        "loop": true
+      },
+      "walk": {
+        "row": 3,
+        "frames": 6,
+        "fps": 6,
+        "loop": true
+      },
+      "windup": {
+        "row": 4,
+        "frames": 6,
+        "fps": 8,
+        "loop": false
+      },
+      "smash": {
+        "row": 5,
+        "frames": 6,
+        "fps": 10,
+        "loop": false
+      },
+      "hurt": {
+        "row": 6,
+        "frames": 4,
+        "fps": 8,
+        "loop": false
+      },
+      "die": {
+        "row": 7,
+        "frames": 6,
+        "fps": 5,
+        "loop": false
+      }
+    }
+  },
+  "astral-fragment": {
+    "file": "sprites/astral-fragment.png",
+    "frameWidth": 24,
+    "frameHeight": 34,
+    "columns": 5,
+    "anims": {
+      "shine": {
+        "row": 0,
+        "frames": 5,
+        "fps": 6,
+        "loop": true
+      }
+    }
+  },
+  "portal-light": {
+    "file": "sprites/portal-light.png",
+    "frameWidth": 30,
+    "frameHeight": 44,
+    "columns": 6,
+    "anims": {
+      "spin": {
+        "row": 0,
+        "frames": 6,
+        "fps": 8,
+        "loop": true
+      }
+    }
+  },
+  "portal-fire": {
+    "file": "sprites/portal-fire.png",
+    "frameWidth": 30,
+    "frameHeight": 44,
+    "columns": 6,
+    "anims": {
+      "spin": {
+        "row": 0,
+        "frames": 6,
+        "fps": 8,
+        "loop": true
+      }
+    }
+  },
+  "portal-astral": {
+    "file": "sprites/portal-astral.png",
+    "frameWidth": 30,
+    "frameHeight": 44,
+    "columns": 6,
+    "anims": {
+      "spin": {
+        "row": 0,
+        "frames": 6,
+        "fps": 8,
+        "loop": true
+      }
+    }
+  },
   "ui-frame": {
     "file": "sprites/ui-frame.png",
     "frameWidth": 16,

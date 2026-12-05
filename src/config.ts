@@ -363,13 +363,13 @@ export const SENTINEL_STATS = {
   maxHealth: 320,
   xp: 50,
   speed: 70,
-  hitRange: 110,
+  hitRange: 150,
   sightRange: 560,
-  stopDistance: 58,
-  wakeRange: 280,
-  slamTriggerRange: 90,
+  stopDistance: 84,
+  wakeRange: 330,
+  slamTriggerRange: 120,
   slamWindup: 750,
-  slamRadius: 95,
+  slamRadius: 135,
   slamDamage: 28,
   slamCooldown: 1500,
 } as const;
@@ -380,7 +380,7 @@ export const KAEL_POSITION = { x: 850, y: 380 } as const;
 export const SENTINEL_POSITION = { x: 700, y: 300 } as const;
 
 // Fragmento Astral no altar das Ruínas.
-export const FRAGMENT_POSITION = { x: 700, y: 126 } as const;
+export const FRAGMENT_POSITION = { x: 700, y: 142 } as const;
 export const FRAGMENT_COLLECT_RANGE = 70;
 
 // Aranhas das Ruínas.
@@ -393,8 +393,8 @@ export const RUINS_SPIDER_SPAWNS = [
 // Pedra Astral das Ruínas (antes do guardião).
 export const RUINS_SHRINE_POSITION = { x: 645, y: 730 } as const;
 
-// Portal de luz atrás do altar das Ruínas (abre ao pegar o fragmento).
-export const RUINS_PORTAL_POSITION = { x: 700, y: 60 } as const;
+// Portal de luz na frente do altar das Ruínas (abre ao pegar o fragmento).
+export const RUINS_PORTAL_POSITION = { x: 700, y: 250 } as const;
 
 // Pântano Sombrio.
 // Trilha (pontos em ordem, de baixo para cima) e poças de lama:
@@ -510,7 +510,7 @@ export const CHECKPOINTS = {
   forestNorth: { area: "forest", x: 850, y: 110 },
   ruinsEntrance: { area: "ruins", x: 700, y: 880 },
   ruinsShrine: { area: "ruins", x: 700, y: 745 },
-  ruinsPortal: { area: "ruins", x: 700, y: 112 },
+  ruinsPortal: { area: "ruins", x: 700, y: 335 },
   swampEntrance: { area: "swamp", x: 800, y: 1060 },
   swampShrine: { area: "swamp", x: 770, y: 705 },
   swampPortal: { area: "swamp", x: 800, y: 150 },

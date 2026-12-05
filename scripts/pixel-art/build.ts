@@ -19,6 +19,8 @@ import * as props from "./props.ts";
 import { tree, smallTree, bush, rock } from "./procedural.ts";
 import * as ui from "./ui.ts";
 import * as decor from "./decor.ts";
+import * as ruins from "./ruins.ts";
+import * as magic from "./magic.ts";
 
 const ROOT = path.resolve(import.meta.dirname, "../..");
 const OUT_DIR = path.join(ROOT, "public/sprites");
@@ -33,7 +35,7 @@ type SheetInfo = {
 };
 
 const manifest: Record<string, SheetInfo> = {};
-const LOOPING = new Set(["idle", "walk", "charge"]);
+const LOOPING = new Set(["idle", "walk", "charge", "burn", "shine", "spin"]);
 
 /** Junta as animações numa folha: uma linha por animação. */
 function saveAnimSheet(key: string, anims: Anim[]): void {
@@ -118,6 +120,28 @@ saveFrameSheet("forest-decor", [
 // Copas escuras do primeiro plano: canto grande (em cima) e pequeno (embaixo).
 saveFrameSheet("forest-canopy-top", [decor.canopyCorner(96, 54, 3)]);
 saveFrameSheet("forest-canopy-bottom", [decor.canopyCorner(70, 34, 8)]);
+
+// Ruínas do Santuário (Ato 2): chão + muralha do mapa inteiro (1400x1000 =
+// 467x334 pixels da arte), objetos e a Sentinela de Pedra.
+saveFrameSheet("ruins-ground", [ruins.ruinsGround(467, 334, 233)]);
+saveFrameSheet("ruins-columns", [
+  ruins.ruinsColumn(false, 3), ruins.ruinsColumn(false, 4), ruins.ruinsColumn(true, 5), ruins.ruinsColumn(true, 6),
+]);
+saveFrameSheet("ruins-rubble", [ruins.ruinsRubble(21), ruins.ruinsRubble(22), ruins.ruinsRubble(23), ruins.ruinsRubble(24)]);
+saveFrameSheet("ruins-altar", [ruins.ruinsAltar()]);
+saveAnimSheet("ruins-brazier", [{ name: "burn", fps: 7, frames: [0, 1, 2, 3].map(ruins.ruinsBrazier) }]);
+saveAnimSheet("ruins-sconce", [{ name: "burn", fps: 6, frames: [0, 1, 2, 3].map(ruins.ruinsSconce) }]);
+saveAnimSheet("sentinel", ruins.sentinelAnims());
+
+// Fragmento Astral (cristal que brilha) e portais (um por cor: portal-light,
+// portal-fire, portal-astral; ver PORTAL_COLORS em src/world/portal.ts).
+saveAnimSheet("astral-fragment", [{ name: "shine", fps: 6, frames: [0, 1, 2, 3, 4].map(magic.fragmentFrame) }]);
+for (const [kind, look] of Object.entries(magic.PORTAL_LOOKS)) {
+  saveAnimSheet(`portal-${kind}`, [{
+    name: "spin", fps: 8,
+    frames: Array.from({ length: magic.PORTAL_FRAMES }, (_, i) => magic.portalFrame(look, i)),
+  }]);
+}
 
 // Interface do inventário (molduras esticáveis: ver UI_SLICES em ui.ts).
 saveFrameSheet("ui-frame", [ui.uiFrame()]);

@@ -27,7 +27,8 @@ import {
   drawBossHealthBar,
   type Boss,
 } from "../systems/bosses";
-import { createRuinsWorld } from "../world/ruins";
+import { RUINS_TINT, createRuinsWorld } from "../world/ruins";
+import { createForestLighting } from "../world/forestLighting";
 import { createPortal, openPortal, type AstralPortal } from "../world/portal";
 import {
   createAstralFragment,
@@ -35,8 +36,10 @@ import {
   type AstralFragment,
 } from "../world/astralFragment";
 import {
+  SENTINEL_DEPTH_OFFSET,
+  animateSentinelMovement,
   createSentinel,
-  setSentinelAwake,
+  playSentinelOnce,
   type SentinelSprite,
 } from "../characters/sentinel";
 import {
@@ -50,10 +53,15 @@ import { AreaScene } from "./AreaScene";
 
 /**
  * Estados da Sentinela:
- * dormant (adormecida) → awake (persegue) ⇄ windup (preparando o golpe)
- * → defeated (derrotada).
+ * dormant (adormecida) → waking (acordando, ainda não leva dano) →
+ * awake (persegue) ⇄ windup (preparando o golpe) → defeated (derrotada).
  */
-type SentinelState = "dormant" | "awake" | "windup" | "defeated";
+type SentinelState = "dormant" | "waking" | "awake" | "windup" | "defeated";
+
+/** Depois do golpe ela fica parada por um instante (ms). */
+const SLAM_RECOVERY = 550;
+/** Tempo (ms) da animação de morte antes de sumir e soltar o prêmio. */
+const DEATH_DURATION = 1300;
 
 export class RuinsScene extends AreaScene {
   protected readonly areaId = "ruins";
@@ -80,9 +88,26 @@ export class RuinsScene extends AreaScene {
   // ---------------------------------------------------------------------------
 
   protected createWorld(): Phaser.GameObjects.Rectangle[] {
-    const { obstacles, sign } = createRuinsWorld(this);
+    const { obstacles, sign, lights } = createRuinsWorld(this);
 
     this.sign = sign;
+
+    // Santuário à luz de braseiros e tochas: filtro escuro azul-esverdeado,
+    // luz quente em volta do herói e brilho nas chamas e no altar.
+    createForestLighting(
+      this,
+      [
+        {
+          x: () => this.player?.body.x ?? 0,
+          y: () => (this.player?.body.y ?? 0) - 6,
+          color: 0xffc070,
+          radius: 190,
+          alpha: 0.24,
+        },
+        ...lights,
+      ],
+      { tint: RUINS_TINT, shafts: [], canopies: false },
+    );
 
     this.addShrine(
       RUINS_SHRINE_POSITION.x,
@@ -96,7 +121,7 @@ export class RuinsScene extends AreaScene {
       FRAGMENT_POSITION.y,
     );
 
-    // Portal atrás do altar: leva ao Pântano depois de pegar o fragmento.
+    // Portal na frente do altar: leva ao Pântano depois de pegar o fragmento.
     const { x, y } = RUINS_PORTAL_POSITION;
 
     this.portal = createPortal(this, x, y);
@@ -137,9 +162,9 @@ export class RuinsScene extends AreaScene {
     );
 
     this.sentinel = createBoss(this, this.sentinelSprite, SENTINEL_STATS, {
-      barWidth: 110,
-      barOffsetY: 62,
-      nameOffsetY: 84,
+      barWidth: 150,
+      barOffsetY: 172,
+      nameOffsetY: 196,
       nameColor: "#d9b8ff",
       barColor: 0xb06bff,
       barBackColor: 0x3d2650,
@@ -225,10 +250,23 @@ export class RuinsScene extends AreaScene {
           SENTINEL_STATS.speed,
           SENTINEL_STATS.stopDistance,
           SENTINEL_STATS.sightRange,
-          20,
+          SENTINEL_DEPTH_OFFSET,
         );
 
         drawBossHealthBar(this.sentinel);
+
+        // Logo depois do golpe ela fica parada (e a animação termina).
+        if (this.time.now - this.lastSlamAt < SLAM_RECOVERY) {
+          this.getPhysicsBody(this.sentinel.sprite).setVelocity(0, 0);
+          return;
+        }
+
+        const velocity = this.getPhysicsBody(this.sentinel.sprite).velocity;
+
+        animateSentinelMovement(
+          this.sentinelSprite,
+          Math.abs(velocity.x) + Math.abs(velocity.y) > 1,
+        );
 
         if (
           distance <= SENTINEL_STATS.slamTriggerRange &&
@@ -238,6 +276,11 @@ export class RuinsScene extends AreaScene {
         }
         return;
       }
+
+      case "waking":
+        // Acordando: parada até a animação terminar.
+        drawBossHealthBar(this.sentinel);
+        return;
 
       case "windup":
         // Parada, preparando o golpe.
@@ -251,9 +294,13 @@ export class RuinsScene extends AreaScene {
   }
 
   private wakeSentinel(): void {
-    this.sentinelState = "awake";
+    this.sentinelState = "waking";
 
-    setSentinelAwake(this.sentinelSprite, true);
+    playSentinelOnce(this.sentinelSprite, "wake", () => {
+      if (this.sentinelState === "waking") {
+        this.sentinelState = "awake";
+      }
+    });
     this.startBossFight(this.sentinel);
 
     this.cameras.main.shake(250, 0.006);
@@ -268,7 +315,6 @@ export class RuinsScene extends AreaScene {
     this.sentinelState = "windup";
 
     const { x, y } = this.sentinel.sprite.body;
-    const { container } = this.sentinel.sprite;
 
     this.getPhysicsBody(this.sentinel.sprite).setVelocity(0, 0);
 
@@ -282,14 +328,8 @@ export class RuinsScene extends AreaScene {
       SENTINEL_STATS.slamWindup,
     );
 
-    // A Sentinela "cresce" enquanto prepara o golpe.
-    this.tweens.add({
-      targets: container,
-      scaleX: 1.08,
-      scaleY: 1.14,
-      duration: SENTINEL_STATS.slamWindup,
-      ease: "Quad.In",
-    });
+    // Ergue os dois punhos acima da cabeça (a animação dura o aviso).
+    playSentinelOnce(this.sentinelSprite, "windup");
 
     this.time.delayedCall(SENTINEL_STATS.slamWindup, () => this.slam());
   }
@@ -304,11 +344,8 @@ export class RuinsScene extends AreaScene {
     this.lastSlamAt = this.time.now;
 
     const { x, y } = this.sentinel.sprite.body;
-    const { container } = this.sentinel.sprite;
 
-    // Para a animação de "crescer" antes de voltar ao tamanho normal.
-    this.tweens.killTweensOf(container);
-    container.setScale(1);
+    playSentinelOnce(this.sentinelSprite, "smash");
 
     createShockwave(this, x, y, SENTINEL_STATS.slamRadius);
     audio.play("slam");
@@ -326,24 +363,49 @@ export class RuinsScene extends AreaScene {
 
     if (this.strikeBoss(this.sentinel, TEXTS.bosses.sentinel)) {
       this.defeatSentinel();
+    } else if (this.sentinelState === "awake") {
+      playSentinelOnce(this.sentinelSprite, "hurt");
     }
 
     return true;
   }
 
-  /** Derrotar a Sentinela liberta o Fragmento Astral no altar. */
+  /**
+   * Derrotar a Sentinela: ela desmorona (animação) e, quando acaba, o corpo
+   * some e o Fragmento Astral é liberado no altar.
+   */
   private defeatSentinel(): void {
     progress.questStage = "fragment";
+    this.sentinelState = "defeated";
 
     const { x, y } = this.sentinel.sprite.body;
+    const { container } = this.sentinel.sprite;
 
-    createDeathBurst(this, x, y, this.sentinel.style.deathColor);
     audio.play("enemyDeath");
-    this.removeSentinel();
-    this.placeItem("stoneArmor", x, y);
-    this.dropPotion(x + 40, y + 10);
+    audio.setDrums(false);
+    this.tweens.killTweensOf(container);
+    // O corpo físico some do mapa, mas o desenho fica para a animação de morte.
+    this.getPhysicsBody(this.sentinel.sprite).setVelocity(0, 0);
+    this.getPhysicsBody(this.sentinel.sprite).enable = false;
+    this.sentinel.healthBar.destroy();
+    this.sentinel.nameText.destroy();
 
-    revealAstralFragment(this, this.fragment, true);
+    this.cameras.main.shake(300, 0.01);
+    playSentinelOnce(this.sentinelSprite, "die");
+
+    this.time.delayedCall(DEATH_DURATION, () => {
+      createDeathBurst(this, x, y, this.sentinel.style.deathColor);
+      this.tweens.add({
+        targets: container,
+        alpha: 0,
+        duration: 500,
+        onComplete: () => container.destroy(),
+      });
+
+      this.placeItem("stoneArmor", x, y);
+      this.dropPotion(x + 40, y + 10);
+      revealAstralFragment(this, this.fragment, true);
+    });
 
     this.updateQuestDisplay();
     this.statusText.setText(this.t(TEXTS.bosses.sentinel.defeated));

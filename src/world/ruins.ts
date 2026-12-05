@@ -1,152 +1,196 @@
-// Cenário das Ruínas do Santuário: chão de pedra, trilha e colunas.
+// Cenário das Ruínas do Santuário (Ato 2), em pixel art:
+// - o chão e a muralha do mapa inteiro são uma imagem só (folha
+//   "ruins-ground", gerada em scripts/pixel-art/ruins.ts);
+// - colunas, entulho, braseiros, tochas de parede e altar são sprites em
+//   cima dela. As posições das tochas e dos nichos da muralha vêm do gerador.
+// A luz (braseiros, tochas, altar) fica em `lights` e é desenhada por
+// createForestLighting (world/forestLighting.ts).
 
-import type Phaser from "phaser";
-import { RUINS_HEIGHT, RUINS_WIDTH, TILE_SIZE } from "../config";
+import Phaser from "phaser";
+import { RUINS_HEIGHT, RUINS_WIDTH } from "../config";
+import {
+  FEET_DEPTH_OFFSET,
+  PIXEL_SCALE,
+  animKey,
+} from "../sprites/pixelSprites";
+import { registerOccluder } from "./seeThrough";
+import { createSeededRandom } from "./geometry";
+import type { ForestLight } from "./forestLighting";
 
 export interface RuinsWorld {
-  /** Obstáculos das colunas, usados pela cena para as colisões. */
+  /** Obstáculos (colunas, braseiros, altar), usados pela cena para as colisões. */
   obstacles: Phaser.GameObjects.Rectangle[];
   /** Placa com o nome da área; a cena preenche o texto conforme o idioma. */
   sign: Phaser.GameObjects.Text;
+  /** Luzes fixas do cenário. */
+  lights: ForestLight[];
 }
 
 const PATH_X = RUINS_WIDTH / 2;
+const FIRE_COLOR = 0xff9a3c;
+
+/** Cor do filtro de noite das Ruínas (azul-esverdeado, um pouco escuro). */
+export const RUINS_TINT = 0x6b8aab;
+
+/** Tochas na muralha: x (em pixels da arte) do meio de cada uma. */
+const SCONCE_X = [30, 80, 135, 190, 276, 331, 386, 436];
+/** Base da tocha, em pixels da arte, contada de cima do mapa. */
+const SCONCE_BASE_Y = 38;
+
+/** Braseiros nos dois lados da trilha. */
+const BRAZIER_ROWS = [215, 520, 900];
+const BRAZIER_OFFSET = 126;
+
+/** Colunas: y de cada fileira e qual lado está quebrado. */
+const COLUMN_ROWS = [
+  { y: 820, broken: [false, true] },
+  { y: 640, broken: [true, false] },
+  { y: 460, broken: [false, false] },
+  { y: 300, broken: [false, true] },
+];
+const COLUMN_OFFSET = 190;
+
+/** Entulho solto pelo chão (só decoração). */
+const RUBBLE: [number, number][] = [
+  [260, 760], [330, 300], [1080, 560], [1150, 840], [1000, 220],
+  [420, 520], [180, 440], [1240, 400], [520, 900], [880, 760],
+];
 
 export function createRuinsWorld(scene: Phaser.Scene): RuinsWorld {
-  drawFloor(scene);
-  drawPath(scene);
+  scene.add
+    .image(0, 0, "ruins-ground", 0)
+    .setOrigin(0)
+    .setScale(PIXEL_SCALE)
+    .setDepth(-1000);
 
-  const obstacles = [...createColumns(scene), createAltar(scene)];
-  const sign = createSign(scene);
+  const obstacles: Phaser.GameObjects.Rectangle[] = [];
+  const lights: ForestLight[] = [];
 
-  return { obstacles, sign };
+  obstacles.push(createAltar(scene, lights));
+  obstacles.push(...createColumns(scene));
+  createRubble(scene);
+  obstacles.push(...createBraziers(scene, lights));
+  createSconces(scene, lights);
+
+  return { obstacles, sign: createSign(scene), lights };
 }
 
-/** Altar no topo da trilha, onde fica o Fragmento Astral. */
-function createAltar(scene: Phaser.Scene): Phaser.GameObjects.Rectangle {
-  const y = 160;
-  const altar = scene.add.container(PATH_X, y);
+/** Sombra escura e achatada no chão, embaixo de um objeto. */
+function addShadow(scene: Phaser.Scene, x: number, y: number, width: number, depth: number): void {
+  scene.add.ellipse(x, y, width, width * 0.28, 0x05080a, 0.4).setDepth(depth - 1);
+}
 
-  altar.add([
-    scene.add.ellipse(0, 18, 170, 30, 0x0d0c12, 0.5),
-    scene.add.rectangle(0, 8, 150, 26, 0x4a4752), // degrau
-    scene.add.rectangle(0, -6, 108, 24, 0x5a5763), // topo
-    scene.add.rectangle(0, -6, 80, 3, 0xa58fd0, 0.6), // runas
-    scene.add.rectangle(-30, -6, 3, 14, 0xa58fd0, 0.6),
-    scene.add.rectangle(30, -6, 3, 14, 0xa58fd0, 0.6),
-  ]);
+/** Obstáculo invisível (a física só enxerga retângulos). */
+function addObstacle(scene: Phaser.Scene, x: number, y: number, width: number, height: number): Phaser.GameObjects.Rectangle {
+  const obstacle = scene.add.rectangle(x, y, width, height, 0xffffff);
 
-  altar.setDepth(y + 10);
-
-  const obstacle = scene.add.rectangle(PATH_X, y, 120, 30, 0xffffff);
   obstacle.setVisible(false);
   scene.physics.add.existing(obstacle, true);
 
   return obstacle;
 }
 
-function drawFloor(scene: Phaser.Scene): void {
-  const graphics = scene.add.graphics();
+/** Altar no topo da trilha, onde fica o Fragmento Astral. */
+function createAltar(scene: Phaser.Scene, lights: ForestLight[]): Phaser.GameObjects.Rectangle {
+  const baseY = 188;
 
-  graphics.fillStyle(0x1f1e26, 1);
-  graphics.fillRect(0, 0, RUINS_WIDTH, RUINS_HEIGHT);
+  scene.add
+    .image(PATH_X, baseY, "ruins-altar", 0)
+    .setOrigin(0.5, 1)
+    .setScale(PIXEL_SCALE)
+    .setDepth(baseY + FEET_DEPTH_OFFSET);
 
-  const colors = [0x34333d, 0x302f39, 0x383742, 0x2d2c35];
+  // Brilho roxo das runas.
+  lights.push({ x: PATH_X, y: 130, color: 0xc9a0ff, radius: 170, alpha: 0.35, pulse: true });
 
-  for (let y = 0; y < RUINS_HEIGHT; y += TILE_SIZE) {
-    for (let x = 0; x < RUINS_WIDTH; x += TILE_SIZE) {
-      const variation = (x * 5 + y * 11) % 4;
-
-      graphics.fillStyle(colors[variation], 0.95);
-      graphics.fillRect(x + 2, y + 2, TILE_SIZE - 4, TILE_SIZE - 4);
-
-      // Rachaduras e musgo em algumas pedras.
-      if ((x * 3 + y * 7) % 9 === 0) {
-        graphics.lineStyle(2, 0x191820, 0.8);
-        graphics.lineBetween(x + 14, y + 18, x + 34, y + 30);
-        graphics.lineBetween(x + 34, y + 30, x + 40, y + 48);
-      }
-
-      if ((x + y * 3) % 11 === 0) {
-        graphics.fillStyle(0x4f6a45, 0.3);
-        graphics.fillEllipse(x + 40, y + 20, 26, 12);
-      }
-    }
-  }
-}
-
-function drawPath(scene: Phaser.Scene): void {
-  const graphics = scene.add.graphics();
-
-  graphics.fillStyle(0x4a4752, 1);
-  graphics.fillRect(PATH_X - 60, 120, 120, RUINS_HEIGHT - 120);
-
-  // Juntas entre as lajes da trilha.
-  graphics.lineStyle(2, 0x2c2a33, 0.9);
-
-  for (let y = 120; y < RUINS_HEIGHT; y += 40) {
-    graphics.lineBetween(PATH_X - 60, y, PATH_X + 60, y);
-    const offset = (y / 40) % 2 === 0 ? -20 : 20;
-    graphics.lineBetween(PATH_X + offset, y, PATH_X + offset, y + 40);
-  }
+  return addObstacle(scene, PATH_X, 172, 210, 30);
 }
 
 function createColumns(scene: Phaser.Scene): Phaser.GameObjects.Rectangle[] {
   const obstacles: Phaser.GameObjects.Rectangle[] = [];
+  // Quadros da folha "ruins-columns": 0-1 inteiras, 2-3 quebradas.
+  let variant = 0;
 
-  // Colunas dos dois lados da trilha; algumas estão quebradas.
-  const rows = [
-    { y: 820, broken: [false, true] },
-    { y: 640, broken: [true, false] },
-    { y: 460, broken: [false, false] },
-    { y: 300, broken: [false, true] },
-  ];
+  for (const row of COLUMN_ROWS) {
+    [-1, 1].forEach((side, index) => {
+      const broken = row.broken[index];
+      const x = PATH_X + side * COLUMN_OFFSET;
+      const baseY = row.y + 8;
+      const frame = (broken ? 2 : 0) + (variant++ % 2);
+      const depth = baseY + FEET_DEPTH_OFFSET;
 
-  for (const row of rows) {
-    obstacles.push(createColumn(scene, PATH_X - 120, row.y, row.broken[0]));
-    obstacles.push(createColumn(scene, PATH_X + 120, row.y, row.broken[1]));
-  }
+      addShadow(scene, x + 6, baseY - 4, 70, depth);
 
-  // Escombros soltos pelo chão (só decoração).
-  const rubble = [
-    [260, 760], [330, 300], [1080, 560], [1150, 840], [1000, 220], [420, 520],
-  ];
+      const image = scene.add
+        .image(x, baseY, "ruins-columns", frame)
+        .setOrigin(0.5, 1)
+        .setScale(PIXEL_SCALE)
+        .setDepth(depth);
 
-  for (const [x, y] of rubble) {
-    scene.add.circle(x, y, 9, 0x55525e).setDepth(y);
-    scene.add.circle(x + 12, y + 4, 6, 0x4a4752).setDepth(y);
+      // Coluna inteira é alta: fica transparente quando o herói passa atrás.
+      if (!broken) registerOccluder(scene, image);
+
+      obstacles.push(addObstacle(scene, x, row.y - 2, 34, 18));
+    });
   }
 
   return obstacles;
 }
 
-function createColumn(
-  scene: Phaser.Scene,
-  x: number,
-  y: number,
-  broken: boolean,
-): Phaser.GameObjects.Rectangle {
-  const height = broken ? 26 : 62;
-  const column = scene.add.container(x, y);
+function createRubble(scene: Phaser.Scene): void {
+  const random = createSeededRandom(17);
 
-  column.add([
-    scene.add.ellipse(4, 6, 46, 16, 0x0d0c12, 0.55),
-    scene.add.rectangle(0, 0, 36, 14, 0x5a5763),
-    scene.add.rectangle(0, -height / 2 - 4, 24, height, 0x6e6b78),
-    scene.add.rectangle(-6, -height / 2 - 4, 4, height, 0x7d7a88),
-  ]);
+  for (const [x, y] of RUBBLE) {
+    scene.add
+      .image(x, y, "ruins-rubble", Math.floor(random(4)))
+      .setOrigin(0.5, 1)
+      .setScale(PIXEL_SCALE)
+      .setDepth(y + FEET_DEPTH_OFFSET);
+  }
+}
 
-  if (!broken) {
-    column.add(scene.add.rectangle(0, -height - 6, 32, 9, 0x5a5763));
+function createBraziers(scene: Phaser.Scene, lights: ForestLight[]): Phaser.GameObjects.Rectangle[] {
+  const obstacles: Phaser.GameObjects.Rectangle[] = [];
+  const key = animKey("ruins-brazier", "burn");
+
+  for (const y of BRAZIER_ROWS) {
+    for (const side of [-1, 1]) {
+      const x = PATH_X + side * BRAZIER_OFFSET;
+      const depth = y + FEET_DEPTH_OFFSET;
+
+      addShadow(scene, x, y - 4, 60, depth);
+
+      scene.add
+        .sprite(x, y, "ruins-brazier", 0)
+        .setOrigin(0.5, 1)
+        .setScale(PIXEL_SCALE)
+        .setDepth(depth)
+        .play({ key, startFrame: Phaser.Math.Between(0, 3) });
+
+      lights.push({ x, y: y - 50, color: FIRE_COLOR, radius: 200, alpha: 0.34, pulse: true });
+      obstacles.push(addObstacle(scene, x, y - 6, 26, 14));
+    }
   }
 
-  column.setDepth(y + 10);
+  return obstacles;
+}
 
-  const obstacle = scene.add.rectangle(x, y, 30, 14, 0xffffff);
-  obstacle.setVisible(false);
-  scene.physics.add.existing(obstacle, true);
+function createSconces(scene: Phaser.Scene, lights: ForestLight[]): void {
+  const key = animKey("ruins-sconce", "burn");
+  const y = SCONCE_BASE_Y * PIXEL_SCALE;
 
-  return obstacle;
+  SCONCE_X.forEach((sx, index) => {
+    const x = sx * PIXEL_SCALE + 12;
+
+    scene.add
+      .sprite(x, y, "ruins-sconce", 0)
+      .setOrigin(0.5, 1)
+      .setScale(PIXEL_SCALE)
+      .setDepth(5)
+      .play({ key, startFrame: index % 4 });
+
+    lights.push({ x, y: y - 30, color: FIRE_COLOR, radius: 140, alpha: 0.28, pulse: true });
+  });
 }
 
 function createSign(scene: Phaser.Scene): Phaser.GameObjects.Text {

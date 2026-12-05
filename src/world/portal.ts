@@ -1,7 +1,10 @@
-// Portal de luz: anéis girando e um brilho pulsando.
+// Portal de luz em pixel art: uma espiral girando dentro de um anel, sobre um
+// círculo de runas (folhas "portal-light/fire/astral", gerador em
+// scripts/pixel-art/magic.ts), com um brilho pulsando por trás.
 // Começa escondido (ou já aberto); abre com uma animação de crescer.
 
-import type Phaser from "phaser";
+import Phaser from "phaser";
+import { PIXEL_SCALE, playPixelAnim } from "../sprites/pixelSprites";
 
 export interface AstralPortal {
   container: Phaser.GameObjects.Container;
@@ -22,6 +25,13 @@ export const PORTAL_COLORS = {
   astral: { outer: 0xffd76a, middle: 0xffffff, core: 0xfff6d0 },
 } as const satisfies Record<string, PortalColors>;
 
+/** Qual folha de arte usar: "light", "fire" ou "astral" (padrão: "light"). */
+function portalKind(colors: PortalColors): keyof typeof PORTAL_COLORS {
+  const entry = Object.entries(PORTAL_COLORS).find(([, value]) => value === colors);
+
+  return (entry?.[0] ?? "light") as keyof typeof PORTAL_COLORS;
+}
+
 export function createPortal(
   scene: Phaser.Scene,
   x: number,
@@ -30,33 +40,27 @@ export function createPortal(
 ): AstralPortal {
   const container = scene.add.container(x, y);
 
-  const glow = scene.add.ellipse(0, 0, 110, 140, colors.outer, 0.12);
-  const outer = scene.add
-    .ellipse(0, 0, 70, 96)
-    .setStrokeStyle(4, colors.outer, 0.9);
-  const middle = scene.add
-    .ellipse(0, 0, 50, 74)
-    .setStrokeStyle(3, colors.middle, 0.8);
-  const core = scene.add.ellipse(0, 0, 30, 48, colors.core, 0.55);
+  const glow = scene.add
+    .ellipse(0, 0, 130, 170, colors.outer, 0.16)
+    .setBlendMode(Phaser.BlendModes.ADD);
+  // O centro da espiral (linha 19 da arte) fica na posição do portal.
+  const sprite = scene.add
+    .sprite(0, 0, `portal-${portalKind(colors)}`, 0)
+    .setScale(PIXEL_SCALE)
+    .setOrigin(0.5, 19 / 44);
 
-  container.add([
-    scene.add.ellipse(0, 46, 90, 22, 0x0d0c12, 0.45), // sombra
-    glow,
-    outer,
-    middle,
-    core,
-  ]);
+  playPixelAnim(sprite, "spin");
+
+  container.add([glow, sprite]);
 
   container.setDepth(y + 60);
   container.setVisible(false);
 
-  // Anéis girando em sentidos opostos e brilho pulsando.
-  scene.tweens.add({ targets: outer, angle: 360, duration: 6000, repeat: -1 });
-  scene.tweens.add({ targets: middle, angle: -360, duration: 4000, repeat: -1 });
+  // Brilho de trás pulsando.
   scene.tweens.add({
-    targets: [glow, core],
-    alpha: { from: 0.12, to: 0.35 },
-    scale: { from: 0.95, to: 1.08 },
+    targets: glow,
+    alpha: { from: 0.1, to: 0.3 },
+    scale: { from: 0.95, to: 1.1 },
     duration: 1100,
     yoyo: true,
     repeat: -1,
