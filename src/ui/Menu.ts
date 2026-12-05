@@ -2,6 +2,8 @@
 // Teclado: ↑ ↓ (ou W S) escolhem, Enter (ou E, J, Espaço) confirma.
 // Mouse: passar por cima seleciona, clicar confirma.
 // A opção escolhida aparece dourada e entre ◆ ◆.
+// Estilo "left" (tela inicial): lista alinhada à esquerda; a opção escolhida
+// ganha um losango dourado ao lado e um sublinhado que vai sumindo.
 
 import Phaser from "phaser";
 import { audio } from "../audio/engine";
@@ -17,6 +19,17 @@ export interface MenuOption {
 
 const COLOR_SELECTED = "#f0dfac";
 const COLOR_IDLE = "#8f9a86";
+/** Cores do estilo "left" (sobre o fundo escuro da tela inicial). */
+const LEFT_SELECTED = "#ffe9a8";
+const LEFT_IDLE = "#cfc7a8";
+const GOLD = 0xf7d77f;
+
+export interface MenuStyle {
+  /** center: opções no meio com ◆ ◆. left: lista à esquerda com losango. */
+  align?: "center" | "left";
+  /** Tamanho base da fonte (cresce com "Texto: grande"). */
+  fontSize?: number;
+}
 
 export class Menu {
   /** false = ignora teclado e mouse (ex.: enquanto a tela escurece). */
@@ -29,6 +42,11 @@ export class Menu {
   private selected = 0;
   private x = 0;
   private top = 0;
+  private fontSize: number;
+  /** Estilo "left": largura (px) onde o texto quebra e da área clicável. */
+  private columnWidth = 0;
+  /** Estilo "left": losango e sublinhado da opção escolhida. */
+  private readonly decoration?: Phaser.GameObjects.Graphics;
 
   private readonly keys: {
     up: Phaser.Input.Keyboard.Key[];
@@ -36,10 +54,20 @@ export class Menu {
     confirm: Phaser.Input.Keyboard.Key[];
   };
 
+  private readonly left: boolean;
+
   constructor(
     private readonly scene: Phaser.Scene,
     private spacing = 46,
+    style: MenuStyle = {},
   ) {
+    this.left = style.align === "left";
+    this.fontSize = style.fontSize ?? 22;
+
+    if (this.left) {
+      this.decoration = scene.add.graphics();
+    }
+
     const keyboard = scene.input.keyboard;
 
     if (!keyboard) {
@@ -81,13 +109,23 @@ export class Menu {
         .text(0, 0, "", {
           fontFamily: "Georgia, serif",
           // Cresce com a opção "Texto: grande" (painel Opções).
-          fontSize: fontPx(22),
-          color: COLOR_IDLE,
+          fontSize: fontPx(this.fontSize),
+          color: this.left ? LEFT_IDLE : COLOR_IDLE,
           stroke: "#0d140f",
           strokeThickness: 4,
         })
-        .setOrigin(0.5)
-        .setInteractive({ useHandCursor: true });
+        .setOrigin(this.left ? 0 : 0.5, 0.5);
+
+      if (this.left) {
+        // A área clicável é a linha do item (refeita em layoutLeft).
+        text.setInteractive(
+          new Phaser.Geom.Rectangle(0, 0, 10, 10),
+          Phaser.Geom.Rectangle.Contains,
+        );
+        text.input!.cursor = "pointer";
+      } else {
+        text.setInteractive({ useHandCursor: true });
+      }
 
       text.on("pointerover", () => {
         if (this.enabled) this.select(index);
@@ -104,6 +142,15 @@ export class Menu {
 
     this.setPosition(this.x, this.top);
     this.refresh();
+
+    if (options.length === 0) {
+      this.clearDecoration();
+    }
+  }
+
+  /** Estilo "left": limpa o desenho do losango ao esconder o menu. */
+  private clearDecoration(): void {
+    this.decoration?.clear();
   }
 
   /** Largura (px) da opção mais longa, como está escrita agora. */
@@ -122,14 +169,110 @@ export class Menu {
     this.setPosition(this.x, this.top);
   }
 
-  /** Posição: x do centro e y da primeira opção. */
+  /**
+   * Posição: x do centro (no estilo "left", x da esquerda) e y da primeira
+   * opção.
+   */
   setPosition(x: number, top: number): void {
     this.x = x;
     this.top = top;
 
+    if (this.left) {
+      this.layoutLeft();
+      return;
+    }
+
     this.texts.forEach((text, index) => {
       text.setPosition(x, top + index * this.spacing);
     });
+  }
+
+  /** Estilo "left": muda o tamanho base da fonte (ex.: telas baixas). */
+  setFontSize(fontSize: number): void {
+    this.fontSize = fontSize;
+
+    for (const text of this.texts) {
+      text.setFontSize(fontPx(fontSize));
+    }
+
+    this.refresh();
+  }
+
+  /** Estilo "left": largura (px) da coluna; textos mais longos quebram a linha. */
+  setColumnWidth(width: number): void {
+    this.columnWidth = Math.max(0, width);
+    this.refresh();
+  }
+
+  /** Estilo "left": recuo do texto em relação ao x do menu (espaço do losango). */
+  private get indent(): number {
+    return Math.round(this.fontSize * 1.15);
+  }
+
+  /** Estilo "left": põe cada opção abaixo da anterior (as que quebram ocupam mais). */
+  private layoutLeft(): void {
+    let y = this.top;
+
+    this.texts.forEach((text) => {
+      text.setPosition(this.x + this.indent, y);
+
+      const area = text.input?.hitArea as Phaser.Geom.Rectangle | undefined;
+
+      area?.setTo(
+        -this.indent,
+        0,
+        this.indent + text.width,
+        text.height,
+      );
+
+      y += Math.max(this.spacing, text.height + 10);
+    });
+
+    this.drawDecoration();
+  }
+
+  /** Estilo "left": losango dourado e sublinhado na opção escolhida. */
+  private drawDecoration(): void {
+    const g = this.decoration;
+
+    if (!g) return;
+
+    g.clear();
+
+    const text = this.texts[this.selected];
+
+    if (!text) return;
+
+    const size = Math.max(5, Math.round(this.fontSize * 0.22));
+    const cx = this.x + Math.round(size * 1.2);
+
+    g.fillStyle(GOLD, 0.25);
+    g.fillCircle(cx, text.y, size * 2.1);
+    g.fillStyle(GOLD, 1);
+    g.fillPoints(
+      [
+        new Phaser.Math.Vector2(cx, text.y - size),
+        new Phaser.Math.Vector2(cx + size, text.y),
+        new Phaser.Math.Vector2(cx, text.y + size),
+        new Phaser.Math.Vector2(cx - size, text.y),
+      ],
+      true,
+    );
+
+    // Sublinhado dourado que vai sumindo para a direita.
+    const lineY = Math.round(text.y + text.height / 2 + 1);
+    const lineWidth = Math.min(Math.max(text.width + 70, 230), 340);
+    const steps = 24;
+
+    for (let i = 0; i < steps; i++) {
+      g.fillStyle(0xd4a84e, 1 - i / steps);
+      g.fillRect(
+        this.x + this.indent + (lineWidth / steps) * i,
+        lineY,
+        Math.ceil(lineWidth / steps) + 1,
+        2,
+      );
+    }
   }
 
   /** Redesenha os textos (ex.: depois de trocar o idioma). */
@@ -139,11 +282,23 @@ export class Menu {
       const isSelected = index === this.selected;
       const label = option.label();
 
-      text.setText(isSelected ? `◆  ${label}  ◆` : label);
-      text.setColor(
-        option.color?.() ?? (isSelected ? COLOR_SELECTED : COLOR_IDLE),
-      );
+      if (this.left) {
+        text.setWordWrapWidth(this.columnWidth > 0 ? this.columnWidth : null, true);
+        text.setText(label);
+        text.setColor(
+          option.color?.() ?? (isSelected ? LEFT_SELECTED : LEFT_IDLE),
+        );
+      } else {
+        text.setText(isSelected ? `◆  ${label}  ◆` : label);
+        text.setColor(
+          option.color?.() ?? (isSelected ? COLOR_SELECTED : COLOR_IDLE),
+        );
+      }
     });
+
+    if (this.left) {
+      this.layoutLeft();
+    }
   }
 
   /** Lê o teclado. Chame no update() da cena. */

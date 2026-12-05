@@ -23,7 +23,7 @@ import { Menu } from "./Menu";
 // Medidas no tamanho normal (fator 1); layout() multiplica pelo fator.
 const WIDTH = 700;
 const ROW_HEIGHT = 34;
-const ROWS_TOP = 78;
+const ROWS_TOP = 94;
 const HEIGHT = ROWS_TOP + ACHIEVEMENT_IDS.length * ROW_HEIGHT + 70;
 const TITLE_Y = 36;
 const LEFT = -WIDTH / 2 + 34;
@@ -32,7 +32,7 @@ const DESCRIPTION_X = LEFT + 210;
 const FONT = { title: 24, icon: 18, row: 16 } as const;
 
 const COLOR_UNLOCKED = "#ffd36b";
-const COLOR_LOCKED = "#6f7868";
+const COLOR_LOCKED = "#7f897a";
 const COLOR_DESCRIPTION = "#e9dfbf";
 
 interface Row {
@@ -47,7 +47,7 @@ export class AchievementsPanel {
 
   private readonly scene: Phaser.Scene;
   private readonly container: Phaser.GameObjects.Container;
-  private readonly box: Phaser.GameObjects.Rectangle;
+  private readonly box: Phaser.GameObjects.Graphics;
   private readonly title: Phaser.GameObjects.Text;
   private readonly rows: Row[];
   private readonly menu: Menu;
@@ -56,19 +56,20 @@ export class AchievementsPanel {
   constructor(scene: Phaser.Scene) {
     this.scene = scene;
 
-    this.box = scene.add
-      .rectangle(0, 0, WIDTH, HEIGHT, 0x111710, 0.97)
-      .setOrigin(0.5, 0)
-      .setStrokeStyle(2, 0xc2a76b, 0.95);
+    // Caixa e linha dourada são desenhadas em layout() (dependem do tamanho).
+    this.box = scene.add.graphics();
 
     this.title = scene.add
-      .text(0, TITLE_Y, "", {
+      .text(LEFT, TITLE_Y, "", {
         fontFamily: "Georgia, serif",
         fontSize: `${FONT.title}px`,
         fontStyle: "bold",
         color: "#f0dfac",
+        stroke: "#140d05",
+        strokeThickness: 4,
       })
-      .setOrigin(0.5);
+      .setOrigin(0, 0.5)
+      .setShadow(0, 3, "#000000", 8, true, true);
 
     // Posições e tamanhos de fonte são definidos em layout().
     this.rows = ACHIEVEMENT_IDS.map((id) => {
@@ -93,7 +94,7 @@ export class AchievementsPanel {
       .setVisible(false);
 
     // Criado depois da caixa para a opção "Voltar" ficar por cima dela.
-    this.menu = new Menu(scene);
+    this.menu = new Menu(scene, 40, { align: "left", fontSize: 22 });
   }
 
   /** Abre o painel. `onClose` é chamado ao fechar. */
@@ -143,8 +144,29 @@ export class AchievementsPanel {
     const top = Math.max(10, Math.round((height - HEIGHT * factor) / 2 - 20));
 
     this.container.setPosition(Math.round(width / 2), top);
-    this.box.setSize(at(WIDTH), at(HEIGHT));
-    this.title.setPosition(0, at(TITLE_Y)).setFontSize(font(FONT.title));
+    this.title
+      .setPosition(at(LEFT), at(TITLE_Y))
+      .setFontSize(font(FONT.title + 4));
+
+    // Caixa escura, borda dourada arredondada e uma linha que some para a direita.
+    this.box.clear();
+    this.box.fillStyle(0x0c1511, 0.95);
+    this.box.fillRoundedRect(-at(WIDTH) / 2, 0, at(WIDTH), at(HEIGHT), 10);
+    this.box.lineStyle(2, 0xb8924a, 1);
+    this.box.strokeRoundedRect(-at(WIDTH) / 2, 0, at(WIDTH), at(HEIGHT), 10);
+
+    const ruleWidth = at(WIDTH - 68);
+    const steps = 24;
+
+    for (let i = 0; i < steps; i++) {
+      this.box.fillStyle(0xd4a84e, 1 - i / steps);
+      this.box.fillRect(
+        at(LEFT) + (ruleWidth / steps) * i,
+        at(TITLE_Y + 24),
+        Math.ceil(ruleWidth / steps) + 1,
+        2,
+      );
+    }
 
     this.rows.forEach((row, index) => {
       const y = at(ROWS_TOP + index * ROW_HEIGHT);
@@ -154,7 +176,9 @@ export class AchievementsPanel {
       row.description.setPosition(at(DESCRIPTION_X), y).setFontSize(font(FONT.row));
     });
 
-    this.menu.setPosition(Math.round(width / 2), top + at(HEIGHT - 36));
+    this.menu.setFontSize(Math.max(14, at(22)));
+    this.menu.setSpacing(at(40));
+    this.menu.setPosition(Math.round(width / 2) + at(LEFT) - 12, top + at(HEIGHT - 34));
   }
 
   update(): void {

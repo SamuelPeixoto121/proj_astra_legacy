@@ -38,48 +38,59 @@ import { isAchievementUnlocked } from "../systems/achievements";
 import { endArenaRun } from "../systems/arena";
 import { isShortcut } from "../utils/keys";
 import {
+  PIXEL_SCALE,
   createPixelAnimations,
   preloadPixelSprites,
 } from "../sprites/pixelSprites";
+import { GLOW_TEXTURE } from "../world/forestLighting";
 
 const COLOR_WARNING = "#ff9aa8";
 
 /**
- * Medidas do bloco título + menu (o conjunto é centralizado na tela).
- * - optionSpacing: distância entre as opções do menu;
- * - headerHeight: altura do título (+ ornamento e subtítulo no normal);
- * - gap: espaço entre o título e o painel do menu;
- * - panelPadding: margem interna do painel do menu;
- * - footer: espaço reservado para a dica no rodapé;
- * - logoSize: tamanho da fonte do título;
- * - details: mostra o ornamento e o subtítulo.
- * O compacto vale para telas baixas (celular deitado tem ~360 px).
+ * Medidas do bloco título + menu, à esquerda da tela (o resto é a floresta).
+ * Em telas normais tudo cresce junto com a altura; o compacto vale para
+ * telas baixas (celular deitado tem ~360 px) e não tem cristal nem subtítulo.
+ * - logo: tamanho da fonte do título (ele tem 2 linhas);
+ * - option / optionSpacing: fonte e distância entre as opções do menu;
+ * - gap: espaço entre o título e o menu;
+ * - footer: espaço reservado para as dicas no rodapé;
+ * - details: mostra o cristal, a linha e o subtítulo.
  */
-const LAYOUTS = {
-  normal: {
-    optionSpacing: 42,
-    headerHeight: 150,
-    gap: 26,
-    panelPadding: 22,
-    footer: 56,
-    logoSize: 68,
-    details: true,
-  },
-  compact: {
-    optionSpacing: 34,
-    headerHeight: 60,
-    gap: 10,
-    panelPadding: 12,
-    footer: 34,
-    logoSize: 40,
-    details: false,
-  },
-} as const;
+interface TitleLayout {
+  logo: number;
+  option: number;
+  optionSpacing: number;
+  gap: number;
+  footer: number;
+  details: boolean;
+}
 
 /** Abaixo desta altura (px), a tela inicial usa o layout compacto. */
 const COMPACT_HEIGHT = 480;
 
-type TitleLayout = (typeof LAYOUTS)[keyof typeof LAYOUTS];
+function getMetrics(height: number): TitleLayout {
+  if (height < COMPACT_HEIGHT) {
+    return { logo: 40, option: 20, optionSpacing: 34, gap: 12, footer: 34, details: false };
+  }
+
+  // 740 px de altura é o tamanho "de referência" do desenho.
+  const scale = Phaser.Math.Clamp(height / 740, 0.7, 1.15);
+
+  return {
+    logo: Math.round(108 * scale),
+    option: Math.round(30 * scale),
+    optionSpacing: Math.round(50 * scale),
+    gap: Math.round(44 * scale),
+    footer: 56,
+    details: true,
+  };
+}
+
+/** Margem à esquerda do título e do menu (cresce com a largura da tela). */
+function getLeftMargin(width: number): number {
+  return Phaser.Math.Clamp(Math.round(width * 0.065), 24, 110);
+}
+
 
 export class TitleScene extends Phaser.Scene {
   private menu!: Menu;
@@ -102,19 +113,16 @@ export class TitleScene extends Phaser.Scene {
   private leaving = false;
 
   private backdrop!: TitleBackdrop;
-  private logo!: Phaser.GameObjects.Text;
-  private ornament!: Phaser.GameObjects.Graphics;
+  private crystal!: Phaser.GameObjects.Image;
+  private crystalGlow!: Phaser.GameObjects.Image;
+  private logoTop!: Phaser.GameObjects.Text;
+  private logoBottom!: Phaser.GameObjects.Text;
+  private rule!: Phaser.GameObjects.Graphics;
   private subtitle!: Phaser.GameObjects.Text;
-  private menuPanel!: Phaser.GameObjects.Graphics;
-  private hint!: Phaser.GameObjects.Text;
   /** Medidas em uso (normal ou compacto, escolhido em layout). */
-  private metrics: TitleLayout = LAYOUTS.normal;
-  /** Topo do painel do menu (calculado em layout). */
-  private panelTop = 0;
+  private metrics: TitleLayout = getMetrics(740);
   /** Opções do menu principal (o menu fica vazio com um painel aberto). */
   private mainOptionCount = 1;
-  /** O que o painel desenhou por último (redesenha só quando muda). */
-  private panelState = "";
 
   private keys!: {
     back: Phaser.Input.Keyboard.Key;
@@ -159,9 +167,12 @@ export class TitleScene extends Phaser.Scene {
     this.createTexts();
     this.createInput();
 
-    // O painel vem antes do menu, para as opções ficarem por cima dele.
-    this.menuPanel = this.add.graphics();
-    this.menu = new Menu(this, LAYOUTS.normal.optionSpacing);
+    const metrics = getMetrics(this.scale.height);
+
+    this.menu = new Menu(this, metrics.optionSpacing, {
+      align: "left",
+      fontSize: metrics.option,
+    });
     this.menu.onSelectionChange = () => {
       this.confirming = null;
     };
@@ -185,52 +196,53 @@ export class TitleScene extends Phaser.Scene {
   // ---------------------------------------------------------------------------
 
   private createTexts(): void {
-    this.logo = this.add
-      .text(0, 0, "ASTRA LEGACY", {
-        fontFamily: "Georgia, serif",
-        fontSize: "68px",
-        fontStyle: "bold",
-        color: "#f0dfac",
-        stroke: "#140d05",
-        strokeThickness: 8,
-      })
-      .setOrigin(0.5)
+    // Cristal do altar em cima do título (só a parte de cima do desenho),
+    // com um brilho azul atrás.
+    this.crystalGlow = this.add
+      .image(0, 0, GLOW_TEXTURE)
+      .setScale(1.1)
+      .setTint(0x5ae6f5)
+      .setAlpha(0.55)
+      .setBlendMode(Phaser.BlendModes.ADD);
+    this.crystal = this.add
+      .image(0, 0, "shrine", 1)
+      .setOrigin(0, 0)
+      .setScale(PIXEL_SCALE)
+      .setCrop(0, 0, 20, 17);
+
+    const logoStyle = {
+      fontFamily: "Georgia, serif",
+      fontSize: "108px",
+      fontStyle: "bold",
+      color: "#f0dfac",
+      stroke: "#140d05",
+      strokeThickness: 8,
+    };
+
+    this.logoTop = this.add
+      .text(0, 0, "ASTRA", logoStyle)
+      .setOrigin(0, 0)
+      .setShadow(0, 6, "#000000", 14, true, true);
+    this.logoBottom = this.add
+      .text(0, 0, "LEGACY", logoStyle)
+      .setOrigin(0, 0)
       .setShadow(0, 6, "#000000", 14, true, true);
 
-    // Linha dourada com um losango no meio, entre o título e o subtítulo.
-    this.ornament = this.add.graphics();
-    this.ornament.lineStyle(1, 0xc2a76b, 0.8);
-    this.ornament.lineBetween(-150, 0, -14, 0);
-    this.ornament.lineBetween(14, 0, 150, 0);
-    this.ornament.fillStyle(0xf0d28a, 1);
-    this.ornament.fillPoints(
-      [
-        new Phaser.Math.Vector2(0, -6),
-        new Phaser.Math.Vector2(7, 0),
-        new Phaser.Math.Vector2(0, 6),
-        new Phaser.Math.Vector2(-7, 0),
-      ],
-      true,
-    );
+    // Linha dourada curta antes do subtítulo.
+    this.rule = this.add.graphics();
+    this.rule.fillStyle(0xd4a84e, 1);
+    this.rule.fillRect(0, -1, 44, 2);
 
     this.subtitle = this.add
       .text(0, 0, "", {
         fontFamily: "Georgia, serif",
-        fontSize: "18px",
+        fontSize: "20px",
         fontStyle: "italic",
-        color: "#c8d6b0",
+        color: "#e9dca8",
       })
-      .setOrigin(0.5)
+      .setOrigin(0, 0.5)
       .setShadow(0, 2, "#000000", 6, false, true);
 
-    this.hint = this.add
-      .text(0, 0, "", {
-        fontFamily: "Georgia, serif",
-        fontSize: "14px",
-        color: "#8f9a86",
-      })
-      .setOrigin(0.5)
-      .setShadow(0, 1, "#000000", 4, false, true);
   }
 
   /**
@@ -239,103 +251,76 @@ export class TitleScene extends Phaser.Scene {
    * degradê dourado (claro em cima, mais quente embaixo) na altura nova.
    */
   private setLogoSize(fontSize: number): void {
-    this.logo.setFontSize(`${fontSize}px`);
+    for (const logo of [this.logoTop, this.logoBottom]) {
+      logo.setFontSize(`${fontSize}px`);
+      logo.setStroke("#140d05", Math.max(4, Math.round(fontSize * 0.075)));
 
-    const gradient = this.logo.context.createLinearGradient(0, 0, 0, this.logo.height);
-    gradient.addColorStop(0, "#fff6d2");
-    gradient.addColorStop(0.55, "#f0d28a");
-    gradient.addColorStop(1, "#c98f3c");
-    this.logo.setFill(gradient);
+      const gradient = logo.context.createLinearGradient(0, 0, 0, logo.height);
+
+      gradient.addColorStop(0, "#fff6d2");
+      gradient.addColorStop(0.55, "#f0d28a");
+      gradient.addColorStop(1, "#c98f3c");
+      logo.setFill(gradient);
+    }
   }
 
   /**
    * Posiciona tudo conforme o tamanho da tela e o número de opções: o bloco
-   * título + menu fica centralizado e nunca invade o rodapé.
+   * (cristal, título, subtítulo e menu) fica na esquerda, centralizado na
+   * altura, e nunca invade o rodapé.
    */
   private layout(): void {
     const { width, height } = this.scale;
-    const centerX = width / 2;
-    const compact = height < COMPACT_HEIGHT;
-    const metrics = compact ? LAYOUTS.compact : LAYOUTS.normal;
+    const metrics = getMetrics(height);
+    const left = getLeftMargin(width);
+    const textScale = getTextScale();
 
     this.metrics = metrics;
-    this.menu.setSpacing(this.getOptionSpacing());
+    this.setLogoSize(metrics.logo);
 
-    // No layout normal, o título ainda diminui um pouco em telas médias.
-    const logoScale = compact ? 1 : Phaser.Math.Clamp(height / 720, 0.7, 1);
-    const headerHeight = Math.round(metrics.headerHeight * logoScale);
-    const panelHeight = this.getPanelHeight();
-    const blockHeight = headerHeight + metrics.gap + panelHeight;
-    const top = Math.max(8, (height - metrics.footer - blockHeight) / 2);
-    const logoY = Math.round(top + (compact ? headerHeight / 2 : 48 * logoScale));
+    const spacing = Math.round(metrics.optionSpacing * textScale);
+    const optionLine = Math.round(metrics.option * 1.3 * textScale);
+    const indent = Math.round(metrics.option * 1.15);
+    const lineHeight = Math.round(metrics.logo * 0.92);
+    const crystalHeight = metrics.details ? 17 * PIXEL_SCALE + 6 : 0;
+    const subtitleHeight = metrics.details ? 14 + Math.round(34 * textScale) : 0;
+    const menuHeight = (this.mainOptionCount - 1) * spacing + optionLine;
+    const blockHeight =
+      crystalHeight + lineHeight * 2 + subtitleHeight + metrics.gap + menuHeight;
 
-    this.setLogoSize(Math.round(metrics.logoSize * logoScale));
-    this.logo.setPosition(Math.round(centerX), logoY);
-    this.ornament.setPosition(Math.round(centerX), Math.round(logoY + 58 * logoScale));
-    this.subtitle.setPosition(Math.round(centerX), Math.round(logoY + 86 * logoScale));
+    let y = Math.max(12, Math.round((height - metrics.footer - blockHeight) / 2));
+
+    this.crystal.setPosition(left, y);
+    this.crystalGlow.setPosition(left + 10 * PIXEL_SCALE, y + 8 * PIXEL_SCALE);
+    y += crystalHeight;
+
+    this.logoTop.setPosition(left, y);
+    this.logoBottom.setPosition(left, y + lineHeight);
+    y += lineHeight * 2;
+
+    if (metrics.details) {
+      y += 14;
+      this.rule.setPosition(left, y + 12);
+      this.subtitle.setPosition(left + 56, y + 12);
+      y += Math.round(34 * textScale);
+    }
+
     this.setHeaderVisible(!this.achievementsPanel.isOpen && !this.optionsPanel.isOpen);
 
-    this.panelTop = Math.round(top + headerHeight + metrics.gap);
-    this.menu.setPosition(
-      centerX,
-      this.panelTop + metrics.panelPadding + Math.round(15 * getTextScale()),
-    );
-    this.panelState = "";
-    this.drawMenuPanel();
+    // O menu fica logo abaixo; textos longos (confirmações) quebram a linha
+    // antes de sair da tela.
+    this.menu.setFontSize(metrics.option);
+    this.menu.setSpacing(spacing);
+    this.menu.setColumnWidth(Math.max(180, width - left - indent - 24));
+    this.menu.setPosition(left, y + metrics.gap + Math.round(optionLine / 2));
 
-    this.optionsPanel.setPosition(centerX, height / 2);
+    this.optionsPanel.setPosition(width / 2, height / 2);
     this.achievementsPanel.layout();
 
-    this.hint.setPosition(centerX, height - Math.round(metrics.footer / 2));
-    this.backdrop.layout(width, height, logoY);
-  }
+    const titleRight = left + Math.max(this.logoTop.width, this.logoBottom.width);
+    const menuRight = left + indent + Math.max(200, this.menu.widestLabelWidth);
 
-  /** Painel escuro com borda dourada atrás das opções (acompanha a maior). */
-  private drawMenuPanel(): void {
-    const panelOpen = this.optionsPanel.isOpen || this.achievementsPanel.isOpen;
-    const options = this.menu.optionCount;
-    const width = Math.min(
-      this.scale.width - 32,
-      Math.max(340, Math.ceil(this.menu.widestLabelWidth) + 70),
-    );
-
-    // Chamado a cada quadro: só redesenha se algo mudou (a opção escolhida
-    // ganha ◆ ◆ e as confirmações são mais longas).
-    const state = `${panelOpen}|${options}|${width}`;
-
-    if (state === this.panelState) {
-      return;
-    }
-
-    this.panelState = state;
-    this.menuPanel.clear();
-
-    if (panelOpen || options === 0) {
-      return;
-    }
-
-    const height = this.getPanelHeight();
-    const x = (this.scale.width - width) / 2;
-    const y = this.panelTop;
-
-    this.menuPanel.fillStyle(0x070c09, 0.72);
-    this.menuPanel.fillRoundedRect(x, y, width, height, 14);
-    this.menuPanel.lineStyle(1.5, 0xc2a76b, 0.55);
-    this.menuPanel.strokeRoundedRect(x, y, width, height, 14);
-
-    // Losangos dourados no meio das bordas de cima e de baixo.
-    for (const edgeY of [y, y + height]) {
-      this.menuPanel.fillStyle(0xf0d28a, 0.9);
-      this.menuPanel.fillPoints(
-        [
-          new Phaser.Math.Vector2(this.scale.width / 2, edgeY - 6),
-          new Phaser.Math.Vector2(this.scale.width / 2 + 6, edgeY),
-          new Phaser.Math.Vector2(this.scale.width / 2, edgeY + 6),
-          new Phaser.Math.Vector2(this.scale.width / 2 - 6, edgeY),
-        ],
-        true,
-      );
-    }
+    this.backdrop.layout(width, height, titleRight, menuRight);
   }
 
   private t<T>(text: Localized<T>): T {
@@ -343,16 +328,7 @@ export class TitleScene extends Phaser.Scene {
   }
 
   private refreshTexts(): void {
-    this.subtitle.setText(this.t(TEXTS.page.subtitle)).setFontSize(fontPx(18));
-    this.hint.setFontSize(fontPx(14));
-
-    const hint =
-      this.optionsPanel.isOpen || this.achievementsPanel.isOpen
-      ? TEXTS.title.panelHint
-      : TEXTS.title.hint;
-    const sound = audio.isMuted() ? TEXTS.title.soundOff : TEXTS.title.soundOn;
-
-    this.hint.setText(`${this.t(hint)}   •   ${this.t(sound)}`);
+    this.subtitle.setText(this.t(TEXTS.page.subtitle)).setFontSize(fontPx(20));
     this.menu.refresh();
 
     // A página HTML ao redor do jogo acompanha o idioma.
@@ -499,30 +475,17 @@ export class TitleScene extends Phaser.Scene {
     this.refreshTexts();
   }
 
-  /** Mostra ou esconde o título, o ornamento e o subtítulo. */
+  /** Mostra ou esconde o cristal, o título e o subtítulo. */
   private setHeaderVisible(visible: boolean): void {
-    // No layout compacto não há espaço para o ornamento e o subtítulo.
+    // No layout compacto não há espaço para o cristal e o subtítulo.
     const details = visible && this.metrics.details;
 
-    this.logo.setVisible(visible);
-    this.ornament.setVisible(details);
+    this.crystal.setVisible(details);
+    this.crystalGlow.setVisible(details);
+    this.logoTop.setVisible(visible);
+    this.logoBottom.setVisible(visible);
+    this.rule.setVisible(details);
     this.subtitle.setVisible(details);
-  }
-
-  /** Altura do painel do menu principal (opções + margens). */
-  private getPanelHeight(): number {
-    const lineHeight = Math.round(30 * getTextScale());
-
-    return (
-      (this.mainOptionCount - 1) * this.getOptionSpacing() +
-      lineHeight +
-      this.metrics.panelPadding * 2
-    );
-  }
-
-  /** Distância entre as opções (cresce com "Texto: grande"). */
-  private getOptionSpacing(): number {
-    return Math.round(this.metrics.optionSpacing * getTextScale());
   }
 
   /** Escurece a tela e então executa `next` (abrir o jogo). */
@@ -560,8 +523,6 @@ export class TitleScene extends Phaser.Scene {
     if (this.leaving) {
       return;
     }
-
-    this.drawMenuPanel();
 
     const { JustDown } = Phaser.Input.Keyboard;
 

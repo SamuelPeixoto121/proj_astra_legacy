@@ -5,6 +5,8 @@
 // - cantos da tela mais escuros (vinheta);
 // - copas escuras na frente da câmera, nos quatro cantos, balançando de leve.
 // Tudo fica entre o mapa (profundidade < 2600) e a interface (3000+).
+// A tela inicial (ui/titleBackdrop.ts) reaproveita as texturas de brilho e
+// de vinheta e a cor da noite.
 
 import Phaser from "phaser";
 import { PIXEL_SCALE } from "../sprites/pixelSprites";
@@ -17,10 +19,10 @@ const DEPTH = {
 };
 
 /** Cor do filtro da noite (multiplica: quanto mais claro, menos escurece). */
-const NIGHT_TINT = 0xa3b1dd;
+export const NIGHT_TINT = 0xa3b1dd;
 
-const VIGNETTE_TEXTURE = "forest-vignette";
-const GLOW_TEXTURE = "forest-glow";
+export const VIGNETTE_TEXTURE = "forest-vignette";
+export const GLOW_TEXTURE = "forest-glow";
 const SHAFT_TEXTURE = "forest-shaft";
 
 /** Luz que segue algo (o herói) ou fica parada num ponto do mapa. */
@@ -46,7 +48,7 @@ const SHAFTS = [
   { x: 700, y: 140 },
 ];
 
-function makeVignetteTexture(scene: Phaser.Scene): void {
+export function makeVignetteTexture(scene: Phaser.Scene): void {
   if (scene.textures.exists(VIGNETTE_TEXTURE)) {
     return;
   }
@@ -76,7 +78,7 @@ function makeVignetteTexture(scene: Phaser.Scene): void {
 }
 
 /** Brilho redondo suave (branco no meio sumindo na borda); a cor vem do tint. */
-function makeGlowTexture(scene: Phaser.Scene): void {
+export function makeGlowTexture(scene: Phaser.Scene): void {
   if (scene.textures.exists(GLOW_TEXTURE)) {
     return;
   }

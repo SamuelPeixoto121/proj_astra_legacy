@@ -1274,6 +1274,13 @@ export const TEXTS = {
     },
     soundOn: { pt: "M  som ligado", en: "M  sound on" },
     soundOff: { pt: "M  som desligado", en: "M  sound off" },
+    // Dicas de teclas do rodapé da tela inicial (a tecla vem numa caixinha).
+    keyMove: { pt: "Escolher", en: "Select" },
+    keyConfirm: { pt: "Confirmar", en: "Confirm" },
+    keyBack: { pt: "Voltar", en: "Back" },
+    keyLanguage: { pt: "Idioma", en: "Language" },
+    keySoundOn: { pt: "Som ligado", en: "Sound on" },
+    keySoundOff: { pt: "Som desligado", en: "Sound off" },
   },
 
   // Menu de pausa (Esc durante o jogo).
