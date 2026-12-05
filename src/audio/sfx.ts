@@ -30,7 +30,9 @@ export type SfxName =
   | "achievement" // conquista desbloqueada
   | "victory"
   | "defeat"
-  | "wind"; // rajada de vento (ambiente da Floresta)
+  | "wind" // rajada de vento (ambiente da Floresta)
+  | "stepGrass" // passo na grama (farfalhar curto)
+  | "stepDirt"; // passo na terra (estalo seco e abafado)
 
 interface ToneOptions {
   freq: number;
@@ -113,7 +115,13 @@ function noise(
     biquad.frequency.exponentialRampToValueAtTime(to, start + duration);
   }
 
-  if (attack > 0) {
+  if (attack > 0 && attack <= 0.1) {
+    // Entrada curta (passos, estalinhos): subida em linha reta. A curva
+    // exponencial fica quase muda e dispara só no fim, o que o ouvido
+    // sente como uma batida seca ("tac").
+    volume.gain.setValueAtTime(0, start);
+    volume.gain.linearRampToValueAtTime(gain, start + attack);
+  } else if (attack > 0) {
     volume.gain.setValueAtTime(0.0001, start);
     volume.gain.exponentialRampToValueAtTime(gain, start + attack);
   } else {
@@ -123,7 +131,12 @@ function noise(
   volume.gain.exponentialRampToValueAtTime(0.0001, start + duration);
 
   source.connect(biquad).connect(volume).connect(out);
-  source.start(start);
+  // Começa num ponto sorteado do ruído: sons curtos repetidos (passos,
+  // estalinhos) não saem com a mesma "cara" toda vez.
+  const offset = source.loop
+    ? 0
+    : Math.random() * Math.max(0, buffer.duration - duration - 0.05);
+  source.start(start, offset);
   source.stop(start + duration + 0.05);
 }
 
@@ -148,6 +161,79 @@ function chime(
   });
 }
 
+/** Número sorteado entre min e max. */
+function between([min, max]: [number, number]): number {
+  return min + Math.random() * (max - min);
+}
+
+/**
+ * Peso de um passo: duas batidas graves e abafadas (calcanhar e, logo
+ * depois, a ponta do pé, mais fraca). O intervalo entre elas varia.
+ */
+function footfall(
+  ctx: AudioContext,
+  out: AudioNode,
+  buffer: AudioBuffer,
+  options: { weight: number; thud: number },
+): void {
+  const toe = between([0.07, 0.1]);
+
+  noise(ctx, out, buffer, {
+    duration: between([0.1, 0.13]),
+    gain: options.weight * between([0.85, 1.1]),
+    filter: "lowpass",
+    freq: options.thud,
+    q: 0.5,
+    attack: 0.018,
+  });
+  noise(ctx, out, buffer, {
+    duration: between([0.07, 0.1]),
+    gain: options.weight * between([0.45, 0.6]),
+    filter: "lowpass",
+    freq: options.thud * 1.4,
+    q: 0.5,
+    attack: 0.015,
+    delay: toe,
+  });
+}
+
+/**
+ * Textura do chão: vários estalinhos curtíssimos, cada um num tom e
+ * volume sorteados, espalhados no tempo (folhas, pedrinhas, gravetos).
+ */
+function grains(
+  ctx: AudioContext,
+  out: AudioNode,
+  buffer: AudioBuffer,
+  options: {
+    count: number;
+    spread: number;
+    freq: [number, number];
+    q: number;
+    length: [number, number];
+    gain: [number, number];
+    /** Tempo (s) de entrada do volume: quanto maior, mais macio. */
+    attack: number;
+  },
+): void {
+  const count = options.count + Math.floor(Math.random() * 4) - 2;
+
+  for (let i = 0; i < count; i++) {
+    // Mais estalos no começo (o pé batendo) do que no fim.
+    const when = Math.pow(Math.random(), 1.6) * options.spread;
+
+    noise(ctx, out, buffer, {
+      duration: between(options.length),
+      gain: between(options.gain),
+      filter: "bandpass",
+      freq: between(options.freq),
+      q: options.q,
+      attack: options.attack,
+      delay: when,
+    });
+  }
+}
+
 /** Toca um efeito sonoro. */
 export function playSfx(
   ctx: AudioContext,
@@ -155,7 +241,76 @@ export function playSfx(
   noiseBuffer: AudioBuffer,
   name: SfxName,
 ): void {
+  // Passos variam um pouco a cada vez (senão soam como um metrônomo).
+  const vary = (value: number, amount: number): number =>
+    value * (1 - amount + Math.random() * amount * 2);
+
   switch (name) {
+    case "stepGrass":
+      // Passo na grama, bem macio: um baque abafado em duas batidas
+      // (calcanhar e ponta) e um farfalhar leve, sem estalos secos.
+      footfall(ctx, out, noiseBuffer, { weight: 0.04, thud: 170 });
+      grains(ctx, out, noiseBuffer, {
+        count: 5,
+        spread: 0.14,
+        freq: [1300, 3000],
+        q: 0.6,
+        length: [0.06, 0.12],
+        gain: [0.005, 0.011],
+        attack: 0.035,
+      });
+      // Folhas roçando: sopro suave que sobe e desce devagar.
+      noise(ctx, out, noiseBuffer, {
+        duration: vary(0.26, 0.2),
+        gain: 0.0055,
+        filter: "bandpass",
+        freq: 2400,
+        q: 0.5,
+        attack: 0.09,
+      });
+      break;
+    case "stepDirt":
+      // Passo na trilha (terra batida): um "buc" seco. Uma batida curta e
+      // abafada, que morre rápido, sem farfalhar nem chiado.
+      // Corpo da batida: sopro grave que desce depressa.
+      noise(ctx, out, noiseBuffer, {
+        duration: vary(0.075, 0.15),
+        gain: vary(0.022, 0.15),
+        filter: "lowpass",
+        freq: vary(320, 0.1),
+        to: 110,
+        q: 0.7,
+        attack: 0.006,
+      });
+      // O "toc" da terra: tom grave que cai rápido.
+      tone(ctx, out, {
+        freq: vary(170, 0.1),
+        to: 70,
+        duration: 0.07,
+        gain: 0.013,
+        attack: 0.008,
+      });
+      // Ponta do pé: um segundo "buc" bem menor, logo depois.
+      noise(ctx, out, noiseBuffer, {
+        duration: 0.045,
+        gain: vary(0.008, 0.2),
+        filter: "lowpass",
+        freq: 260,
+        q: 0.7,
+        attack: 0.006,
+        delay: between([0.065, 0.085]),
+      });
+      // Um farelinho de terra, quase imperceptível, para não ficar artificial.
+      grains(ctx, out, noiseBuffer, {
+        count: 2,
+        spread: 0.035,
+        freq: [450, 1000],
+        q: 0.8,
+        length: [0.015, 0.03],
+        gain: [0.0018, 0.0034],
+        attack: 0.006,
+      });
+      break;
     case "wind":
       // Sopro grave que cresce e some devagar, com um assobio leve por cima.
       noise(ctx, out, noiseBuffer, {

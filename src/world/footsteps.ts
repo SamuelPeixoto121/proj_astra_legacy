@@ -1,17 +1,22 @@
 // Efeito de passos: a cada passo do herói, um pouquinho do chão reage.
 // - Trilha (terra): uma nuvem de poeira bem leve que sobe e some.
 // - Grama: duas ou três folhinhas que pulam e caem de volta.
+// Cada passo também toca um som baixinho, diferente na terra e na grama.
 // No rolamento (passo bem mais rápido) sai um pouco mais.
 // As partículas são quadradinhos do tamanho de 1 pixel da arte, para
 // combinar com a pixel art, e nascem logo atrás do passo.
 
 import Phaser from "phaser";
 import { FEET_DEPTH_OFFSET, PIXEL_SCALE } from "../sprites/pixelSprites";
+import { audio } from "../audio/engine";
 
 export type GroundSurface = "grass" | "dirt";
 
-/** Distância (px) andada entre dois passos. */
-const STEP_DISTANCE = 26;
+/**
+ * Distância (px) andada entre dois passos. Combina com a animação de andar
+ * (4 quadros a 8 por segundo = 4 passos por segundo, a 220 px/s).
+ */
+const STEP_DISTANCE = 55;
 /** Acima disso (px por quadro) é rolamento: solta mais partículas. */
 const ROLL_SPEED = 5;
 /** Os pés ficam um pouco abaixo do centro do corpo do herói. */
@@ -135,8 +140,10 @@ export function createFootsteps(
 
     if (surfaceAt(x, y) === "dirt") {
       dust(x, y, depth, rolling ? 6 : 3);
+      audio.play("stepDirt");
     } else {
       grass(x, y, depth, rolling ? 5 : Phaser.Math.Between(2, 3));
+      audio.play("stepGrass");
     }
   };
 
