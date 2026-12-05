@@ -11,6 +11,7 @@ import {
 import { createSeededRandom, distanceToLine } from "./geometry";
 import { FEET_DEPTH_OFFSET, PIXEL_SCALE } from "../sprites/pixelSprites";
 import { registerOccluder } from "./seeThrough";
+import { createForestDecor } from "./forestDecor";
 
 export interface ForestWorld {
   /** Obstáculos das árvores, usados pela cena para criar as colisões. */
@@ -27,7 +28,10 @@ export interface ForestWorld {
 export function createForestWorld(scene: Phaser.Scene): ForestWorld {
   drawGroundAndPaths(scene);
   const trees: Phaser.GameObjects.Image[] = [];
-  const treeColliders = createTrees(scene, trees);
+  const treeColliders = [...createTrees(scene, trees), ...createPondColliders(scene)];
+
+  // Mata baixa (arbustos, samambaias, pedras...) em volta de tudo.
+  treeColliders.push(...createForestDecor(scene));
   const signs = createLandmarks(scene);
 
   return { treeColliders, trees, signs };
@@ -42,19 +46,46 @@ export const TREE_LEAN_FRAMES = 3;
 const GROUND_TEXTURE = "forest-ground";
 
 // Paleta Endesga 32 (a mesma dos sprites, ver scripts/pixel-art/palette.ts).
+// Tons fechados de mata densa: a luz (forestLighting) deixa tudo mais noturno.
 const GROUND_COLORS = {
-  grass: 0x3e8948,
-  grassLight: 0x63c74d,
-  grassDark: 0x265c42,
-  dirt: 0xe4a672,
-  dirtLight: 0xead4aa,
-  dirtMid: 0xb86f50,
+  grass: 0x265c42,
+  grassLight: 0x3e8948,
+  grassDark: 0x193c3e,
+  dirt: 0xb86f50,
+  dirtLight: 0xe4a672,
   dirtEdge: 0x733e39,
-  leaves: 0x3e8948,
+  moss: 0x3e8948,
+  stone: 0xe4a672,
+  stoneGray: 0x8b9bb4,
+  stoneLight: 0xead4aa,
+  sand: 0xead4aa,
+  water: 0x124e89,
+  waterDeep: 0x262b44,
+  sparkle: 0x2ce8f5,
+  lily: 0x3e8948,
+  lilyLight: 0x63c74d,
+  lilyEdge: 0x193c3e,
+  flowerPink: 0xf6757a,
+  flowerYellow: 0xfee761,
+  flowerWhite: 0xffffff,
 } as const;
 
+/** Laguinho a leste da trilha (água: não dá para atravessar). */
+export const POND = { x: 1150, y: 640, rx: 120, ry: 66 } as const;
+
+/**
+ * Distância "normalizada" até a borda do laguinho, com a margem ondulada:
+ * < 1 é água, um pouco acima de 1 é a margem.
+ */
+export function pondEdge(x: number, y: number): number {
+  const angle = Math.atan2(y - POND.y, x - POND.x);
+  const wobble = 1 + 0.12 * Math.sin(angle * 3) + 0.07 * Math.sin(angle * 7 + 1);
+
+  return Math.hypot((x - POND.x) / POND.rx, (y - POND.y) / POND.ry) / wobble;
+}
+
 /** Trilha principal, do sul da vila até o norte (rumo às Ruínas). */
-const MAIN_TRAIL = [
+export const MAIN_TRAIL = [
   { x: 790, y: WORLD_HEIGHT },
   { x: 790, y: 870 },
   { x: 720, y: 760 },
@@ -67,8 +98,8 @@ const MAIN_TRAIL = [
 ] as const;
 
 /** Meia largura das trilhas, em pixels do mundo. */
-const MAIN_TRAIL_HALF_WIDTH = 40;
-const WEST_TRAIL_HALF_WIDTH = 30;
+export const MAIN_TRAIL_HALF_WIDTH = 40;
+export const WEST_TRAIL_HALF_WIDTH = 30;
 
 function drawGroundAndPaths(scene: Phaser.Scene): void {
   // A textura não muda: ao voltar para a Floresta, reaproveita a já desenhada.
@@ -92,6 +123,17 @@ function paintGroundTexture(scene: Phaser.Scene): void {
   const image = context.createImageData(width, height);
   const random = createSeededRandom(2741);
 
+  const setPixel = (px: number, py: number, color: number): void => {
+    if (px < 0 || py < 0 || px >= width || py >= height) return;
+
+    const i = (py * width + px) * 4;
+
+    image.data[i] = (color >> 16) & 0xff;
+    image.data[i + 1] = (color >> 8) & 0xff;
+    image.data[i + 2] = color & 0xff;
+    image.data[i + 3] = 255;
+  };
+
   for (let py = 0; py < height; py++) {
     for (let px = 0; px < width; px++) {
       // Centro deste pixel no mundo.
@@ -101,8 +143,12 @@ function paintGroundTexture(scene: Phaser.Scene): void {
 
       let color = grassColor(px, py, roll);
 
-      // Trilha principal: borda escura, faixa média e terra clara no meio.
-      const mainEdge = MAIN_TRAIL_HALF_WIDTH - distanceToLine(x, y, MAIN_TRAIL);
+      // Beira irregular: a grama "invade" a trilha um pouco.
+      const wobble = Math.sin(py * 1.7 + px) * 4;
+
+      // Trilha principal: borda escura, terra avermelhada e musgo.
+      const mainEdge =
+        MAIN_TRAIL_HALF_WIDTH - distanceToLine(x, y, MAIN_TRAIL) + wobble;
 
       if (mainEdge >= 0) {
         color = dirtColor(mainEdge, roll);
@@ -110,47 +156,149 @@ function paintGroundTexture(scene: Phaser.Scene): void {
         // Trilha a oeste da vila, até o Selo Astral (Capítulo 5): mais
         // estreita e coberta de folhas, porque ninguém passa por ali há séculos.
         const westEdge =
-          WEST_TRAIL_HALF_WIDTH - distanceToLine(x, y, FOREST_WEST_TRAIL);
+          WEST_TRAIL_HALF_WIDTH - distanceToLine(x, y, FOREST_WEST_TRAIL) + wobble;
 
         if (westEdge >= 0) {
-          color = roll < 0.22 ? GROUND_COLORS.leaves : dirtColor(westEdge, roll);
+          color = roll < 0.25 ? GROUND_COLORS.moss : dirtColor(westEdge, roll);
         }
       }
 
-      const i = (py * width + px) * 4;
+      // Laguinho: barro com capim, areia, água e o fundo mais escuro.
+      const pond = pondEdge(x, y);
 
-      image.data[i] = (color >> 16) & 0xff;
-      image.data[i + 1] = (color >> 8) & 0xff;
-      image.data[i + 2] = color & 0xff;
-      image.data[i + 3] = 255;
+      if (pond < 1.16) {
+        if (pond >= 1.06) color = (px + py) % 3 === 0 ? GROUND_COLORS.grassLight : GROUND_COLORS.dirtEdge;
+        else if (pond >= 0.96) color = GROUND_COLORS.sand;
+        else if (pond >= 0.9) color = GROUND_COLORS.water;
+        else if (pond < 0.7 || (px + py) % 2 === 0) color = GROUND_COLORS.waterDeep;
+        else color = GROUND_COLORS.water;
+
+        // Brilhos na água.
+        if (pond < 0.88 && (px * 7 + py * 13) % 41 === 0) color = GROUND_COLORS.sparkle;
+      }
+
+      setPixel(px, py, color);
     }
+  }
+
+  // Pedras gastas no meio da trilha principal (calçamento antigo).
+  for (let i = 0; i < 260; i++) {
+    const t = random(1);
+    const segment = Math.min(MAIN_TRAIL.length - 2, Math.floor(t * (MAIN_TRAIL.length - 1)));
+    const a = MAIN_TRAIL[segment];
+    const b = MAIN_TRAIL[segment + 1];
+    const along = t * (MAIN_TRAIL.length - 1) - segment;
+    const side = (random(2) - 1) * (MAIN_TRAIL_HALF_WIDTH - 10);
+    const length = Math.hypot(b.x - a.x, b.y - a.y) || 1;
+    // Ponto na linha + deslocamento para o lado (perpendicular).
+    const x = a.x + (b.x - a.x) * along - ((b.y - a.y) / length) * side;
+    const y = a.y + (b.y - a.y) * along + ((b.x - a.x) / length) * side;
+
+    paintStone(setPixel, Math.round(x / PIXEL_SCALE), Math.round(y / PIXEL_SCALE), random);
+  }
+
+  // Vitórias-régias no laguinho (algumas com flor).
+  for (let i = 0; i < 9; i++) {
+    const angle = random(Math.PI * 2);
+    const distance = 0.25 + random(0.5);
+    const x = POND.x + Math.cos(angle) * POND.rx * distance;
+    const y = POND.y + Math.sin(angle) * POND.ry * distance;
+
+    paintLilyPad(setPixel, Math.round(x / PIXEL_SCALE), Math.round(y / PIXEL_SCALE), i % 3 === 0);
+  }
+
+  // Florzinhas na grama.
+  for (let i = 0; i < 500; i++) {
+    const x = random(WORLD_WIDTH);
+    const y = random(WORLD_HEIGHT);
+
+    if (
+      distanceToLine(x, y, MAIN_TRAIL) < MAIN_TRAIL_HALF_WIDTH + 6 ||
+      distanceToLine(x, y, FOREST_WEST_TRAIL) < WEST_TRAIL_HALF_WIDTH + 6 ||
+      pondEdge(x, y) < 1.25
+    ) {
+      continue;
+    }
+
+    const colors = [GROUND_COLORS.flowerYellow, GROUND_COLORS.flowerPink, GROUND_COLORS.flowerWhite];
+    const px = Math.round(x / PIXEL_SCALE);
+    const py = Math.round(y / PIXEL_SCALE);
+
+    setPixel(px, py, colors[i % 3]);
+    setPixel(px + 1, py, GROUND_COLORS.flowerYellow);
   }
 
   context.putImageData(image, 0, 0);
   texture.refresh();
 }
 
+type SetPixel = (px: number, py: number, color: number) => void;
+
+/** Pedra oval (3 a 5 pixels) com contorno de terra e um brilho. */
+function paintStone(setPixel: SetPixel, cx: number, cy: number, random: (max: number) => number): void {
+  const rx = 2 + random(1.5);
+  const ry = 1.3 + random(1);
+  const color = random(1) < 0.5 ? GROUND_COLORS.stone : GROUND_COLORS.stoneGray;
+
+  for (let y = -4; y <= 4; y++) {
+    for (let x = -5; x <= 5; x++) {
+      const d = (x / rx) ** 2 + (y / ry) ** 2;
+
+      if (d <= 1) setPixel(cx + x, cy + y, color);
+      else if (d <= 1.9) setPixel(cx + x, cy + y, GROUND_COLORS.dirtEdge);
+    }
+  }
+
+  setPixel(cx - 1, cy - 1, GROUND_COLORS.stoneLight);
+
+  if (random(1) < 0.4) setPixel(cx + 1, cy, GROUND_COLORS.moss);
+}
+
+/** Folha redonda de vitória-régia, com recorte e (às vezes) uma flor rosa. */
+function paintLilyPad(setPixel: SetPixel, cx: number, cy: number, flower: boolean): void {
+  for (let y = -3; y <= 3; y++) {
+    for (let x = -5; x <= 5; x++) {
+      const d = (x / 4) ** 2 + (y / 2.4) ** 2;
+
+      if (d <= 1) setPixel(cx + x, cy + y, GROUND_COLORS.lily);
+      else if (d <= 1.6) setPixel(cx + x, cy + y, GROUND_COLORS.lilyEdge);
+    }
+  }
+
+  setPixel(cx + 1, cy - 1, GROUND_COLORS.lilyLight);
+  setPixel(cx - 2, cy, GROUND_COLORS.lilyLight);
+  // Recorte da folha (a água aparece).
+  setPixel(cx + 3, cy, GROUND_COLORS.water);
+  setPixel(cx + 2, cy, GROUND_COLORS.water);
+
+  if (flower) {
+    setPixel(cx - 1, cy - 1, GROUND_COLORS.flowerPink);
+    setPixel(cx, cy - 2, GROUND_COLORS.flowerPink);
+    setPixel(cx + 1, cy - 1, GROUND_COLORS.flowerPink);
+    setPixel(cx, cy - 1, GROUND_COLORS.flowerYellow);
+  }
+}
+
 /** Grama com manchas mais claras/escuras (pixels alternados) e pontinhos. */
 function grassColor(px: number, py: number, roll: number): number {
-  if (roll < 0.03) return GROUND_COLORS.grassLight;
-  if (roll < 0.06) return GROUND_COLORS.grassDark;
+  if (roll < 0.025) return GROUND_COLORS.grassLight;
+  if (roll < 0.05) return GROUND_COLORS.grassDark;
 
-  const patch = Math.sin(px / 23 + Math.sin(py / 17)) + Math.cos(py / 19 - px / 41);
+  const patch = Math.sin(px / 19 + Math.sin(py / 13)) + Math.cos(py / 17 - px / 31);
   const checker = (px + py) % 2 === 0;
-  const sparse = px % 2 === 0 && py % 2 === 0;
 
-  if ((patch > 1.3 && checker) || (patch > 0.9 && sparse)) return GROUND_COLORS.grassLight;
-  if ((patch < -1.4 && checker) || (patch < -1 && sparse)) return GROUND_COLORS.grassDark;
+  if (patch > 1.4 || (patch > 1.0 && checker)) return GROUND_COLORS.grassLight;
+  if (patch < -1.5 || (patch < -1.1 && checker)) return GROUND_COLORS.grassDark;
 
   return GROUND_COLORS.grass;
 }
 
 /** Terra da trilha; `edge` = distância (no mundo) até a beira. */
 function dirtColor(edge: number, roll: number): number {
-  if (edge < PIXEL_SCALE) return GROUND_COLORS.dirtEdge;
-  if (edge < PIXEL_SCALE * 2.5) return GROUND_COLORS.dirtMid;
-  if (roll < 0.08) return GROUND_COLORS.dirtLight;
-  if (roll < 0.12) return GROUND_COLORS.dirtMid;
+  if (edge < PIXEL_SCALE * 1.5) return GROUND_COLORS.dirtEdge;
+  if (roll < 0.1) return GROUND_COLORS.dirtEdge;
+  if (roll < 0.17) return GROUND_COLORS.dirtLight;
+  if (roll > 0.985) return GROUND_COLORS.moss;
 
   return GROUND_COLORS.dirt;
 }
@@ -175,6 +323,11 @@ function createTrees(
 
     // Mantém a clareira do chefe livre.
     if (Phaser.Math.Distance.Between(x, y, 850, 380) < 115) {
+      continue;
+    }
+
+    // Nada de árvore dentro (ou colada) no laguinho.
+    if (pondEdge(x, y + 20) < 1.4) {
       continue;
     }
 
@@ -213,6 +366,24 @@ function createTrees(
   return colliders;
 }
 
+/** A água do laguinho bloqueia a passagem (3 faixas cobrindo a oval). */
+function createPondColliders(scene: Phaser.Scene): Phaser.GameObjects.Rectangle[] {
+  const bands = [
+    { width: POND.rx * 1.75, height: POND.ry * 0.9 },
+    { width: POND.rx * 1.35, height: POND.ry * 1.45 },
+    { width: POND.rx * 0.8, height: POND.ry * 1.75 },
+  ];
+
+  return bands.map(({ width, height }) => {
+    const band = scene.add.rectangle(POND.x, POND.y, width, height, 0xffffff);
+
+    band.setVisible(false);
+    scene.physics.add.existing(band, true);
+
+    return band;
+  });
+}
+
 function createTree(
   scene: Phaser.Scene,
   x: number,
@@ -220,11 +391,17 @@ function createTree(
   size: number,
   images: Phaser.GameObjects.Image[],
 ): Phaser.GameObjects.Rectangle {
-  // Árvores em pixel art: as menores usam os desenhos menores
-  // (quadros 2 e 3 da folha), as maiores os grandes (0 e 1).
+  // Árvores em pixel art (folha "forest-trees"): 0-1 grandes redondas,
+  // 2-3 pequenas redondas, 4-5 pinheiros. Mais ou menos 1 em cada 3 vira
+  // pinheiro, para a mata ficar variada.
   const variant = Math.round(x + y) % 2;
+  // Sorteio fixo pela posição (sempre igual a cada partida), espalhado:
+  // árvores vizinhas ou na mesma fileira não caem todas como pinheiro.
+  const hash = Math.abs(Math.sin(x * 12.9898 + y * 78.233) * 43758.5453) % 1;
+  const isPine = hash < 0.3;
+  const kind = isPine ? 4 + variant : size < 1 ? 2 + variant : variant;
   // Cada árvore tem 3 quadros (inclinações para o vento, ver forestAmbience).
-  const frame = (size < 1 ? 2 + variant : variant) * TREE_LEAN_FRAMES;
+  const frame = kind * TREE_LEAN_FRAMES;
 
   // Linha 37 da arte = base do tronco, que fica no chão.
   const trunkBase = y + 23 * size;
@@ -282,6 +459,10 @@ function createLandmarks(scene: Phaser.Scene): ForestWorld["signs"] {
     })
     .setOrigin(0.5)
     .setDepth(2000);
+
+  // Sem placas escritas no chão: o nome da área aparece só ao entrar nela.
+  trail.setVisible(false);
+  forest.setVisible(false);
 
   return { trail, forest };
 }

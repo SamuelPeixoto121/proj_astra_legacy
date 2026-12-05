@@ -14,6 +14,8 @@ import { TREE_LEAN_FRAMES } from "./forest";
 
 /** Acima de tudo do mapa, abaixo da interface (HUD fica em 3000). */
 const TOP_DEPTH = 2600;
+/** Vaga-lumes: acima do filtro da noite (ver forestLighting). */
+const FIREFLY_DEPTH = 2690;
 /** Folha pousada: logo acima do chão. */
 const GROUND_DEPTH = 1;
 
@@ -204,7 +206,8 @@ export function createForestAmbience(
       image: scene.add
         .image(0, 0, "firefly")
         .setScale(PIXEL_SCALE - 1)
-        .setDepth(TOP_DEPTH)
+        // Acima do filtro da noite (forestLighting): brilham no escuro.
+        .setDepth(FIREFLY_DEPTH)
         .setBlendMode(Phaser.BlendModes.ADD),
       x: 0,
       y: 0,

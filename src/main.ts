@@ -75,7 +75,10 @@ function fitGameToScreen(): void {
 
   const width = box.clientWidth;
   const height = box.clientHeight;
-  const key = `${width}x${height}:${touchScreen.matches}`;
+  // A posição também entra: se a página rolar ou mudar o layout, a caixa
+  // anda e a Phaser precisa saber onde o canvas está agora.
+  const rect = box.getBoundingClientRect();
+  const key = `${width}x${height}:${touchScreen.matches}:${Math.round(rect.left + window.scrollX)},${Math.round(rect.top + window.scrollY)}`;
 
   if (key === fittedFor) {
     return;
@@ -94,6 +97,16 @@ function fitGameToScreen(): void {
   // então o definimos sempre aqui, do tamanho exato da caixa.
   game.canvas.style.width = `${width}px`;
   game.canvas.style.height = `${height}px`;
+
+  // Avisa a Phaser do novo tamanho na tela. Sem isso ela continua usando o
+  // tamanho antigo para saber onde o mouse está, e os cliques caem no lugar
+  // errado (ex.: botões do menu de pausa).
+  // (A Phaser só faz essa conta sozinha nos outros modos de escala.)
+  game.scale.updateBounds();
+  game.scale.displayScale.set(
+    game.scale.baseSize.width / game.scale.canvasBounds.width,
+    game.scale.baseSize.height / game.scale.canvasBounds.height,
+  );
 }
 
 // Confere a cada quadro (é barato): assim o jogo sempre acompanha a caixa,

@@ -1671,8 +1671,8 @@
   },
   "elder": {
     "file": "sprites/elder.png",
-    "frameWidth": 16,
-    "frameHeight": 17,
+    "frameWidth": 24,
+    "frameHeight": 27,
     "columns": 2,
     "anims": {
       "idle": {
@@ -1701,7 +1701,28 @@
     "file": "sprites/forest-trees.png",
     "frameWidth": 32,
     "frameHeight": 40,
-    "columns": 12,
+    "columns": 18,
+    "anims": {}
+  },
+  "forest-decor": {
+    "file": "sprites/forest-decor.png",
+    "frameWidth": 20,
+    "frameHeight": 16,
+    "columns": 13,
+    "anims": {}
+  },
+  "forest-canopy-top": {
+    "file": "sprites/forest-canopy-top.png",
+    "frameWidth": 96,
+    "frameHeight": 54,
+    "columns": 1,
+    "anims": {}
+  },
+  "forest-canopy-bottom": {
+    "file": "sprites/forest-canopy-bottom.png",
+    "frameWidth": 70,
+    "frameHeight": 34,
+    "columns": 1,
     "anims": {}
   },
   "ui-frame": {

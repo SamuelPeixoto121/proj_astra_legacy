@@ -16,8 +16,9 @@ import {
   type Anim,
 } from "./animations.ts";
 import * as props from "./props.ts";
-import { tree, smallTree } from "./procedural.ts";
+import { tree, smallTree, bush, rock } from "./procedural.ts";
 import * as ui from "./ui.ts";
+import * as decor from "./decor.ts";
 
 const ROOT = path.resolve(import.meta.dirname, "../..");
 const OUT_DIR = path.join(ROOT, "public/sprites");
@@ -98,12 +99,25 @@ saveFrameSheet("shrine", [props.shrine(false), props.shrine(true)]);
 // balançarem com o vento. Quadro = árvore * 3 + inclinação.
 saveFrameSheet(
   "forest-trees",
-  [tree(1), tree(2), smallTree(3), smallTree(4)].flatMap((t) => {
+  // Quadros 0-11: árvores redondas; 12-17: pinheiros (ver TREE_KINDS no jogo).
+  [tree(1), tree(2), smallTree(3), smallTree(4), decor.pine(5), decor.pine(6, 30)].flatMap((t) => {
     const padded = new PixelCanvas(32, 40);
     padded.draw(t, Math.floor((32 - t.width) / 2), 40 - t.height);
     return [0, 2, 3].map((amount) => lean(padded, amount, 31));
   }),
 );
+
+// Mata baixa da Floresta (ordem = DECOR_FRAMES em src/world/forestDecor.ts).
+saveFrameSheet("forest-decor", [
+  bush(11), bush(12), decor.flowerBush(13), decor.flowerBush(14),
+  decor.fern(1), decor.fern(2), decor.fern(3),
+  rock(21), rock(22), decor.stump(), decor.mushrooms(),
+  decor.reeds(1), decor.reeds(2),
+]);
+
+// Copas escuras do primeiro plano: canto grande (em cima) e pequeno (embaixo).
+saveFrameSheet("forest-canopy-top", [decor.canopyCorner(96, 54, 3)]);
+saveFrameSheet("forest-canopy-bottom", [decor.canopyCorner(70, 34, 8)]);
 
 // Interface do inventário (molduras esticáveis: ver UI_SLICES em ui.ts).
 saveFrameSheet("ui-frame", [ui.uiFrame()]);

@@ -1,5 +1,7 @@
 // Menu de pausa: abre por cima da área com Esc. A área fica pausada pelo
 // próprio Phaser (física, animações e ataques agendados congelam).
+// Mostra a missão atual num quadro embaixo do título (ela não fica na tela
+// durante o jogo).
 // Opções: Continuar / Opções (idioma, som, texto, daltônico) / Conquistas /
 // Tela inicial.
 // Esc também continua.
@@ -10,6 +12,7 @@ import { TEXTS, type Localized } from "../i18n/texts";
 import { LANGUAGE_CHANGED_EVENT } from "../i18n/page";
 import { audio } from "../audio/engine";
 import { progress } from "../systems/progress";
+import { isArenaActive } from "../systems/arena";
 import { Menu } from "../ui/Menu";
 import { OptionsPanel } from "../ui/OptionsPanel";
 import { fontPx } from "../systems/preferences";
@@ -19,6 +22,8 @@ import { PAUSE_SCENE_KEY, TITLE_SCENE_KEY } from "./areas";
 export interface PauseSceneData {
   /** Chave da cena da área que foi pausada. */
   areaKey: string;
+  /** Missão atual ("MISSÃO: ...\nobjetivo"), mostrada no menu. */
+  quest?: string;
 }
 
 /** Posição de "Opções" no menu (para voltar a ela ao fechar o painel). */
@@ -32,6 +37,8 @@ export class PauseScene extends Phaser.Scene {
 
   private overlay!: Phaser.GameObjects.Rectangle;
   private title!: Phaser.GameObjects.Text;
+  private questBox!: Phaser.GameObjects.Rectangle;
+  private questText!: Phaser.GameObjects.Text;
   private hint!: Phaser.GameObjects.Text;
   private menu!: Menu;
   private optionsPanel!: OptionsPanel;
@@ -61,6 +68,20 @@ export class PauseScene extends Phaser.Scene {
       })
       .setOrigin(0.5);
 
+    this.questBox = this.add
+      .rectangle(0, 0, 10, 10, 0x111710, 0.92)
+      .setStrokeStyle(2, 0xc2a76b, 0.9);
+
+    this.questText = this.add
+      .text(0, 0, data.quest ?? "", {
+        fontFamily: "Georgia, serif",
+        fontSize: "15px",
+        color: "#e9dfbf",
+        align: "center",
+        lineSpacing: 6,
+      })
+      .setOrigin(0.5);
+
     this.hint = this.add
       .text(0, 0, "", {
         fontFamily: "Georgia, serif",
@@ -82,8 +103,9 @@ export class PauseScene extends Phaser.Scene {
     );
 
     this.showMainMenu(0);
-    this.layout();
+    this.setQuestVisible(true);
     this.refreshTexts();
+    this.layout();
 
     this.scale.on("resize", this.layout, this);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
@@ -100,11 +122,32 @@ export class PauseScene extends Phaser.Scene {
   private layout(): void {
     const { width, height } = this.scale;
     const centerX = width / 2;
-    const menuTop = height * 0.42;
+    const boxWidth = Math.min(520, width - 40);
 
     this.overlay.setSize(width, height);
-    this.title.setPosition(centerX, height * 0.24);
-    this.menu.setPosition(centerX, menuTop);
+    this.questText.setWordWrapWidth(boxWidth - 40);
+
+    const boxHeight = this.questText.height + 24;
+
+    if (height >= 460) {
+      // Tela alta: título, missão embaixo dele e o menu embaixo da missão.
+      const titleY = height * 0.17;
+      const questY = titleY + 40 + boxHeight / 2;
+
+      this.title.setPosition(centerX, titleY);
+      this.placeQuest(centerX, questY, boxWidth, boxHeight);
+      this.menu.setPosition(centerX, Math.max(height * 0.42, questY + boxHeight / 2 + 40));
+    } else {
+      // Tela baixa (celular deitado): missão à esquerda, menu à direita.
+      const columnWidth = Math.min(boxWidth, width / 2 - 40);
+
+      this.questText.setWordWrapWidth(columnWidth - 30);
+
+      this.title.setPosition(centerX, height * 0.13);
+      this.placeQuest(width * 0.27, height * 0.52, columnWidth, this.questText.height + 24);
+      this.menu.setPosition(width * 0.72, height * 0.3);
+    }
+
     this.optionsPanel.setPosition(centerX, height / 2);
     this.achievementsPanel.layout();
     this.hint.setPosition(centerX, height - 30);
@@ -112,6 +155,12 @@ export class PauseScene extends Phaser.Scene {
 
   private refreshTexts(): void {
     this.title.setText(this.t(TEXTS.pause.title)).setFontSize(fontPx(40));
+    this.questText.setFontSize(fontPx(15));
+
+    // Fora da Arena, a missão segue o idioma atual (pode mudar em Opções).
+    if (!isArenaActive() && this.questText.text !== "") {
+      this.questText.setText(this.t(TEXTS.quests[progress.questStage]));
+    }
     this.hint.setFontSize(fontPx(14));
 
     this.hint.setText(
@@ -153,10 +202,12 @@ export class PauseScene extends Phaser.Scene {
   private openOptionsPanel(): void {
     this.menu.setOptions([]);
     this.title.setVisible(false);
+    this.setQuestVisible(false);
 
     this.optionsPanel.open(
       () => {
         this.title.setVisible(true);
+        this.setQuestVisible(true);
         this.showMainMenu(OPTIONS_OPTION_INDEX);
         this.refreshTexts();
         this.layout();
@@ -171,14 +222,29 @@ export class PauseScene extends Phaser.Scene {
   private openAchievementsPanel(): void {
     this.menu.setOptions([]);
     this.title.setVisible(false);
+    this.setQuestVisible(false);
 
     this.achievementsPanel.open(() => {
       this.title.setVisible(true);
+      this.setQuestVisible(true);
       this.showMainMenu(ACHIEVEMENTS_OPTION_INDEX);
       this.refreshTexts();
     });
 
     this.refreshTexts();
+  }
+
+  private placeQuest(x: number, y: number, boxWidth: number, boxHeight: number): void {
+    this.questText.setPosition(x, y);
+    this.questBox.setPosition(x, y).setSize(boxWidth, boxHeight).setOrigin(0.5);
+  }
+
+  /** O quadro da missão some enquanto Opções ou Conquistas estão abertos. */
+  private setQuestVisible(visible: boolean): void {
+    const hasQuest = this.questText.text !== "";
+
+    this.questBox.setVisible(visible && hasQuest);
+    this.questText.setVisible(visible && hasQuest);
   }
 
   private isPanelOpen(): boolean {

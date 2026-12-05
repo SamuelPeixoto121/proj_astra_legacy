@@ -28,6 +28,8 @@ function percent(fraction: number): number {
 
 export const TEXTS = {
   hud: {
+    /** Aviso quando a missão muda (o objetivo vem na linha de baixo). */
+    newObjective: { pt: "NOVO OBJETIVO", en: "NEW OBJECTIVE" },
     title: {
       pt: "ASTRA LEGACY  •  PRÓLOGO",
       en: "ASTRA LEGACY  •  PROLOGUE",

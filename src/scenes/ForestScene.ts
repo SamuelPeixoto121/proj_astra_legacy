@@ -36,6 +36,7 @@ import {
 } from "../systems/bosses";
 import { createForestWorld, type ForestWorld } from "../world/forest";
 import { createForestAmbience } from "../world/forestAmbience";
+import { createForestLighting } from "../world/forestLighting";
 import {
   createCorruptionBarrier,
   openCorruptionBarrier,
@@ -83,6 +84,9 @@ type KaelState =
   | "recovering"
   | "defeated";
 
+/** Onde o Ancião fica na vila. */
+const ELDER_POSITION = { x: 650, y: 960 } as const;
+
 export class ForestScene extends AreaScene {
   protected readonly areaId = "forest";
   protected readonly worldWidth = WORLD_WIDTH;
@@ -120,6 +124,35 @@ export class ForestScene extends AreaScene {
 
     // Folhas caindo das copas, rajadas de vento e vaga-lumes.
     createForestAmbience(this, trees);
+
+    // Noite na mata: filtro azulado, feixes de luz, luz quente em volta do
+    // herói e brilho azul nos cristais; copas escuras na frente da tela.
+    createForestLighting(this, [
+      {
+        x: () => this.player?.body.x ?? 0,
+        y: () => (this.player?.body.y ?? 0) - 6,
+        color: 0xffc070,
+        radius: 170,
+        alpha: 0.28,
+      },
+      {
+        x: SHRINE_POSITION.x,
+        y: SHRINE_POSITION.y - 42,
+        color: 0x5ae6f5,
+        radius: 110,
+        alpha: 0.35,
+        pulse: true,
+      },
+      {
+        // Cristal do cajado do Ancião.
+        x: ELDER_POSITION.x - 33,
+        y: ELDER_POSITION.y - 56,
+        color: 0x5ae6f5,
+        radius: 46,
+        alpha: 0.45,
+        pulse: true,
+      },
+    ]);
 
     this.signs = signs;
 
@@ -202,7 +235,7 @@ export class ForestScene extends AreaScene {
   }
 
   protected createActors(): void {
-    this.elder = createElder(this, 650, 960);
+    this.elder = createElder(this, ELDER_POSITION.x, ELDER_POSITION.y);
 
     this.wolf = spawnEnemy(this, "wolf", 850, 790);
 

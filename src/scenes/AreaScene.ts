@@ -79,6 +79,7 @@ import {
   type PlayerSprite,
 } from "../characters/player";
 import { fadeOccluders } from "../world/seeThrough";
+import { ToastText } from "../ui/toastText";
 import {
   animateMovement,
   getPixelSprite,
@@ -214,10 +215,11 @@ export abstract class AreaScene extends Phaser.Scene {
 
   private hudGraphics!: Phaser.GameObjects.Graphics;
   /** "NV 3" ao lado das poções. */
-  private levelText!: Phaser.GameObjects.Text;
   /** Arena: cronômetro no topo da tela (só existe durante a Arena). */
   private arenaTimerText?: Phaser.GameObjects.Text;
   private questText!: Phaser.GameObjects.Text;
+  /** Missão já mostrada (para avisar só quando ela muda). */
+  private shownQuestStage?: string;
   private interactionHint!: Phaser.GameObjects.Text;
 
   private dialoguePanel!: Phaser.GameObjects.Rectangle;
@@ -330,9 +332,7 @@ export abstract class AreaScene extends Phaser.Scene {
   }
 
   /** Chamado depois que um inimigo comum é derrotado. */
-  protected onEnemyDefeated(enemy: Enemy): void {
-    this.statusText.setText(this.t(TEXTS.enemies[enemy.kind].defeated));
-  }
+  protected onEnemyDefeated(_enemy: Enemy): void {}
 
   // ---------------------------------------------------------------------------
   // Criação da área
@@ -576,6 +576,7 @@ export abstract class AreaScene extends Phaser.Scene {
 
   private handleResize(gameSize: Phaser.Structs.Size): void {
     this.cameras.main.setSize(gameSize.width, gameSize.height);
+    this.statusText.setX(gameSize.width / 2);
 
     this.placeDialogue();
 
@@ -589,14 +590,16 @@ export abstract class AreaScene extends Phaser.Scene {
   // ---------------------------------------------------------------------------
 
   private createInterface(): void {
-    this.statusText = this.add
-      .text(20, 18, "", {
-        fontFamily: "Georgia, serif",
-        fontSize: "14px",
-        color: "#e9dfbf",
-        backgroundColor: "#15231bd9",
-        padding: { x: 12, y: 9 },
-      })
+    // Avisos curtos no topo da tela, que somem sozinhos (ver ui/toastText).
+    this.statusText = new ToastText(this, this.scale.width / 2, 18, {
+      fontFamily: "Georgia, serif",
+      fontSize: "14px",
+      color: "#e9dfbf",
+      align: "center",
+      backgroundColor: "#111710e0",
+      padding: { x: 14, y: 8 },
+    })
+      .setOrigin(0.5, 0)
       .setScrollFactor(0)
       .setDepth(3000);
 
@@ -604,29 +607,9 @@ export abstract class AreaScene extends Phaser.Scene {
     this.hudGraphics.setScrollFactor(0);
     this.hudGraphics.setDepth(3000);
 
-    this.levelText = this.add
-      .text(330, 54, "", {
-        fontFamily: "Georgia, serif",
-        fontSize: "14px",
-        fontStyle: "bold",
-        color: "#ffd36b",
-        backgroundColor: "#111710e6",
-        padding: { x: 8, y: 4 },
-      })
-      .setScrollFactor(0)
-      .setDepth(3000);
-
-    this.questText = this.add
-      .text(20, 112, "", {
-        fontFamily: "Georgia, serif",
-        fontSize: "14px",
-        color: "#f0dfac",
-        backgroundColor: "#15231bd9",
-        padding: { x: 12, y: 9 },
-        wordWrap: { width: 360 },
-      })
-      .setScrollFactor(0)
-      .setDepth(3000);
+    // A missão não fica na tela: aparece no menu de pausa (Esc) e num aviso
+    // quando muda. Este texto só guarda a missão atual.
+    this.questText = this.add.text(0, 0, "").setVisible(false);
 
     this.interactionHint = this.add
       .text(0, 0, "", {
@@ -700,10 +683,6 @@ export abstract class AreaScene extends Phaser.Scene {
    */
   private applyTextSize(): void {
     this.statusText.setFontSize(fontPx(14));
-    this.levelText.setFontSize(fontPx(14));
-    this.questText
-      .setFontSize(fontPx(14))
-      .setWordWrapWidth(Math.round(360 * getTextScale()));
     this.interactionHint.setFontSize(fontPx(14));
     this.dialogueName.setFontSize(fontPx(17));
     this.dialogueText.setFontSize(fontPx(16));
@@ -732,21 +711,19 @@ export abstract class AreaScene extends Phaser.Scene {
       .setPosition(width - 40, top + panelHeight - Math.round(23 * scale));
   }
 
-  /** Altura (y) da barra de vida: logo abaixo do texto de status. */
-  private getHudBarY(): number {
-    return Math.round(this.statusText.y + this.statusText.height + 1);
-  }
-
   /** Escolhe o texto no idioma atual. */
   protected t<T>(text: Localized<T>): T {
     return text[progress.language];
   }
 
+  /**
+   * HUD enxuto: só a barra de vida e as poções, no canto de cima. Nível e
+   * experiência ficam na tela de equipamento (Tab); a missão, na pausa (Esc).
+   */
   private drawHud(): void {
     this.hudGraphics.clear();
 
-    // Tudo abaixo do texto de status (que cresce com "Texto: grande").
-    const barY = this.getHudBarY();
+    const barY = 20;
 
     this.hudGraphics.fillStyle(0x111710, 0.9);
     this.hudGraphics.fillRoundedRect(20, barY, 224, 24, 5);
@@ -762,27 +739,6 @@ export abstract class AreaScene extends Phaser.Scene {
       this.hudGraphics.fillRect(24, barY + 4, healthWidth, 16);
     }
 
-    // Barra de XP embaixo da vida (cheia no nível máximo).
-    const { level, current, needed } = getLevelProgress();
-    const xpWidth = needed > 0 ? 216 * (current / needed) : 216;
-
-    this.hudGraphics.fillStyle(0x111710, 0.9);
-    this.hudGraphics.fillRoundedRect(20, barY + 26, 224, 10, 3);
-    this.hudGraphics.fillStyle(0x3a3220, 1);
-    this.hudGraphics.fillRect(24, barY + 28, 216, 6);
-
-    if (xpWidth > 0) {
-      this.hudGraphics.fillStyle(0xe0b84f, 1);
-      this.hudGraphics.fillRect(24, barY + 28, xpWidth, 6);
-    }
-
-    this.levelText
-      .setText(this.t(TEXTS.level.hud(level, progress.newGamePlus)))
-      .setY(barY);
-
-    // A missão fica embaixo das barras.
-    this.questText.setY(barY + 58);
-
     // Poções ao lado da barra de vida (cheias e vazias).
     this.hudGraphics.fillStyle(0x111710, 0.9);
     this.hudGraphics.fillRoundedRect(250, barY, POTION_STATS.max * 22 + 6, 24, 5);
@@ -793,36 +749,22 @@ export abstract class AreaScene extends Phaser.Scene {
   }
 
   protected updateQuestDisplay(): void {
-    if (isArenaActive()) {
-      this.questText.setText(this.getArenaText(TEXTS.arena.quest));
-      this.statusText.setText(this.t(TEXTS.arena.status));
-      return;
+    const quest = isArenaActive()
+      ? this.getArenaText(TEXTS.arena.quest)
+      : this.t(TEXTS.quests[progress.questStage]);
+    const stageKey = isArenaActive() ? "arena" : progress.questStage;
+
+    this.questText.setText(quest);
+
+    // Missão nova (não na primeira vez nem ao trocar o idioma): aviso curto
+    // com o objetivo. A missão completa fica no menu de pausa.
+    if (this.shownQuestStage !== undefined && this.shownQuestStage !== stageKey) {
+      const objective = quest.split("\n").slice(1).join(" ") || quest;
+
+      this.statusText.setText(`${this.t(TEXTS.hud.newObjective)}\n${objective}`);
     }
 
-    const stage = progress.questStage;
-
-    this.questText.setText(this.t(TEXTS.quests[stage]));
-
-    // Capítulo 1: depois de Kael ("ruins"). Capítulo 2: depois do portal.
-    if (this.victory) {
-      this.statusText.setText(this.t(TEXTS.hud.victory));
-    } else if (stage === "complete") {
-      this.statusText.setText(this.t(TEXTS.hud.chapterComplete));
-    } else if (reachedStage("return2")) {
-      this.statusText.setText(this.t(TEXTS.hud.chapter6Title));
-    } else if (reachedStage("return")) {
-      this.statusText.setText(this.t(TEXTS.hud.chapter5Title));
-    } else if (reachedStage("portal3")) {
-      this.statusText.setText(this.t(TEXTS.hud.chapter4Title));
-    } else if (reachedStage("portal2")) {
-      this.statusText.setText(this.t(TEXTS.hud.chapter3Title));
-    } else if (reachedStage("portal")) {
-      this.statusText.setText(this.t(TEXTS.hud.chapter2Title));
-    } else if (reachedStage("ruins")) {
-      this.statusText.setText(this.t(TEXTS.hud.chapterTitle));
-    } else {
-      this.statusText.setText(this.t(TEXTS.hud.title));
-    }
+    this.shownQuestStage = stageKey;
   }
 
   /** Mostra a dica de interação (ex.: "E • Conversar") num ponto do mapa. */
@@ -1071,7 +1013,6 @@ export abstract class AreaScene extends Phaser.Scene {
     createImpactEffect(this, container.x, container.y - 10, 0x7dff9a, 10, 30);
     showDamageNumber(this, container.x, container.y - 15, heal, "#7dff9a", "+");
 
-    this.statusText.setText(this.t(TEXTS.potions.drank(heal)));
     this.drawHud();
   }
 
@@ -1219,12 +1160,8 @@ export abstract class AreaScene extends Phaser.Scene {
 
     if (target) {
       this.hitEnemy(target);
-    } else if (!this.attackSpecialTarget() && !deflected) {
-      this.statusText.setText(this.t(TEXTS.combat.missed));
-    }
-
-    if (deflected) {
-      this.statusText.setText(this.t(TEXTS.combat.deflected));
+    } else {
+      this.attackSpecialTarget();
     }
   }
 
@@ -1445,8 +1382,6 @@ export abstract class AreaScene extends Phaser.Scene {
 
     createImpactEffect(this, x, y, colors.impact);
     showDamageNumber(this, x, y, damage, colors.damageText);
-
-    this.statusText.setText(this.t(TEXTS.enemies[enemy.kind].hit(damage)));
 
     drawEnemyHealthBar(enemy);
     if (enemy.health <= 0) {
@@ -1684,7 +1619,6 @@ export abstract class AreaScene extends Phaser.Scene {
     const damage = getHeroStats().attackDamage;
 
     if (!this.isTargetInFront(x, y, boss.hitRange)) {
-      this.statusText.setText(this.t(texts.missed));
       return false;
     }
 
@@ -1693,8 +1627,6 @@ export abstract class AreaScene extends Phaser.Scene {
 
     createImpactEffect(this, x, y, style.impactColor);
     showDamageNumber(this, x, y, damage, style.damageTextColor);
-
-    this.statusText.setText(this.t(texts.hit(damage)));
 
     // O chefe pisca ao ser atingido.
     const { container } = boss.sprite;
@@ -1770,8 +1702,6 @@ export abstract class AreaScene extends Phaser.Scene {
 
     this.playerHealth = Math.max(0, this.playerHealth - amount);
     this.drawHud();
-
-    this.statusText.setText(this.t(TEXTS.combat.playerHurt(amount)));
 
     // O herói pisca em branco e depois duas vezes ao receber dano.
     animatePlayerHurt(this.player);
@@ -1895,7 +1825,10 @@ export abstract class AreaScene extends Phaser.Scene {
 
   /** Pausa esta área e abre o menu de pausa por cima. */
   private openPauseMenu(): void {
-    const data: PauseSceneData = { areaKey: this.scene.key };
+    const data: PauseSceneData = {
+      areaKey: this.scene.key,
+      quest: this.questText.text,
+    };
 
     this.scene.launch(PAUSE_SCENE_KEY, data);
     this.scene.pause();

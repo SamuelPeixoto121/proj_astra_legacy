@@ -413,9 +413,10 @@ export function kaelAnims(): Anim[] {
 // ---------- Ancião ----------
 
 export function elderAnims(): Anim[] {
-  const a = new PixelCanvas(16, 17);
+  // Respira devagar (sobe 1 pixel) e o cristal do cajado pisca.
+  const a = new PixelCanvas(24, 27);
   a.draw(elder(), 0, 1);
-  const b = new PixelCanvas(16, 17);
+  const b = new PixelCanvas(24, 27);
   b.draw(recolor(elder(), { [P.ciano]: P.branco, [P.azul]: P.ciano }), 0, 0);
   return [{ name: "idle", fps: 2, frames: [a, b] }];
 }
