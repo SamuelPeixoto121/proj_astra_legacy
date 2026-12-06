@@ -89,12 +89,42 @@ export function ruinsGround(width: number, height: number, pathX: number): Pixel
   bricks(c, 0, wall, width, height - wall, 16, 8, { base: "#2f434d", light: "#44606b", dark: "#243540", deep: "#152129" }, rnd);
   // trilha central: lajes maiores e mais claras
   bricks(c, pathX - 32, wall + 2, 64, height - wall - 2, 16, 16, STONE, rnd);
-  for (let n = 0; n < Math.floor(width * height / 960); n++) {
+  for (let n = 0; n < Math.floor(width * height / 620); n++) {
     moss(c, Math.floor(rnd() * width), wall + 6 + Math.floor(rnd() * (height - wall - 6)), 3 + Math.floor(rnd() * 4), 1000 + n, 0.7);
   }
   for (let n = 0; n < Math.floor(width * height / 4300); n++) {
     const x = Math.floor(rnd() * width), y = wall + 10 + Math.floor(rnd() * (height - wall - 10));
     for (let k = 0; k < 6; k++) c.set(x + k, y + (k % 2), "#152129");
+  }
+  // rachaduras compridas
+  for (let n = 0; n < Math.floor(width * height / 2600); n++) {
+    let x = Math.floor(rnd() * width), y = wall + 8 + Math.floor(rnd() * (height - wall - 8));
+    const len = 8 + Math.floor(rnd() * 16), dir = rnd() < 0.5 ? 1 : -1;
+    for (let k = 0; k < len; k++) {
+      c.set(x, y, "#152129");
+      if (k % 3 === 0) c.set(x, y + 1, "#1b2a33");
+      x += rnd() < 0.55 ? dir : 0;
+      y += 1;
+    }
+  }
+  // poças de água parada com um brilho
+  for (let n = 0; n < Math.floor(width * height / 9000); n++) {
+    const px = 14 + Math.floor(rnd() * (width - 28)), py = wall + 16 + Math.floor(rnd() * (height - wall - 24));
+    const rx = 4 + Math.floor(rnd() * 6), ry = 2 + Math.floor(rnd() * 3);
+    for (let j = -ry; j <= ry; j++) for (let i = -rx; i <= rx; i++) {
+      const d = (i * i) / (rx * rx) + (j * j) / (ry * ry);
+      if (d <= 1) c.set(px + i, py + j, d > 0.6 ? "#1f4f78" : "#2d6e8e");
+      else if (d <= 1.35) c.set(px + i, py + j, "#152129");
+    }
+    c.set(px - 1, py - 1, "#9fe8ff");
+    c.set(px + 1, py, "#5ae6f5");
+  }
+  // pedrinhas e tijolos soltos no chão
+  for (let n = 0; n < Math.floor(width * height / 700); n++) {
+    const x = Math.floor(rnd() * width), y = wall + 8 + Math.floor(rnd() * (height - wall - 8));
+    const w = 2 + Math.floor(rnd() * 2), h = 1 + Math.floor(rnd() * 2);
+    rect(c, x, y + h, w, 1, "#152129");
+    rect(c, x, y, w, h, rnd() < 0.5 ? "#5d7a85" : "#44606b");
   }
   // manchas de ferrugem/brasa, como nas referências
   for (let n = 0; n < Math.floor(width * height / 1450); n++) {
@@ -211,6 +241,48 @@ export function ruinsAltar(): PixelCanvas {
   for (let i = 0; i < 5; i++) c.set(8 + i * 15, 23, rune);
   moss(c, 2, 18, 72, 304, 0.3);
   outline(c, WALL_OUTLINE);
+  return c;
+}
+
+/** Monte de entulho: blocos empilhados (grande, para dar volume ao chão). */
+export function ruinsHeap(seed: number): PixelCanvas {
+  const rnd = seededRandom(seed);
+  const c = new PixelCanvas(38, 20);
+  const rows: [number, number][] = [[3, 11], [6, 8], [9, 5]];
+
+  rows.forEach(([count, h], r) => {
+    const y = 20 - rows.slice(0, r + 1).reduce((a, [, rh]) => a + rh, 0) + r * 2;
+    for (let i = 0; i < count; i++) {
+      const w = 7 + Math.floor(rnd() * 5);
+      const x = 2 + Math.floor(((38 - 4 - w) * (i + rnd() * 0.5)) / Math.max(1, count - 0.5)) + r * 2;
+      block(c, Math.min(x, 38 - w - 1), y + Math.floor(rnd() * 3), w, 4 + Math.floor(rnd() * 4), STONE, seed * 11 + r * 5 + i);
+    }
+  });
+  moss(c, 3, 6, 30, seed + 3, 0.3);
+  outline(c, STONE.deep);
+  return c;
+}
+
+/** Coluna caída no chão (deitada), com a ponta quebrada. */
+export function ruinsFallenColumn(seed: number): PixelCanvas {
+  const rnd = seededRandom(seed);
+  const w = 44, h = 15;
+  const c = new PixelCanvas(w, h);
+
+  for (let x = 4; x < w - 1; x++) {
+    // a ponta da direita é quebrada (irregular)
+    const cut = x > w - 8 ? Math.floor(rnd() * 3) : 0;
+    for (let y = 2 + cut; y < h - 2 - Math.floor(cut / 2); y++) {
+      const t = (y - 2) / (h - 4);
+      c.set(x, y, t < 0.25 ? STONE.light : t < 0.7 ? STONE.base : STONE.dark);
+    }
+  }
+  // sulcos ao longo da coluna e anéis
+  for (let x = 4; x < w - 3; x++) { c.set(x, 6, mix(STONE.base, STONE.dark, 0.45)); c.set(x, 9, mix(STONE.base, STONE.dark, 0.45)); }
+  for (const rx of [10, 11, 30, 31]) for (let y = 2; y < h - 2; y++) c.set(rx, y, STONE.dark);
+  block(c, 0, 1, 6, h - 2, STONE, seed + 1); // capitel
+  moss(c, 8, 2, 28, seed + 2, 0.35);
+  outline(c, STONE.deep);
   return c;
 }
 

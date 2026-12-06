@@ -50,12 +50,6 @@ const COLUMN_ROWS = [
 ];
 const COLUMN_OFFSET = 190;
 
-/** Entulho solto pelo chão (só decoração). */
-const RUBBLE: [number, number][] = [
-  [260, 760], [330, 300], [1080, 560], [1150, 840], [1000, 220],
-  [420, 520], [180, 440], [1240, 400], [520, 900], [880, 760],
-];
-
 export function createRuinsWorld(scene: Phaser.Scene): RuinsWorld {
   scene.add
     .image(0, 0, "ruins-ground", 0)
@@ -68,8 +62,10 @@ export function createRuinsWorld(scene: Phaser.Scene): RuinsWorld {
 
   obstacles.push(createAltar(scene, lights));
   obstacles.push(...createColumns(scene));
-  createRubble(scene);
-  obstacles.push(...createBraziers(scene, lights));
+  const braziers = createBraziers(scene, lights);
+
+  obstacles.push(...braziers);
+  obstacles.push(...createClutter(scene, [...obstacles]));
   createSconces(scene, lights);
 
   return { obstacles, sign: createSign(scene), lights };
@@ -137,16 +133,81 @@ function createColumns(scene: Phaser.Scene): Phaser.GameObjects.Rectangle[] {
   return obstacles;
 }
 
-function createRubble(scene: Phaser.Scene): void {
-  const random = createSeededRandom(17);
+/** Quadros de plantas e pedras da folha "forest-decor" (samambaias, arbustos...). */
+const PLANT_FRAMES = [4, 5, 6, 4, 5, 6, 10];
 
-  for (const [x, y] of RUBBLE) {
+/**
+ * Destroços e mato espalhados pelo mapa para o cenário ficar cheio: montes de
+ * entulho e colunas caídas (com colisão), pedras soltas e plantas crescendo
+ * entre as ruínas (só decoração). A trilha do meio fica sempre livre.
+ */
+function createClutter(
+  scene: Phaser.Scene,
+  existing: Phaser.GameObjects.Rectangle[],
+): Phaser.GameObjects.Rectangle[] {
+  const random = createSeededRandom(23);
+  const obstacles: Phaser.GameObjects.Rectangle[] = [];
+  // Lugares já ocupados (x, y, raio): não colocamos nada em cima.
+  const taken: { x: number; y: number; r: number }[] = existing.map((o) => ({
+    x: o.x,
+    y: o.y,
+    r: 55,
+  }));
+
+  const free = (x: number, y: number, r: number): boolean =>
+    !taken.some((t) => Math.hypot(t.x - x, (t.y - y) * 1.3) < t.r + r);
+
+  /** Sorteia `count` lugares livres, longe da trilha (`minOffset` px do meio). */
+  const scatter = (
+    count: number,
+    minOffset: number,
+    radius: number,
+    top: number,
+    make: (x: number, y: number) => void,
+  ): void => {
+    let placed = 0;
+
+    for (let tries = 0; tries < count * 60 && placed < count; tries++) {
+      const x = 50 + random(RUINS_WIDTH - 100);
+      const y = top + random(RUINS_HEIGHT - 60 - top);
+
+      if (Math.abs(x - PATH_X) < minOffset || !free(x, y, radius)) continue;
+
+      taken.push({ x, y, r: radius });
+      make(x, y);
+      placed++;
+    }
+  };
+
+  // flat = tudo isto fica sempre ATRÁS do personagem (pedras, mato, montes e
+  // colunas caídas), assim nada cobre o herói.
+  const put = (key: string, frame: number, x: number, y: number, flat = false): void => {
     scene.add
-      .image(x, y, "ruins-rubble", Math.floor(random(4)))
+      .image(x, y, key, frame)
       .setOrigin(0.5, 1)
       .setScale(PIXEL_SCALE)
-      .setDepth(y + FEET_DEPTH_OFFSET);
-  }
+      .setDepth(flat ? 2 : y + FEET_DEPTH_OFFSET);
+  };
+
+  // Colunas caídas e montes de entulho (grandes, bloqueiam a passagem).
+  scatter(5, 190, 62, 200, (x, y) => {
+    addShadow(scene, x, y - 4, 130, 3);
+    put("ruins-heaps", 3 + Math.floor(random(2)), x, y, true);
+    obstacles.push(addObstacle(scene, x, y - 14, 124, 28));
+  });
+  scatter(12, 170, 46, 190, (x, y) => {
+    addShadow(scene, x, y - 3, 100, 3);
+    put("ruins-heaps", Math.floor(random(3)), x, y, true);
+    obstacles.push(addObstacle(scene, x, y - 16, 104, 32));
+  });
+
+  // Pedras soltas (algumas perto da beira da trilha) e plantas.
+  scatter(44, 104, 22, 150, (x, y) => put("ruins-rubble", Math.floor(random(4)), x, y, true));
+  scatter(30, 112, 26, 150, (x, y) => {
+    put("forest-decor", PLANT_FRAMES[Math.floor(random(PLANT_FRAMES.length))], x, y, true);
+  });
+
+  return obstacles;
 }
 
 function createBraziers(scene: Phaser.Scene, lights: ForestLight[]): Phaser.GameObjects.Rectangle[] {

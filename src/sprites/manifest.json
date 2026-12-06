@@ -1746,6 +1746,13 @@
     "columns": 4,
     "anims": {}
   },
+  "ruins-heaps": {
+    "file": "sprites/ruins-heaps.png",
+    "frameWidth": 44,
+    "frameHeight": 20,
+    "columns": 5,
+    "anims": {}
+  },
   "ruins-altar": {
     "file": "sprites/ruins-altar.png",
     "frameWidth": 76,

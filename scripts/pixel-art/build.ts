@@ -128,6 +128,9 @@ saveFrameSheet("ruins-columns", [
   ruins.ruinsColumn(false, 3), ruins.ruinsColumn(false, 4), ruins.ruinsColumn(true, 5), ruins.ruinsColumn(true, 6),
 ]);
 saveFrameSheet("ruins-rubble", [ruins.ruinsRubble(21), ruins.ruinsRubble(22), ruins.ruinsRubble(23), ruins.ruinsRubble(24)]);
+saveFrameSheet("ruins-heaps", [
+  ruins.ruinsHeap(31), ruins.ruinsHeap(32), ruins.ruinsHeap(33), ruins.ruinsFallenColumn(41), ruins.ruinsFallenColumn(42),
+]);
 saveFrameSheet("ruins-altar", [ruins.ruinsAltar()]);
 saveAnimSheet("ruins-brazier", [{ name: "burn", fps: 7, frames: [0, 1, 2, 3].map(ruins.ruinsBrazier) }]);
 saveAnimSheet("ruins-sconce", [{ name: "burn", fps: 6, frames: [0, 1, 2, 3].map(ruins.ruinsSconce) }]);
