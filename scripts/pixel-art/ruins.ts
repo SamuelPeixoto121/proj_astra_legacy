@@ -192,7 +192,7 @@ export function ruinsRubble(seed: number): PixelCanvas {
 }
 
 /** Chama: `dx` e `tall` mudam de quadro para quadro e ela parece tremer. */
-function flame(c: PixelCanvas, cx: number, baseY: number, wide: number, dx: number, tall: number): void {
+export function flame(c: PixelCanvas, cx: number, baseY: number, wide: number, dx: number, tall: number): void {
   const f = ["#be4a2f", "#f77622", "#feae34", "#fee761"];
   rect(c, cx - wide / 2, baseY, wide, 3, f[0]);
   rect(c, cx - wide / 2 + 1 + dx, baseY - 2, wide - 2, 3, f[1]);
@@ -201,7 +201,7 @@ function flame(c: PixelCanvas, cx: number, baseY: number, wide: number, dx: numb
   c.set(cx - 1 + dx * 2, baseY - 5 - tall, f[1]);
 }
 
-const FLAME_FRAMES: [number, number][] = [[0, 0], [1, 1], [0, 2], [-1, 1]];
+export const FLAME_FRAMES: [number, number][] = [[0, 0], [1, 1], [0, 2], [-1, 1]];
 
 /** Braseiro de ferro aceso (4 quadros: a chama balança). */
 export function ruinsBrazier(frame: number): PixelCanvas {

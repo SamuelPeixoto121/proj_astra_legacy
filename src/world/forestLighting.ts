@@ -35,6 +35,13 @@ export interface ForestLight {
   alpha: number;
   /** Pulsa devagar (cristais). */
   pulse?: boolean;
+  /** Treme como fogo (tochas): varia depressa e sem ritmo certinho. */
+  flicker?: boolean;
+  /**
+   * Força da luz agora, de 0 (apagada) a 1 (normal); pode passar de 1 num
+   * clarão. Sem isto, a luz fica sempre em 1.
+   */
+  level?: () => number;
 }
 
 /** Feixes de luz fixos no mapa (topo do feixe). */
@@ -243,14 +250,28 @@ export function createForestLighting(
 
     lights.forEach((light, i) => {
       const glow = glows[i];
-      const pulse = light.pulse ? 0.8 + 0.2 * Math.sin(t * 2.2 + i) : 1;
+      const phase = i * 2.37;
+      // Fogo: três ondas rápidas somadas parecem aleatórias, sem ritmo.
+      const fire =
+        0.84 +
+        0.08 * Math.sin(t * 9 + phase) +
+        0.05 * Math.sin(t * 23 + phase * 1.7) +
+        0.03 * Math.sin(t * 41 + phase * 0.6);
+      const pulse = light.flicker
+        ? fire
+        : light.pulse
+          ? 0.8 + 0.2 * Math.sin(t * 2.2 + i)
+          : 1;
+      const level = light.level ? light.level() : 1;
 
       glow
+        .setScale((light.radius * (0.8 + 0.2 * Math.min(level, 1.3) * pulse)) / 64)
+        .setVisible(level > 0.01)
         .setPosition(
           Math.round(read(light.x) / PIXEL_SCALE) * PIXEL_SCALE,
           Math.round(read(light.y) / PIXEL_SCALE) * PIXEL_SCALE,
         )
-        .setAlpha(light.alpha * pulse);
+        .setAlpha(light.alpha * pulse * level);
     });
 
     // Feixes "respiram" devagar, cada um no seu ritmo.

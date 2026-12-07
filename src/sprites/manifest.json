@@ -1788,6 +1788,27 @@
       }
     }
   },
+  "forest-torch-unlit": {
+    "file": "sprites/forest-torch-unlit.png",
+    "frameWidth": 12,
+    "frameHeight": 30,
+    "columns": 1,
+    "anims": {}
+  },
+  "forest-torch": {
+    "file": "sprites/forest-torch.png",
+    "frameWidth": 12,
+    "frameHeight": 30,
+    "columns": 4,
+    "anims": {
+      "burn": {
+        "row": 0,
+        "frames": 4,
+        "fps": 7,
+        "loop": true
+      }
+    }
+  },
   "sentinel": {
     "file": "sprites/sentinel.png",
     "frameWidth": 80,

@@ -36,7 +36,8 @@ import {
 } from "../systems/bosses";
 import { createForestWorld, forestSurfaceAt, type ForestWorld } from "../world/forest";
 import { createForestAmbience } from "../world/forestAmbience";
-import { createForestLighting } from "../world/forestLighting";
+import { createForestLighting, type ForestLight } from "../world/forestLighting";
+import { createForestTorches } from "../world/forestTorches";
 import { createFootsteps } from "../world/footsteps";
 import {
   createCorruptionBarrier,
@@ -133,9 +134,20 @@ export class ForestScene extends AreaScene {
       forestSurfaceAt,
     );
 
+    // Tochas ao longo da trilha: acendem quando o herói chega perto e
+    // acrescentam a própria luz (que treme como fogo) à lista de luzes.
+    const torchLights: ForestLight[] = [];
+    const torchObstacles = createForestTorches(
+      this,
+      treeColliders,
+      () => this.player && { x: this.player.body.x, y: this.player.body.y },
+      torchLights,
+    );
+
     // Noite na mata: filtro azulado, feixes de luz, luz quente em volta do
     // herói e brilho azul nos cristais; copas escuras na frente da tela.
     createForestLighting(this, [
+      ...torchLights,
       {
         x: () => this.player?.body.x ?? 0,
         y: () => (this.player?.body.y ?? 0) - 6,
@@ -237,6 +249,7 @@ export class ForestScene extends AreaScene {
 
     return [
       ...treeColliders,
+      ...torchObstacles,
       this.northBarrier.collider,
       this.astralSeal.collider,
     ];
