@@ -22,6 +22,7 @@ import * as decor from "./decor.ts";
 import * as ruins from "./ruins.ts";
 import * as magic from "./magic.ts";
 import * as forestTorch from "./forestTorch.ts";
+import * as pond from "./pond.ts";
 
 const ROOT = path.resolve(import.meta.dirname, "../..");
 const OUT_DIR = path.join(ROOT, "public/sprites");
@@ -135,6 +136,7 @@ saveFrameSheet("ruins-heaps", [
 saveFrameSheet("ruins-altar", [ruins.ruinsAltar()]);
 saveAnimSheet("ruins-brazier", [{ name: "burn", fps: 7, frames: [0, 1, 2, 3].map(ruins.ruinsBrazier) }]);
 saveAnimSheet("ruins-sconce", [{ name: "burn", fps: 6, frames: [0, 1, 2, 3].map(ruins.ruinsSconce) }]);
+saveFrameSheet("pond-fish", [0, 1, 2].map(pond.pondFish));
 saveFrameSheet("forest-torch-unlit", [forestTorch.forestTorchUnlit()]);
 saveAnimSheet("forest-torch", [{ name: "burn", fps: 7, frames: [0, 1, 2, 3].map(forestTorch.forestTorchLit) }]);
 saveAnimSheet("sentinel", ruins.sentinelAnims());

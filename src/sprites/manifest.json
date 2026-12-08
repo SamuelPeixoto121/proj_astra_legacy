@@ -1788,6 +1788,13 @@
       }
     }
   },
+  "pond-fish": {
+    "file": "sprites/pond-fish.png",
+    "frameWidth": 16,
+    "frameHeight": 16,
+    "columns": 3,
+    "anims": {}
+  },
   "forest-torch-unlit": {
     "file": "sprites/forest-torch-unlit.png",
     "frameWidth": 12,

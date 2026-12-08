@@ -12,6 +12,7 @@ import { createSeededRandom, distanceToLine } from "./geometry";
 import { FEET_DEPTH_OFFSET, PIXEL_SCALE } from "../sprites/pixelSprites";
 import { registerOccluder } from "./seeThrough";
 import { createForestDecor } from "./forestDecor";
+import { createPondLife } from "./forestPond";
 
 export interface ForestWorld {
   /** Obstáculos das árvores, usados pela cena para criar as colisões. */
@@ -27,6 +28,8 @@ export interface ForestWorld {
 
 export function createForestWorld(scene: Phaser.Scene): ForestWorld {
   drawGroundAndPaths(scene);
+  // Água em movimento e peixe pulando (por cima do chão pintado).
+  createPondLife(scene);
   const trees: Phaser.GameObjects.Image[] = [];
   const treeColliders = [...createTrees(scene, trees), ...createPondColliders(scene)];
 
@@ -43,11 +46,11 @@ export const TREE_LEAN_FRAMES = 3;
 // Chão em pixel art: desenhado uma vez numa textura pequena (1 pixel da
 // textura = 1 pixel da arte) e mostrado ampliado PIXEL_SCALE vezes, para
 // combinar com os sprites dos personagens.
-const GROUND_TEXTURE = "forest-ground";
+export const GROUND_TEXTURE = "forest-ground";
 
 // Paleta Endesga 32 (a mesma dos sprites, ver scripts/pixel-art/palette.ts).
 // Tons fechados de mata densa: a luz (forestLighting) deixa tudo mais noturno.
-const GROUND_COLORS = {
+export const GROUND_COLORS = {
   grass: 0x265c42,
   grassLight: 0x3e8948,
   grassDark: 0x193c3e,
@@ -71,7 +74,7 @@ const GROUND_COLORS = {
 } as const;
 
 /** Laguinho a leste da trilha (água: não dá para atravessar). */
-export const POND = { x: 1150, y: 640, rx: 120, ry: 66 } as const;
+export const POND = { x: 1150, y: 640, rx: 165, ry: 92 } as const;
 
 /**
  * Distância "normalizada" até a borda do laguinho, com a margem ondulada:

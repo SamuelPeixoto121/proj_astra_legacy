@@ -22,6 +22,9 @@ const GROUND_DEPTH = 1;
 const LEAF_COUNT = 40;
 const FIREFLY_COUNT = 10;
 
+/** Chave (em scene.data) com a força da rajada agora: 0 = calmo, 1 = pico. */
+export const FOREST_GUST_KEY = "forest-gust";
+
 /** Vento (px/s para o lado): calmo e no pico de uma rajada. */
 const WIND = { calm: 12, gust: 95 };
 /** Intervalo entre rajadas (ms). */
@@ -268,6 +271,9 @@ export function createForestAmbience(
     const t = time / 1000;
     // 0 = calmo, 1 = pico da rajada.
     const gust = (wind.speed - WIND.calm) / (WIND.gust - WIND.calm);
+
+    // O laguinho (forestPond.ts) lê isto para agitar a água junto com o vento.
+    scene.data.set(FOREST_GUST_KEY, gust);
 
     // Folhas se soltam aos poucos; na rajada, bem mais.
     if (time >= nextDropAt) {
