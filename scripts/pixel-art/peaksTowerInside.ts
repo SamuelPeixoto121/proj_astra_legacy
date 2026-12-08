@@ -15,67 +15,153 @@ function stoneAt(x: number, y: number, bw: number, bh: number, light: number): s
 
 const ring = (theta: number, rx: number, ry: number, lift: number): [number, number] => [STAIRS.cx + rx * Math.cos(theta), STAIRS.cy + ry * Math.sin(theta) - lift];
 
-/** Desenha os degraus de trás (front=false) ou da frente (front=true). */
+const ln = (c: PixelCanvas, x0: number, y0: number, x1: number, y1: number, col: string): void => {
+  const n = Math.max(1, Math.ceil(Math.hypot(x1 - x0, y1 - y0)));
+  for (let i = 0; i <= n; i++) c0(c, Math.round(x0 + ((x1 - x0) * i) / n), Math.round(y0 + ((y1 - y0) * i) / n), col);
+};
+
+/** Pedra de bloco: cor própria por bloco, quina clara em cima/esquerda, sombra embaixo/direita. */
+function blockStone(x: number, y: number, bw: number, bh: number, shade: number, seed: number): string {
+  const course = Math.floor(y / bh), off = (course % 2) * (bw / 2) + hash(course, seed) * bw * 0.6;
+  const u = Math.floor(x + off), bx = Math.floor(u / bw), lx = u - bx * bw, ly = y - course * bh;
+  if (lx === 0 || ly === 0) return mix(ST.deep, "#0a0e1a", 0.45);
+  const id = hash(bx, course * 7 + seed);
+  let c = mix(mix(ST.dark, ST.mid, 0.15 + id * 0.6), ST.hi, Math.max(0, shade) * 0.5);
+  if (ly === 1 || lx === 1) c = mix(c, ST.hi, 0.3);
+  if (ly === bh - 1 || lx === bw - 1) c = mix(c, "#10162a", 0.32);
+  const r = hash(x * 3 + seed, y);
+  if (r < 0.07) c = mix(c, "#0a0e1a", 0.2); else if (r > 0.96) c = mix(c, "#ffffff", 0.14);
+  return c;
+}
+
+/** Laje do piso: pedras irregulares (pontos sorteados, a junta é a fronteira entre eles). */
+function flagAt(x: number, y: number): string {
+  const cw = 22, ch = 9, gx = Math.floor(x / cw), gy = Math.floor(y / ch);
+  let best = 1e9, second = 1e9, id = 0;
+  for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+    const px = (gx + dx + 0.1 + hash(gx + dx, gy + dy) * 0.8) * cw, py = (gy + dy + 0.1 + hash(gy + dy, gx + dx + 50) * 0.8) * ch;
+    const d = Math.hypot(x - px, (y - py) * 2.2);
+    if (d < best) { second = best; best = d; id = hash(gx + dx, (gy + dy) * 5); } else if (d < second) second = d;
+  }
+  if (second - best < 2.2) return ST.deep;
+  let col = mix(mix(ST.dark, ST.mid, id * 0.7), "#0a0e1a", 0.22);
+  if (second - best < 3.6) col = mix(col, ST.hi, 0.18);
+  return hash(x, y) < 0.08 ? mix(col, "#0a0e1a", 0.2) : col;
+}
+
+function glowWall(c: PixelCanvas, gx: number, gy: number, r: number, color: string, k: number): void {
+  for (let y = Math.max(0, Math.floor(gy - r)); y <= gy + r && y < c.height; y++) for (let x = Math.max(0, Math.floor(gx - r)); x <= gx + r && x < c.width; x++) {
+    const d = Math.hypot(x - gx, (y - gy) * 1.2) / r, cur = c.get(x, y);
+    if (d < 1 && typeof cur === "string") c.set(x, y, mix(cur, color, k * (1 - d) ** 2));
+  }
+}
+
+function archWindow(c: PixelCanvas, sx: number, sy: number): void {
+  const R = 8, h = 30;
+  const inside = (x: number, y: number, r: number): boolean => Math.abs(x - sx) <= r && (y >= sy + r || Math.hypot(x - sx, y - (sy + r)) <= r) && y <= sy + h;
+  for (let y = sy - 1; y <= sy + h + 3; y++) for (let x = sx - R - 3; x <= sx + R + 3; x++) {
+    if (inside(x, y, R + 2)) c0(c, x, y, blockStone(x, y, 5, 4, 0.5, 31));
+    if (inside(x, y, R - 2)) c0(c, x, y, mix("#8cc4ff", "#eaf6ff", (y - sy) / h));
+  }
+  rect(c, sx, sy + 4, 1, h - 4, ST.dark); rect(c, sx - R + 2, sy + 16, R * 2 - 3, 1, ST.dark);
+  rect(c, sx - R - 3, sy + h, R * 2 + 7, 3, ST.hi); rect(c, sx - R - 3, sy + h + 3, R * 2 + 7, 1, ST.deep);
+  glowWall(c, sx, sy + h + 6, 30, "#bfe0ff", 0.16);
+}
+
+function torch(c: PixelCanvas, sx: number, sy: number): void {
+  glowWall(c, sx, sy, 34, "#ffb060", 0.4);
+  rect(c, sx - 1, sy + 8, 3, 12, "#2a1f18"); rect(c, sx - 3, sy + 7, 7, 3, "#1c1c28"); rect(c, sx - 4, sy + 4, 9, 4, "#4a3a30"); rect(c, sx - 3, sy + 3, 7, 1, "#6a5848");
+  poly(c, [[sx - 4, sy + 4], [sx - 3, sy - 4], [sx, sy - 12], [sx + 3, sy - 4], [sx + 4, sy + 4]], "#ff8a20");
+  poly(c, [[sx - 2, sy + 3], [sx - 1, sy - 3], [sx, sy - 9], [sx + 2, sy - 3], [sx + 2, sy + 3]], "#ffc850");
+  poly(c, [[sx - 1, sy + 2], [sx, sy - 5], [sx + 1, sy + 2]], "#fff4b0");
+}
+
+function barrel(c: PixelCanvas, bx: number, by: number, w: number, h: number): void {
+  for (let j = 0; j < h; j++) {
+    const k = Math.sin((j / (h - 1)) * Math.PI), ww = Math.round(w * (0.82 + 0.18 * k)), x0 = Math.round(bx - ww / 2);
+    for (let i = 0; i < ww; i++) { const t = i / (ww - 1); c0(c, x0 + i, by + j, mix(i % 3 === 0 ? "#4a3220" : "#6a4a30", t < 0.4 ? "#a88458" : "#2a1c12", t < 0.4 ? 0.3 - t * 0.5 : (t - 0.4) * 0.8)); }
+  }
+  for (const hy of [3, h - 5]) { rect(c, bx - Math.round(w * 0.5), by + hy, w, 2, "#242634"); rect(c, bx - Math.round(w * 0.5), by + hy, w, 1, "#6a6e86"); }
+  disc(c, bx, by + 1, w * 0.42, 2.2, "#3a2818"); disc(c, bx, by, w * 0.42, 2.2, "#9a7a54"); disc(c, bx - 1, by - 0.5, w * 0.26, 1.2, "#b89868");
+}
+
+/** Corrimão de ferro: balaústres, mourões com bola e a barra por cima. */
+function railing(c: PixelCanvas, pts: { p: [number, number]; post: boolean }[]): void {
+  for (const { p, post } of pts) {
+    const x = Math.round(p[0]), y = Math.round(p[1]);
+    if (post) { rect(c, x - 1, y - 15, 3, 16, "#1c2030"); rect(c, x - 1, y - 15, 1, 15, "#6a728c"); disc(c, x, y - 16, 2.4, 2.4, "#2a2e44"); c0(c, x - 1, y - 17, "#9aa2bc"); }
+    else { rect(c, x, y - 11, 1, 12, "#1c2030"); c0(c, x - 1, y - 8, "#4a5270"); }
+  }
+  for (let i = 0; i + 1 < pts.length; i++) {
+    const [x0, y0] = pts[i].p, [x1, y1] = pts[i + 1].p;
+    ln(c, x0, y0 - 11, x1, y1 - 11, "#1c2030"); ln(c, x0, y0 - 12, x1, y1 - 12, "#2a2e44"); ln(c, x0, y0 - 13, x1, y1 - 13, "#7a82a0");
+  }
+}
+
+/** Desenha os degraus de trás (front=false) ou da frente (front=true), com o corrimão. */
 function steps(c: PixelCanvas, front: boolean): void {
   const { rxIn, ryIn, rxOut, ryOut, turns, rise, steps: N } = STAIRS;
+  const dl = (rise * turns) / N, thick = 6, down = 9;
+  const rail: { p: [number, number]; post: boolean }[] = [];
   for (let k = 0; k < N; k++) {
     const a = Math.PI / 2 + (k / N) * turns * Math.PI * 2, b = Math.PI / 2 + ((k + 1) / N) * turns * Math.PI * 2, m = (a + b) / 2;
     if ((Math.sin(m) >= 0) !== front) continue;
-    const lift = (rise * turns * (k + 0.5)) / N;
-    const pIn0 = ring(a, rxIn, ryIn, lift), pOut0 = ring(a, rxOut, ryOut, lift), pOut1 = ring(b, rxOut, ryOut, lift), pIn1 = ring(b, rxIn, ryIn, lift);
+    const lift = dl * (k + 0.5);
+    const i0 = ring(a, rxIn, ryIn, lift), o0 = ring(a, rxOut, ryOut, lift), o1 = ring(b, rxOut, ryOut, lift), i1 = ring(b, rxIn, ryIn, lift);
     const sh = -Math.cos(m) * 0.5 + 0.5;
-    const tread = mix(mix(ST.mid, ST.hi, 0.25 + 0.4 * sh), k % 2 ? "#f0f6ff" : "#34406a", k % 2 ? 0.14 : 0.18);
-    const skirtCol = mix(ST.dark, ST.mid, 0.25 + 0.3 * sh), down = 7;
-    // lateral visível: fora (frente) ou dentro (trás)
-    const e0 = front ? pOut0 : pIn0, e1 = front ? pOut1 : pIn1;
-    poly(c, [e0, e1, [e1[0], e1[1] + down], [e0[0], e0[1] + down]], skirtCol);
-    poly(c, [[e0[0], e0[1] + down - 1], [e1[0], e1[1] + down - 1], [e1[0], e1[1] + down], [e0[0], e0[1] + down]], ST.deep);
-    poly(c, [pIn0, pOut0, pOut1, pIn1], tread);
-    // quina clara (frente do degrau) e linha escura entre degraus
-    const nose = front ? [pOut0, pOut1] : [pIn0, pIn1];
-    for (let i = 0; i <= 6; i++) { const f = i / 6; c.set(Math.round(nose[0][0] + (nose[1][0] - nose[0][0]) * f), Math.round(nose[0][1] + (nose[1][1] - nose[0][1]) * f), "#e8f0fc"); }
-    for (let i = 0; i <= 10; i++) { const f = i / 10; c.set(Math.round(pIn0[0] + (pOut0[0] - pIn0[0]) * f), Math.round(pIn0[1] + (pOut0[1] - pIn0[1]) * f), ST.deep); }
-    // textura da pedra: manchas claras/escuras e rachaduras
+    const tread = mix(mix(ST.mid, ST.hi, 0.2 + 0.45 * sh), k % 2 ? "#e8f0fc" : "#34406a", k % 2 ? 0.1 : 0.16);
+    const side = mix(ST.dark, ST.mid, 0.2 + 0.35 * sh);
+    const e0 = front ? o0 : i0, e1 = front ? o1 : i1;
+    // lateral da laje (parede da escada): blocos
+    poly(c, [e0, e1, [e1[0], e1[1] + down], [e0[0], e0[1] + down]], side);
+    ln(c, e0[0], e0[1] + down, e1[0], e1[1] + down, "#0a0e1a"); ln(c, e0[0], e0[1] + 1, e1[0], e1[1] + 1, mix(side, ST.hi, 0.3));
+    ln(c, e0[0], e0[1], e0[0], e0[1] + down, ST.deep);
+    // espelho (frente do degrau) e piso
+    poly(c, [i0, o0, [o0[0], o0[1] + thick], [i0[0], i0[1] + thick]], mix(tread, "#141a34", 0.42));
+    poly(c, [i0, o0, o1, i1], tread);
+    ln(c, i0[0], i0[1], o0[0], o0[1], mix(tread, "#ffffff", 0.45)); ln(c, i0[0], i0[1] + thick, o0[0], o0[1] + thick, ST.deep);
+    
+    // gasto no meio, manchas e rachaduras
     const lerp = (p: [number, number], q: [number, number], f: number): [number, number] => [p[0] + (q[0] - p[0]) * f, p[1] + (q[1] - p[1]) * f];
-    for (let q = 0; q < 14; q++) {
-      const u = hash(k, q * 3 + 1), v = hash(k, q * 3 + 2), pt = lerp(lerp(pIn0, pOut0, v), lerp(pIn1, pOut1, v), u);
-      c.set(Math.round(pt[0]), Math.round(pt[1]), q % 3 === 0 ? mix(tread, "#ffffff", 0.22) : mix(tread, "#141a34", 0.25));
+    for (let q = 0; q < 22; q++) {
+      const u = hash(k, q * 3 + 1), v = hash(k, q * 3 + 2), pt = lerp(lerp(i0, o0, v), lerp(i1, o1, v), u);
+      c0(c, Math.round(pt[0]), Math.round(pt[1]), q % 3 === 0 ? mix(tread, "#ffffff", 0.25) : mix(tread, "#141a34", 0.28));
     }
-    if (hash(k, 77) < 0.3) { const f0 = hash(k, 78) * 0.5 + 0.2, a0 = lerp(lerp(pIn0, pOut0, 0.3), lerp(pIn1, pOut1, 0.3), f0); for (let i = 0; i < 5; i++) c.set(Math.round(a0[0] + i), Math.round(a0[1] + (i % 2) + Math.floor(i / 2)), "#2a3252"); }
-    // balaústre de pedra na borda de fora (um poste a cada dois degraus)
-    if (k % 2 === 0) {
-      const mx = Math.round((pOut0[0] + pOut1[0]) / 2), my = Math.round((pOut0[1] + pOut1[1]) / 2);
-      rect(c, mx - 1, my - 7, 3, 8, mix(ST.light, ST.hi, 0.3)); rect(c, mx + 1, my - 7, 1, 8, ST.dark); rect(c, mx - 2, my - 9, 5, 3, ST.hi); rect(c, mx - 2, my - 7, 5, 1, ST.dark);
-      const nA = (k + 2) / N * turns * Math.PI * 2 + Math.PI / 2, liftN = (rise * turns * (k + 2.5)) / N, nx = ring(nA, rxOut, ryOut, liftN);
-      if (k + 2 < N) for (let i = 1; i < 8; i++) { const f = i / 8; c.set(Math.round(mx + (nx[0] - mx) * f), Math.round(my - 6 + (nx[1] - 6 + 7 - (my - 6)) * f * 0.0 + (nx[1] - my) * f - 1), mix(ST.light, ST.hi, 0.5)); }
-    }
-    // desgaste e gelo
-    if (hash(k, 3) < 0.3) { const f = 0.3 + hash(k, 5) * 0.5; const px = Math.round(pIn0[0] + (pOut1[0] - pIn0[0]) * f), py = Math.round(pIn0[1] + (pOut1[1] - pIn0[1]) * f); rect(c, px, py, 3, 1, "#d8e8f8"); }
+    if (hash(k, 77) < 0.4) { const p0 = lerp(lerp(i0, o0, 0.3), lerp(i1, o1, 0.3), hash(k, 78) * 0.6 + 0.1); for (let i = 0; i < 7; i++) c0(c, Math.round(p0[0] + i), Math.round(p0[1] + ((i * 5) % 3) - 1), "#252c4a"); }
+    if (hash(k, 91) < 0.25) { const p0 = lerp(lerp(i0, o0, 0.6), lerp(i1, o1, 0.6), 0.5); rect(c, Math.round(p0[0]), Math.round(p0[1]), 3, 1, mix(tread, "#5a7a5c", 0.5)); }
+    if (hash(k, 3) < 0.35) { const p0 = lerp(lerp(i0, o0, 0.8), lerp(i1, o1, 0.8), 0.3 + hash(k, 5) * 0.4); rect(c, Math.round(p0[0]), Math.round(p0[1]), 4, 1, "#dcecfa"); }
+    rail.push({ p: ring((a + b) / 2, rxOut + 1, ryOut + 1, lift), post: k % 5 === 0 });
   }
+  if (rail.length) railing(c, rail);
 }
 
 /** Quadros: [fundo (parede, chão, degraus de trás), pilar com a portinha, degraus da frente]. */
 export function towerStairs(): PixelCanvas[] {
   const { cx, cy, rxIn, ryIn } = STAIRS;
   const bg = new PixelCanvas(W, H), pillar = new PixelCanvas(W, H), front = new PixelCanvas(W, H);
-  const RX = 106, RY = 40;
+  const RX = 124, RY = 44;
   for (let x = 0; x < W; x++) {
     const e = (x - cx) / RX;
     if (Math.abs(e) > 1) continue;
     const f = Math.sqrt(1 - e * e), top = cy - RY * f, bottom = cy + RY * f;
     for (let y = 0; y < H; y++) {
-      if (y < top) { // parede curva
-        let col = stoneAt(x, y, 12, 7, 0.1 - (e + 1) * 0.12);
-        if (Math.abs(e) > 0.55) col = mix(col, ST.deep, (Math.abs(e) - 0.55) * 1.3);
-        c0(bg, x, y, mix(col, "#05070c", 0.25 + (1 - y / top) * 0.35));
-      } else if (y <= bottom) { // piso de lajes
-        const tile = ((x >> 4) + (y >> 3)) & 1, seam = x % 16 === 0 || y % 8 === 0;
-        c0(bg, x, y, seam ? ST.deep : mix(tile ? ST.dark : ST.mid, "#0a0e1a", 0.28 + (Math.abs(e) * 0.3) + hash(x >> 2, y >> 2) * 0.08));
-      }
+      if (y < top - 4) { // parede de blocos, mais escura no teto e nas bordas
+        let col = blockStone(x, y, 14, 8, 0.35 - Math.abs(e) * 0.5, 3);
+        if (hash(x >> 3, y >> 2) > 0.93 && y > 60) col = mix(col, "#3a5a44", 0.25); // musgo
+        col = mix(col, ST.deep, Math.max(0, Math.abs(e) - 0.5) * 1.1);
+        c0(bg, x, y, mix(col, "#05070c", 0.15 + Math.max(0, 1 - y / 70) * 0.5));
+      } else if (y < top) { c0(bg, x, y, y === Math.floor(top) - 1 ? ST.deep : mix(ST.light, ST.dark, 0.4)); } // rodapé
+      else if (y <= bottom) c0(bg, x, y, mix(flagAt(x, y), "#05070c", Math.abs(e) * 0.3 + Math.max(0, 1 - (bottom - y) / 8) * 0.0));
     }
   }
-  // rodapé escuro e aro de pedra do piso
-  for (let x = 0; x < W; x++) { const e = (x - cx) / RX; if (Math.abs(e) > 1) continue; const t = Math.round(cy - RY * Math.sqrt(1 - e * e)); for (let k = 0; k < 3; k++) c0(bg, x, t - 1 + k, k === 2 ? "#0a0e1a" : ST.deep); }
+  // meio-fio de pedra na frente do piso (a saída fica aberta)
+  for (let x = 0; x < W; x++) {
+    const e = (x - cx) / RX;
+    if (Math.abs(e) > 1 || Math.abs(x - cx) < 34) continue;
+    const b = Math.round(cy + RY * Math.sqrt(1 - e * e));
+    for (let j = 0; j < 9; j++) c0(bg, x, b + j, j === 0 ? mix(ST.hi, "#ffffff", 0.2) : blockStone(x, b + j, 12, 4, 0.2 - Math.abs(e) * 0.2, 9));
+    c0(bg, x, b + 9, "#05070c");
+  }
   // saída: portal em arco aberto para a neve
   for (let y = 124; y < H; y++) for (let x = cx - 32; x <= cx + 32; x++) {
     const dx = x - cx, inArch = Math.abs(dx) <= 26 && (y >= 138 || Math.hypot(dx, y - 138) <= 26);
@@ -83,40 +169,47 @@ export function towerStairs(): PixelCanvas[] {
     const f = Math.min(1, (y - 124) / 46);
     c0(bg, x, y, y < 150 ? mix("#bcd4f0", "#e8f2ff", f) : mix("#dce8f6", "#f4f9ff", (y - 150) / 20));
   }
-  for (const [px, py, h] of [[cx - 15, 152, 14], [cx + 12, 154, 11], [cx + 2, 150, 8]] as const) { poly(bg, [[px - 4, py + 6], [px, py - h], [px + 4, py + 6]], "#3a6a64"); poly(bg, [[px - 3, py + 2], [px, py - h + 5], [px + 3, py + 2]], "#2a5450"); c0(bg, px, py - h, "#ffffff"); } // pinheiros lá fora
+  for (const [px, py, h] of [[cx - 15, 152, 14], [cx + 12, 154, 11], [cx + 2, 150, 8]] as const) { poly(bg, [[px - 4, py + 6], [px, py - h], [px + 4, py + 6]], "#3a6a64"); poly(bg, [[px - 3, py + 2], [px, py - h + 5], [px + 3, py + 2]], "#2a5450"); c0(bg, px, py - h, "#ffffff"); }
   for (let i = 0; i < 40; i++) c0(bg, cx - 24 + Math.floor(hash(i, 8) * 49), 142 + Math.floor(hash(i, 9) * 28), "#ffffff");
   for (const sx of [cx - 32, cx + 31]) rect(bg, sx, 128, 2, 42, ST.deep);
-  for (let x = cx - 30; x <= cx + 30; x += 6) { const y = 124 + Math.round(((x - cx) / 30) ** 2 * 10); rect(bg, x, y, 3, 3, i2(x)); } // aduelas do arco
+  for (let x = cx - 30; x <= cx + 30; x += 6) { const y = 124 + Math.round(((x - cx) / 30) ** 2 * 10); rect(bg, x, y, 3, 3, i2(x)); }
   rect(bg, cx - 34, 168, 68, 2, "#e8f2ff");
-  // frestas de luz azul, tochas e bandeiras na parede
-  for (const sx of [92, 208]) { rect(bg, sx - 4, 14, 8, 28, ST.hi); rect(bg, sx - 3, 15, 6, 26, "#161024"); rect(bg, sx - 2, 17, 4, 22, "#4a8ae8"); rect(bg, sx - 1, 19, 2, 18, "#bfe0ff"); for (let k = 0; k < 6; k++) rect(bg, sx - 1, 44 + k * 2, 2, 1, "#2a4a8a"); }
-  for (const sx of [58, 242]) { rect(bg, sx - 1, 36, 3, 14, "#2a1f18"); rect(bg, sx - 4, 32, 9, 5, "#6a4e38"); rect(bg, sx - 3, 26, 7, 7, "#ffa030"); rect(bg, sx - 2, 22, 5, 6, "#ffd36b"); rect(bg, sx - 1, 20, 3, 4, "#fff4b0"); }
-  for (const sx of [128, 172]) { poly(bg, [[sx - 6, 8], [sx + 6, 8], [sx + 6, 46], [sx, 54], [sx - 6, 46]], "#2a3a78"); poly(bg, [[sx - 6, 8], [sx, 8], [sx, 54], [sx - 6, 46]], "#3a52a0"); rect(bg, sx - 1, 16, 2, 14, "#b8c8f0"); rect(bg, sx - 5, 21, 10, 2, "#b8c8f0"); rect(bg, sx - 6, 6, 13, 3, "#6a4a38"); }
-  for (const lx of [74, 226]) { rect(bg, lx, 0, 1, 12, "#6a6a80"); for (let k = 0; k < 6; k++) c0(bg, lx + (k % 2), 1 + k * 2, "#8a8aa0"); rect(bg, lx - 4, 12, 9, 2, "#2a2a3a"); rect(bg, lx - 3, 14, 7, 9, "#161024"); rect(bg, lx - 2, 15, 5, 7, "#ffc875"); rect(bg, lx - 1, 17, 3, 3, "#fff4b0"); rect(bg, lx - 4, 23, 9, 2, "#2a2a3a"); }
-  // cristais de gelo e neve que entrou pelas frestas
-  for (const [x, y, h] of [[48, 92, 14], [58, 100, 8], [252, 96, 16], [242, 104, 9], [78, 126, 9]] as const) { poly(bg, [[x - 3, y], [x, y - h], [x + 3, y]], "#8ec8ee"); poly(bg, [[x, y - h], [x + 3, y], [x, y]], "#4a90d8"); poly(bg, [[x - 3, y], [x, y - h], [x - 1, y]], "#cfe8f8"); }
-  for (const sx of [92, 208]) { disc(bg, sx, 128 - 16, 14, 4, mix("#cfe0f4", "#0a0e1a", 0.45)); }
+  // janelas em arco, tochas acesas e cristais de gelo
+  for (const sx of [38, 262]) archWindow(bg, sx, 38);
+  for (const sx of [58, 242]) torch(bg, sx, 26);
+  for (const [x, y, h] of [[62, 112, 12], [70, 117, 7], [236, 112, 12], [228, 118, 7]] as const) { poly(bg, [[x - 3, y], [x, y - h], [x + 3, y]], "#8ec8ee"); poly(bg, [[x, y - h], [x + 3, y], [x, y]], "#4a90d8"); poly(bg, [[x - 3, y], [x, y - h], [x - 1, y]], "#cfe8f8"); }
+  // barris, caixote e lampião no chão
+  barrel(bg, 262, 110, 13, 16); barrel(bg, 248, 117, 11, 14);
+  rect(bg, 34, 108, 14, 11, "#6a4a30"); rect(bg, 34, 108, 14, 2, "#9a7a54"); rect(bg, 34, 116, 14, 3, "#3a2818"); ln(bg, 34, 110, 47, 117, "#3a2818"); ln(bg, 47, 110, 34, 117, "#3a2818"); rect(bg, 33, 108, 1, 11, "#2a1c12"); rect(bg, 48, 108, 1, 11, "#2a1c12");
+  rect(bg, 54, 118, 6, 7, "#2a2a3a"); rect(bg, 55, 119, 4, 5, "#ffc875"); rect(bg, 56, 120, 2, 2, "#fff4b0"); rect(bg, 54, 117, 6, 1, "#4a4a5a"); glowWall(bg, 57, 121, 18, "#ffb060", 0.5);
   steps(bg, false);
 
-  // pilar central de pedra, com a portinha do topo
+  // pilar central: blocos curvos, faixas de pedra, correntes e a portinha do topo
   for (let x = cx - rxIn; x <= cx + rxIn; x++) {
-    const e = (x - cx) / rxIn, bottom = cy + ryIn * Math.sqrt(Math.max(0, 1 - e * e));
+    const e = (x - cx) / rxIn, bottom = cy + ryIn * Math.sqrt(Math.max(0, 1 - e * e)), u = Math.asin(Math.max(-1, Math.min(1, e))) * rxIn + 80;
     for (let y = 0; y <= bottom; y++) {
-      let col = stoneAt(x, y, 10, 7, 0.22 - (e + 1) * 0.3);
-      if (e > 0.6) col = mix(col, ST.deep, 0.5);
-      c0(pillar, x, y, mix(col, "#05070c", Math.max(0, (60 - y) / 60) * 0.35));
+      let col = blockStone(u, y, 12, 7, 0.4 - (e + 1) * 0.3, 5);
+      if (e > 0.1) col = mix(col, ST.deep, 0.15 + e * 0.5);
+      c0(pillar, x, y, mix(col, "#05070c", Math.max(0, (50 - y) / 50) * 0.4));
     }
   }
-  for (const by of [66, 84]) { rect(pillar, cx - rxIn, by, rxIn * 2 + 1, 3, "#4a5470"); rect(pillar, cx - rxIn, by, rxIn * 2 + 1, 1, ST.hi); rect(pillar, cx - rxIn, by + 3, rxIn * 2 + 1, 1, ST.deep); }
-  // portinha de madeira no alto do pilar (leva ao mirante)
-  rect(pillar, cx - 14, 14, 28, 30, "#161024"); poly(pillar, [[cx - 14, 18], [cx, 8], [cx + 14, 18]], "#161024");
-  rect(pillar, cx - 12, 18, 24, 26, "#6a4a30"); poly(pillar, [[cx - 12, 19], [cx, 11], [cx + 12, 19]], "#6a4a30");
-  for (let x = cx - 12; x < cx + 12; x += 4) { rect(pillar, x, 14, 1, 30, "#4a3220"); rect(pillar, x + 1, 14, 1, 30, "#8a6a48"); }
-  rect(pillar, cx - 12, 24, 24, 2, "#2a2a3a"); rect(pillar, cx - 12, 36, 24, 2, "#2a2a3a"); rect(pillar, cx + 5, 29, 3, 3, "#ffd36b");
-  rect(pillar, cx - 14, 44, 28, 1, "#cfe8ff"); rect(pillar, cx - 11, 8, 22, 1, "#7a98b8");
+  for (const by of [62, 84]) { rect(pillar, cx - rxIn, by, rxIn * 2 + 1, 3, "#4a5470"); rect(pillar, cx - rxIn, by, rxIn * 2 + 1, 1, ST.hi); rect(pillar, cx - rxIn, by + 3, rxIn * 2 + 1, 1, ST.deep); }
+  for (const chx of [cx - 20, cx + 21]) for (let y = 48; y < 80; y += 3) { rect(pillar, chx - (y % 6 === 0 ? 1 : 0), y, 2, 3, "#8a8ea4"); c0(pillar, chx, y, "#d0d4e4"); }
+  // portinha de madeira em arco, com moldura de pedra, ferragens e cadeado
+  const door = (x: number, y: number, r: number): boolean => Math.abs(x - cx) <= r && (y >= 18 || Math.hypot(x - cx, y - 18) <= r) && y <= 46;
+  for (let y = 0; y <= 48; y++) for (let x = cx - 18; x <= cx + 18; x++) {
+    if (door(x, y, 17)) c0(pillar, x, y, blockStone(x, y, 5, 4, 0.5, 21));
+    if (door(x, y, 13)) c0(pillar, x, y, "#161024");
+    if (door(x, y, 12)) c0(pillar, x, y, ((x - cx + 12) % 4 === 0) ? "#4a3220" : ((x - cx + 12) % 4 === 1 ? "#8a6a48" : "#6a4a30"));
+  }
+  for (const by of [24, 38]) { rect(pillar, cx - 12, by, 25, 2, "#2a2a3a"); rect(pillar, cx - 12, by, 25, 1, "#5a5e78"); }
+  rect(pillar, cx - 12, 22, 3, 6, "#2a2a3a"); rect(pillar, cx + 10, 22, 3, 6, "#2a2a3a");
+  rect(pillar, cx + 6, 30, 4, 5, "#d4a840"); rect(pillar, cx + 7, 28, 2, 3, "#9a9ab0"); c0(pillar, cx + 7, 32, "#3a2a10"); disc(pillar, cx + 4, 31, 1.6, 1.6, "#3a3a4a");
+  rect(pillar, cx - 17, 47, 35, 2, ST.hi); rect(pillar, cx - 17, 49, 35, 1, ST.deep); rect(pillar, cx - 11, 8, 22, 1, "#7a98b8");
   steps(front, true);
   return [bg, pillar, front];
 }
+
 const i2 = (x: number): string => (x % 12 === 0 ? ST.hi : ST.light);
 function c0(c: PixelCanvas, x: number, y: number, col: string): void { if (x >= 0 && y >= 0 && x < c.width && y < c.height) c.set(x, y, col); }
 

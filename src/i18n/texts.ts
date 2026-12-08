@@ -1344,7 +1344,7 @@ export const TEXTS = {
     skip: { pt: "E  •  Pular", en: "E  •  Skip" },
     towerTitle: { pt: "A TORRE DE GELO", en: "THE ICE TOWER" },
     towerSub: { pt: "ONDE O VENTO NUNCA PARA", en: "WHERE THE WIND NEVER STOPS" },
-    hatchDown: { pt: "E  •  Descer a escada", en: "E  •  Go down the stairs" },
+    hatchDown: { pt: "E  •  Sair da torre", en: "E  •  Leave the tower" },
     windy: {
       pt: "O VENTO UIVA AQUI EM CIMA. AS CASAS LÁ EMBAIXO PARECEM BRINQUEDOS.",
       en: "THE WIND HOWLS UP HERE. THE HOUSES BELOW LOOK LIKE TOYS.",

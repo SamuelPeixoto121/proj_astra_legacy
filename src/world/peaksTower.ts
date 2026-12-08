@@ -324,8 +324,8 @@ export function createTower(
     hooks.scaleHero(p.scale);
   };
 
-  const goTop = (hooks: VillageHooks): void =>
-    travel(hooks, () => {
+  const arriveTop = (hooks: VillageHooks): void => {
+    {
       state = "top";
       setCameraOn(to);
       hooks.scaleHero(1);
@@ -339,7 +339,10 @@ export function createTower(
         windShown = true;
         hooks.setStatus(hooks.t(TEXTS.peaksStory.windy));
       }
-    });
+    }
+  };
+
+  const goTop = (hooks: VillageHooks): void => travel(hooks, () => arriveTop(hooks));
 
   const goOutside = (hooks: VillageHooks): void =>
     travel(hooks, () => {
@@ -382,27 +385,11 @@ export function createTower(
           y: door.y - 150,
           act: () =>
             travel(hooks, () => {
-              state = "stairs";
-              t = -STAIRS.doorExtra;
-              dir = 1;
-              waitUntil = 0;
               outsideColor = camera().backgroundColor.color;
               camera().setBackgroundColor(0x000000);
-              setCameraOn(so);
               hooks.setWeather(false);
-              hooks.freeze(true);
               (wall.body as Phaser.Physics.Arcade.StaticBody).enable = false;
-              placeOnStairs(hooks);
-              cinema(true);
-
-              if (!titleShown) {
-                titleShown = true;
-                showTitle(hooks);
-              }
-
-              if (!helpShown) {
-                helpShown = true;
-              }
+              arriveTop(hooks);
             }),
         };
       }
@@ -473,16 +460,7 @@ export function createTower(
           x: hatchWorld.x,
           y: hatchWorld.y - 80,
           act: () =>
-            travel(hooks, () => {
-              state = "stairs";
-              t = 1;
-              dir = -1;
-              waitUntil = 0;
-              cinema(true);
-              setCameraOn(so);
-              hooks.freeze(true);
-              placeOnStairs(hooks);
-            }),
+            goOutside(hooks),
         };
       } else if (dist(chestWorld.x, chestWorld.y + 8) < 64) {
         hint = {
