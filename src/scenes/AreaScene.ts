@@ -79,6 +79,7 @@ import {
   type PlayerSprite,
 } from "../characters/player";
 import { fadeOccluders } from "../world/seeThrough";
+import { brushScenery, registerReactive, shakeScenery } from "../world/reactiveScenery";
 import { ToastText } from "../ui/toastText";
 import {
   animateMovement,
@@ -914,8 +915,13 @@ export abstract class AreaScene extends Phaser.Scene {
 
   /** Coloca uma Pedra Astral que salva o jogo no checkpoint indicado. */
   protected addShrine(x: number, y: number, checkpointId: CheckpointId): void {
+    const sprite = createCheckpointShrine(this, x, y);
+
+    // A pedra sacode e solta faíscas azuis quando levam um golpe.
+    registerReactive(this, sprite.container, "shrine");
+
     this.shrines.push({
-      sprite: createCheckpointShrine(this, x, y),
+      sprite,
       checkpointId,
       playerNear: false,
     });
@@ -1154,6 +1160,16 @@ export abstract class AreaScene extends Phaser.Scene {
 
     this.lastAttackAt = now;
     this.playAttackAnimation();
+
+    // O cenário sente o golpe (árvores e arbustos balançam); soco é mais fraco.
+    shakeScenery(
+      this,
+      this.player.body.x,
+      this.player.body.y,
+      this.facingX,
+      this.facingY,
+      progress.equipped.weapon === null ? 0.7 : 1,
+    );
 
     const deflected = this.deflectProjectiles();
     const target = this.findEnemyInFront();
@@ -1959,6 +1975,9 @@ export abstract class AreaScene extends Phaser.Scene {
     if (!isArenaActive()) {
       this.updateShrines();
     }
+
+    // O mato se mexe quando o herói passa por dentro dele.
+    brushScenery(this, this.player.body.x, this.player.body.y);
 
     this.updatePotionPickups();
     this.updateItemPickups();

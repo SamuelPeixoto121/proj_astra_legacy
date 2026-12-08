@@ -9,6 +9,8 @@ import { animKey, FEET_DEPTH_OFFSET, PIXEL_SCALE } from "../sprites/pixelSprites
 import { distanceToLine } from "./geometry";
 import { MAIN_TRAIL, MAIN_TRAIL_HALF_WIDTH, pondEdge } from "./forest";
 import type { ForestLight } from "./forestLighting";
+import { registerReactive } from "./reactiveScenery";
+import { createImpactEffect } from "../effects/combatEffects";
 
 /** Distância entre uma tocha e a próxima, ao longo da trilha. */
 const SPACING = 150;
@@ -34,6 +36,8 @@ interface TorchState {
   sprite: Phaser.GameObjects.Sprite;
   /** Quando acendeu (ms do jogo); null enquanto apagada. */
   litAt: number | null;
+  /** A chama foi apagada por um golpe e volta a acender neste instante (ms). */
+  snuffedUntil: number;
   nextSparkAt: number;
 }
 
@@ -123,9 +127,12 @@ export function createForestTorches(
       .setScale(PIXEL_SCALE)
       .setDepth(depth);
 
-    const state: TorchState = { x, y, sprite, litAt: null, nextSparkAt: 0 };
+    const state: TorchState = { x, y, sprite, litAt: null, snuffedUntil: 0, nextSparkAt: 0 };
 
     torches.push(state);
+
+    // Um golpe apaga a chama por um instante (só a brasa); depois acende de novo.
+    registerReactive(scene, sprite, "torch", () => snuff(scene, state, burn));
 
     const body = scene.add.rectangle(x, y - 6, 22, 12, 0xffffff);
 
@@ -157,7 +164,11 @@ export function createForestTorches(
         continue;
       }
 
-      // Faíscas subindo, só nas tochas perto do herói (para não gastar à toa).
+      // Faíscas subindo, só nas tochas acesas e perto do herói (para não gastar à toa).
+      if (time < torch.snuffedUntil) {
+        continue;
+      }
+
       if (position && time > torch.nextSparkAt && Math.hypot(position.x - torch.x, position.y - torch.y) < 650) {
         torch.nextSparkAt = time + 280 + Math.random() * 520;
         spawnSpark(scene, torch);
@@ -171,6 +182,34 @@ export function createForestTorches(
   });
 
   return obstacles;
+}
+
+/** Golpe na tocha: a chama some, só fica a brasa, e logo acende de novo com um clarão. */
+function snuff(scene: Phaser.Scene, torch: TorchState, burn: string): void {
+  if (torch.litAt === null || scene.time.now < torch.snuffedUntil) {
+    return;
+  }
+
+  const now = scene.time.now;
+
+  torch.snuffedUntil = now + 800;
+  torch.sprite.stop();
+  torch.sprite.setTexture("forest-torch-unlit");
+  createImpactEffect(scene, torch.x, torch.y - 72, 0xf77622, 5, 22);
+
+  // O poste também balança com a pancada.
+  scene.tweens.add({
+    targets: torch.sprite,
+    angle: { from: -3, to: 0 },
+    duration: 240,
+    ease: "Elastic.Out",
+  });
+
+  scene.time.delayedCall(800, () => {
+    torch.litAt = scene.time.now;
+    torch.sprite.setTexture("forest-torch");
+    torch.sprite.play({ key: burn, startFrame: Phaser.Math.Between(0, 3) });
+  });
 }
 
 function ignite(torch: TorchState, time: number, burn: string): void {
@@ -187,6 +226,11 @@ function ignite(torch: TorchState, time: number, burn: string): void {
 function lightLevel(torch: TorchState, now: number): number {
   if (torch.litAt === null) {
     return 0;
+  }
+
+  // Apagada por um golpe: só um restinho de brasa.
+  if (now < torch.snuffedUntil) {
+    return 0.08;
   }
 
   const age = (now - torch.litAt) / 1000;

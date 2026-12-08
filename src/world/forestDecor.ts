@@ -15,6 +15,7 @@ import {
 } from "../config";
 import { createSeededRandom, distanceToLine } from "./geometry";
 import { FEET_DEPTH_OFFSET, PIXEL_SCALE } from "../sprites/pixelSprites";
+import { registerReactive, type ReactiveKind } from "./reactiveScenery";
 import { MAIN_TRAIL, MAIN_TRAIL_HALF_WIDTH, POND, WEST_TRAIL_HALF_WIDTH, pondEdge } from "./forest";
 
 /** Ordem dos quadros na folha "forest-decor" (scripts/pixel-art/build.ts). */
@@ -88,11 +89,16 @@ function addDecor(
   const frames = DECOR_FRAMES[kind];
 
   // A base do desenho fica no chão em (x, y); ordem de desenho pelos "pés".
-  return scene.add
+  const image = scene.add
     .image(Math.round(x), Math.round(y), "forest-decor", frames[frameIndex % frames.length])
     .setOrigin(0.5, 1)
     .setScale(PIXEL_SCALE)
     .setDepth(y + FEET_DEPTH_OFFSET);
+
+  // Reage aos golpes (e o mato, também aos passos): cada tipo do seu jeito.
+  registerReactive(scene, image, kind satisfies ReactiveKind);
+
+  return image;
 }
 
 /**

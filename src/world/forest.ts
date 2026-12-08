@@ -11,6 +11,7 @@ import {
 import { createSeededRandom, distanceToLine } from "./geometry";
 import { FEET_DEPTH_OFFSET, PIXEL_SCALE } from "../sprites/pixelSprites";
 import { registerOccluder } from "./seeThrough";
+import { registerReactive } from "./reactiveScenery";
 import { createForestDecor } from "./forestDecor";
 import { createPondLife } from "./forestPond";
 
@@ -428,6 +429,8 @@ function createTree(
 
   // Fica meio transparente quando o herói passa atrás da copa.
   registerOccluder(scene, treeImage);
+  // Balança e solta folhas quando o herói bate nela.
+  registerReactive(scene, treeImage, "tree");
   treeImage.setData("baseFrame", frame);
   images.push(treeImage);
 

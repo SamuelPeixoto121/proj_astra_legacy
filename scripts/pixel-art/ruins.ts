@@ -218,6 +218,23 @@ export function ruinsBrazier(frame: number): PixelCanvas {
   return c;
 }
 
+/** Braseiro apagado: sem chama, só uma brasa fraca no cesto. */
+export function ruinsBrazierUnlit(): PixelCanvas {
+  const c = new PixelCanvas(14, 26);
+  rect(c, 6, 13, 2, 9, "#3a4466");
+  rect(c, 3, 21, 8, 3, "#262b44");
+  rect(c, 4, 20, 6, 1, "#5a6988");
+  rect(c, 2, 10, 10, 3, "#5a6988");
+  rect(c, 2, 10, 10, 1, "#8b9bb4");
+  rect(c, 3, 13, 8, 1, "#3a4466");
+  // carvão apagado dentro do cesto e uma brasa fraquinha
+  rect(c, 4, 9, 6, 1, "#262b44");
+  rect(c, 5, 8, 4, 1, "#181425");
+  c.set(7, 8, "#be4a2f");
+  outline(c, "#181425");
+  return c;
+}
+
 /** Tocha de parede (4 quadros). */
 export function ruinsSconce(frame: number): PixelCanvas {
   const c = new PixelCanvas(8, 18);

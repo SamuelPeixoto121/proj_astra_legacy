@@ -135,6 +135,7 @@ saveFrameSheet("ruins-heaps", [
 ]);
 saveFrameSheet("ruins-altar", [ruins.ruinsAltar()]);
 saveAnimSheet("ruins-brazier", [{ name: "burn", fps: 7, frames: [0, 1, 2, 3].map(ruins.ruinsBrazier) }]);
+saveFrameSheet("ruins-brazier-unlit", [ruins.ruinsBrazierUnlit()]);
 saveAnimSheet("ruins-sconce", [{ name: "burn", fps: 6, frames: [0, 1, 2, 3].map(ruins.ruinsSconce) }]);
 saveFrameSheet("pond-fish", [0, 1, 2].map(pond.pondFish));
 saveFrameSheet("forest-torch-unlit", [forestTorch.forestTorchUnlit()]);

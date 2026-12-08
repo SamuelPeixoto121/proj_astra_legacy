@@ -14,6 +14,8 @@ import {
   animKey,
 } from "../sprites/pixelSprites";
 import { registerOccluder } from "./seeThrough";
+import { registerReactive } from "./reactiveScenery";
+import { createImpactEffect } from "../effects/combatEffects";
 import { createSeededRandom } from "./geometry";
 import type { ForestLight } from "./forestLighting";
 
@@ -126,6 +128,9 @@ function createColumns(scene: Phaser.Scene): Phaser.GameObjects.Rectangle[] {
       // Coluna inteira é alta: fica transparente quando o herói passa atrás.
       if (!broken) registerOccluder(scene, image);
 
+      // Treme e solta poeira quando levam um golpe.
+      registerReactive(scene, image, "column");
+
       obstacles.push(addObstacle(scene, x, row.y - 2, 34, 18));
     });
   }
@@ -182,11 +187,16 @@ function createClutter(
   // flat = tudo isto fica sempre ATRÁS do personagem (pedras, mato, montes e
   // colunas caídas), assim nada cobre o herói.
   const put = (key: string, frame: number, x: number, y: number, flat = false): void => {
-    scene.add
+    const image = scene.add
       .image(x, y, key, frame)
       .setOrigin(0.5, 1)
       .setScale(PIXEL_SCALE)
       .setDepth(flat ? 2 : y + FEET_DEPTH_OFFSET);
+
+    // Cada coisa reage do seu jeito: entulho sacode, mato balança.
+    const kind = key === "ruins-heaps" ? "heap" : key === "ruins-rubble" ? "rubble" : frame === 10 ? "mushrooms" : "fern";
+
+    registerReactive(scene, image, kind);
   };
 
   // Colunas caídas e montes de entulho (grandes, bloqueiam a passagem).
@@ -210,6 +220,41 @@ function createClutter(
   return obstacles;
 }
 
+/** Golpe no braseiro: a chama escurece e a luz cai; depois volta. */
+function dimBrazier(
+  scene: Phaser.Scene,
+  sprite: Phaser.GameObjects.Sprite,
+  fire: { dimUntil: number },
+  x: number,
+  y: number,
+): void {
+  if (scene.time.now < fire.dimUntil) {
+    return;
+  }
+
+  fire.dimUntil = scene.time.now + 750;
+  // Apaga de verdade: troca pelo desenho sem chama (só a brasa).
+  sprite.stop();
+  sprite.setTexture("ruins-brazier-unlit", 0);
+  createImpactEffect(scene, x, y - 60, 0xf77622, 6, 26);
+
+  scene.time.delayedCall(750, () => {
+    sprite.setTexture("ruins-brazier", 0);
+    sprite.play({ key: animKey("ruins-brazier", "burn"), startFrame: Phaser.Math.Between(0, 3) });
+  });
+}
+
+/** Força da luz do braseiro: apagadinha durante o golpe, clarão ao voltar, depois normal. */
+function brazierLevel(dimUntil: number, now: number): number {
+  if (now < dimUntil) {
+    return 0.1;
+  }
+
+  const age = (now - dimUntil) / 1000;
+
+  return age < 0.5 ? 1 + 0.5 * (1 - age / 0.5) : 1;
+}
+
 function createBraziers(scene: Phaser.Scene, lights: ForestLight[]): Phaser.GameObjects.Rectangle[] {
   const obstacles: Phaser.GameObjects.Rectangle[] = [];
   const key = animKey("ruins-brazier", "burn");
@@ -221,14 +266,27 @@ function createBraziers(scene: Phaser.Scene, lights: ForestLight[]): Phaser.Game
 
       addShadow(scene, x, y - 4, 60, depth);
 
-      scene.add
+      const sprite = scene.add
         .sprite(x, y, "ruins-brazier", 0)
         .setOrigin(0.5, 1)
         .setScale(PIXEL_SCALE)
         .setDepth(depth)
         .play({ key, startFrame: Phaser.Math.Between(0, 3) });
 
-      lights.push({ x, y: y - 50, color: FIRE_COLOR, radius: 200, alpha: 0.34, pulse: true });
+      // Quando levam um golpe, o fogo quase apaga e volta com um clarão.
+      const fire = { dimUntil: 0 };
+
+      registerReactive(scene, sprite, "brazier", () => dimBrazier(scene, sprite, fire, x, y));
+
+      lights.push({
+        x,
+        y: y - 50,
+        color: FIRE_COLOR,
+        radius: 200,
+        alpha: 0.34,
+        pulse: true,
+        level: () => brazierLevel(fire.dimUntil, scene.time.now),
+      });
       obstacles.push(addObstacle(scene, x, y - 6, 26, 14));
     }
   }
