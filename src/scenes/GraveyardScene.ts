@@ -78,6 +78,7 @@ import {
 import { audio } from "../audio/engine";
 import { AREA_SCENE_KEYS } from "./areas";
 import { AreaScene } from "./AreaScene";
+import type { GroundSurface } from "../world/footsteps";
 
 /**
  * Quanta escuridão cobre o mapa (0 = nenhuma, 1 = preto total): com
@@ -294,6 +295,11 @@ export class GraveyardScene extends AreaScene {
   // ---------------------------------------------------------------------------
   // A cada quadro
   // ---------------------------------------------------------------------------
+
+  /** Terra seca do cemitério. */
+  protected surfaceAt(): GroundSurface {
+    return "dirt";
+  }
 
   protected updateArea(): void {
     this.updateTorches();

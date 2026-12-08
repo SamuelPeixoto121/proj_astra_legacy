@@ -41,7 +41,9 @@ import {
   drawBossHealthBar,
   type Boss,
 } from "../systems/bosses";
-import { createSwampWorld, isInMud } from "../world/swamp";
+import { createSwampPondLife } from "../world/swampPonds";
+import { SWAMP_TINT, createSwampWorld, isInMud, swampSurfaceAt } from "../world/swamp";
+import { createForestLighting } from "../world/forestLighting";
 import { createPortal, openPortal, type AstralPortal } from "../world/portal";
 import {
   createAstralFragment,
@@ -50,7 +52,9 @@ import {
 } from "../world/astralFragment";
 import {
   createWitch,
+  playWitchOnce,
   setWitchAwake,
+  setWitchEnraged,
   type WitchSprite,
 } from "../characters/witch";
 import {
@@ -62,6 +66,7 @@ import {
 import { audio } from "../audio/engine";
 import { AREA_SCENE_KEYS } from "./areas";
 import { AreaScene } from "./AreaScene";
+import type { GroundSurface } from "../world/footsteps";
 
 /**
  * Estados da Feiticeira:
@@ -76,6 +81,9 @@ type WitchState =
   | "marking"
   | "teleporting"
   | "defeated";
+
+/** Tempo (ms) da animação de derrota antes de ela sumir e soltar o prêmio. */
+const WITCH_DEATH_DURATION = 1400;
 
 const WITCH_PROJECTILE_COLOR = 0xc77dff;
 const WITCH_MAGIC_COLOR = 0x7fffd4;
@@ -110,9 +118,29 @@ export class SwampScene extends AreaScene {
   // ---------------------------------------------------------------------------
 
   protected createWorld(): Phaser.GameObjects.Rectangle[] {
-    const { obstacles, sign } = createSwampWorld(this);
+    const { obstacles, sign, lights } = createSwampWorld(this);
+
+    // Água se mexendo, névoa, bolhas e luzinhas sobre os lagos.
+    createSwampPondLife(this);
 
     this.sign = sign;
+
+    // Pântano à noite: filtro escuro verde-azulado, uma luz suave em volta do
+    // herói e o brilho das tochas, dos cogumelos e dos orbes das estátuas.
+    createForestLighting(
+      this,
+      [
+        {
+          x: () => this.player?.body.x ?? 0,
+          y: () => (this.player?.body.y ?? 0) - 6,
+          color: 0xd8f0c8,
+          radius: 190,
+          alpha: 0.2,
+        },
+        ...lights,
+      ],
+      { tint: SWAMP_TINT, shafts: [], canopies: false },
+    );
     this.mudHintShown = false;
 
     this.addShrine(
@@ -175,8 +203,8 @@ export class SwampScene extends AreaScene {
 
     this.witch = createBoss(this, this.witchSprite, WITCH_STATS, {
       barWidth: 100,
-      barOffsetY: 76,
-      nameOffsetY: 96,
+      barOffsetY: 172,
+      nameOffsetY: 194,
       nameColor: "#9fffe0",
       barColor: 0x5fe0b8,
       barBackColor: 0x1f3d34,
@@ -231,6 +259,11 @@ export class SwampScene extends AreaScene {
   // ---------------------------------------------------------------------------
   // A cada quadro
   // ---------------------------------------------------------------------------
+
+  /** Lagos (água), pedras de apoio, lama da trilha, clareira de terra batida e mato. */
+  protected surfaceAt(x: number, y: number): GroundSurface {
+    return swampSurfaceAt(x, y);
+  }
 
   protected updateArea(): void {
     this.updateWitch();
@@ -328,23 +361,12 @@ export class SwampScene extends AreaScene {
     audio.setDrums(true);
   }
 
-  /** O orbe do cajado brilha forte: aviso de que um ataque vem aí. */
-  private glowOrb(duration: number): void {
-    this.tweens.add({
-      targets: this.witchSprite.orbGlow,
-      scale: 2,
-      fillAlpha: 0.85,
-      duration: duration / 2,
-      yoyo: true,
-      ease: "Sine.InOut",
-    });
-  }
-
   // --- Rajada de projéteis ---------------------------------------------------
 
   private startVolley(): void {
     this.witchState = "casting";
-    this.glowOrb(WITCH_STATS.volleyWindup);
+    // Ergue o cajado e o orbe cresce: o aviso da rajada.
+    playWitchOnce(this.witchSprite, "cast", undefined, WITCH_STATS.volleyWindup);
 
     this.time.delayedCall(WITCH_STATS.volleyWindup, () => this.fireVolley());
   }
@@ -358,6 +380,7 @@ export class SwampScene extends AreaScene {
 
     this.witchState = "idle";
     this.lastVolleyAt = this.time.now;
+    playWitchOnce(this.witchSprite, "fire");
 
     const x = this.witch.sprite.body.x;
     const y = this.witch.sprite.body.y - 30;
@@ -383,7 +406,12 @@ export class SwampScene extends AreaScene {
 
   private startMarks(): void {
     this.witchState = "marking";
-    this.glowOrb(WITCH_STATS.markInterval * WITCH_STATS.markCount);
+    playWitchOnce(
+      this.witchSprite,
+      "mark",
+      undefined,
+      WITCH_STATS.markInterval * WITCH_STATS.markCount,
+    );
 
     this.statusText.setText(this.t(TEXTS.bosses.witch.marks));
     audio.play("warning");
@@ -432,7 +460,7 @@ export class SwampScene extends AreaScene {
 
   // --- Teleporte -------------------------------------------------------------
 
-  /** Some num redemoinho e reaparece num ponto da clareira longe do herói. */
+  /** Se desfaz em faíscas e reaparece, já flutuando, num ponto da clareira longe do herói. */
   private teleportWitch(): void {
     this.witchState = "teleporting";
 
@@ -443,36 +471,20 @@ export class SwampScene extends AreaScene {
     audio.play("teleport");
     this.statusText.setText(this.t(TEXTS.bosses.witch.teleported));
 
-    this.tweens.add({
-      targets: container,
-      alpha: 0,
-      scaleX: 0.3,
-      scaleY: 1.4,
-      duration: half,
-      ease: "Quad.In",
-      onComplete: () => {
-        if (this.witchState !== "teleporting") {
-          return;
-        }
+    playWitchOnce(this.witchSprite, "tpOut", () => {
+      if (this.witchState !== "teleporting") {
+        return;
+      }
 
-        const target = this.pickTeleportPoint();
+      const target = this.pickTeleportPoint();
 
-        this.getPhysicsBody(this.witch.sprite).reset(target.x, target.y);
-        container.setPosition(target.x, target.y);
-        container.setDepth(target.y + 30);
-        this.puffOfMagic();
+      this.getPhysicsBody(this.witch.sprite).reset(target.x, target.y);
+      container.setPosition(target.x, target.y);
+      container.setDepth(target.y + 30);
+      this.puffOfMagic();
 
-        this.tweens.add({
-          targets: container,
-          alpha: 1,
-          scaleX: 1,
-          scaleY: 1,
-          duration: half,
-          ease: "Quad.Out",
-          onComplete: () => this.finishTeleport(),
-        });
-      },
-    });
+      playWitchOnce(this.witchSprite, "tpIn", () => this.finishTeleport(), half);
+    }, half);
   }
 
   private finishTeleport(): void {
@@ -533,6 +545,11 @@ export class SwampScene extends AreaScene {
     if (this.strikeBoss(this.witch, TEXTS.bosses.witch)) {
       this.defeatWitch();
     } else {
+      // Só reage ao dano quando está livre (não corta a rajada nem as marcas).
+      if (this.witchState === "idle") {
+        playWitchOnce(this.witchSprite, "hurt");
+      }
+
       this.checkEnrage();
     }
 
@@ -553,28 +570,47 @@ export class SwampScene extends AreaScene {
     this.statusText.setText(this.t(TEXTS.bosses.witch.enraged));
     audio.play("bossAppear");
 
-    // O brilho do orbe fica roxo e mais forte.
-    const { orbGlow } = this.witchSprite;
-
-    this.tweens.killTweensOf(orbGlow);
-    orbGlow.setScale(1);
-    orbGlow.setFillStyle(WITCH_PROJECTILE_COLOR, 0.45);
+    // Fica arroxeada e mais forte.
+    setWitchEnraged(this.witchSprite);
   }
 
-  /** Derrotar a feiticeira liberta o segundo Fragmento Astral. */
+  /**
+   * Derrotar a feiticeira liberta o segundo Fragmento Astral: ela afunda e vira
+   * faíscas (animação) e, quando acaba, o corpo some e o prêmio aparece.
+   */
   private defeatWitch(): void {
     progress.questStage = "fragment2";
+    this.witchState = "defeated";
 
     const { x, y } = this.witch.sprite.body;
+    const { container } = this.witch.sprite;
 
-    createDeathBurst(this, x, y, this.witch.style.deathColor);
     audio.play("enemyDeath");
-    this.removeWitch();
-    // Um pouco abaixo, para não ficar em cima do fragmento.
-    this.dropPotion(x, y + 50);
-    this.placeWitchAmulet();
+    audio.setDrums(false);
+    this.tweens.killTweensOf(container);
+    // O corpo físico some do mapa, mas o desenho fica para a animação de morte.
+    this.getPhysicsBody(this.witch.sprite).setVelocity(0, 0);
+    this.getPhysicsBody(this.witch.sprite).enable = false;
+    this.witch.healthBar.destroy();
+    this.witch.nameText.destroy();
 
-    revealAstralFragment(this, this.fragment, true);
+    this.cameras.main.shake(300, 0.01);
+    playWitchOnce(this.witchSprite, "die");
+
+    this.time.delayedCall(WITCH_DEATH_DURATION, () => {
+      createDeathBurst(this, x, y, this.witch.style.deathColor);
+      this.tweens.add({
+        targets: container,
+        alpha: 0,
+        duration: 400,
+        onComplete: () => container.destroy(),
+      });
+
+      // Um pouco abaixo, para não ficar em cima do fragmento.
+      this.dropPotion(x, y + 50);
+      this.placeWitchAmulet();
+      revealAstralFragment(this, this.fragment, true);
+    });
 
     this.updateQuestDisplay();
     this.statusText.setText(this.t(TEXTS.bosses.witch.defeated));
@@ -596,7 +632,6 @@ export class SwampScene extends AreaScene {
     this.witchState = "defeated";
     audio.setDrums(false);
     this.tweens.killTweensOf(this.witch.sprite.container);
-    this.tweens.killTweensOf(this.witchSprite.orbGlow);
     this.disableCharacter(this.witch.sprite);
     destroyBoss(this.witch);
   }

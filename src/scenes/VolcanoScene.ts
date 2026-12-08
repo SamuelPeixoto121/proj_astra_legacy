@@ -69,6 +69,7 @@ import {
 import { audio } from "../audio/engine";
 import { AREA_SCENE_KEYS } from "./areas";
 import { AreaScene } from "./AreaScene";
+import type { GroundSurface } from "../world/footsteps";
 
 /**
  * Estados do Arauto:
@@ -251,6 +252,11 @@ export class VolcanoScene extends AreaScene {
   // ---------------------------------------------------------------------------
   // A cada quadro
   // ---------------------------------------------------------------------------
+
+  /** Cinza quente do vulcão. */
+  protected surfaceAt(): GroundSurface {
+    return "ash";
+  }
 
   protected updateArea(): void {
     this.updateFirePools();

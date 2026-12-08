@@ -183,8 +183,8 @@ export const TEXTS = {
       en: "FRAGMENT RECOVERED! A PORTAL HAS OPENED BEHIND THE ALTAR.",
     },
     mud: {
-      pt: "A LAMA PRENDE SEUS PÉS... (ROLAR NÃO É AFETADO)",
-      en: "THE MUD GRIPS YOUR FEET... (ROLLING IS NOT AFFECTED)",
+      pt: "A ÁGUA TURVA PRENDE SEUS PÉS... (ROLAR NÃO É AFETADO)",
+      en: "THE MURKY WATER GRIPS YOUR FEET... (ROLLING IS NOT AFFECTED)",
     },
   },
 

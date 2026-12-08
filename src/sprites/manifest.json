@@ -1879,6 +1879,202 @@
       }
     }
   },
+  "swamp-ground": {
+    "file": "sprites/swamp-ground.png",
+    "frameWidth": 534,
+    "frameHeight": 400,
+    "columns": 1,
+    "anims": {}
+  },
+  "swamp-trees": {
+    "file": "sprites/swamp-trees.png",
+    "frameWidth": 48,
+    "frameHeight": 62,
+    "columns": 14,
+    "anims": {}
+  },
+  "swamp-bushes": {
+    "file": "sprites/swamp-bushes.png",
+    "frameWidth": 20,
+    "frameHeight": 14,
+    "columns": 3,
+    "anims": {}
+  },
+  "swamp-reeds": {
+    "file": "sprites/swamp-reeds.png",
+    "frameWidth": 20,
+    "frameHeight": 20,
+    "columns": 4,
+    "anims": {}
+  },
+  "swamp-rocks": {
+    "file": "sprites/swamp-rocks.png",
+    "frameWidth": 16,
+    "frameHeight": 11,
+    "columns": 3,
+    "anims": {}
+  },
+  "swamp-mushroom": {
+    "file": "sprites/swamp-mushroom.png",
+    "frameWidth": 9,
+    "frameHeight": 10,
+    "columns": 1,
+    "anims": {}
+  },
+  "swamp-stump": {
+    "file": "sprites/swamp-stump.png",
+    "frameWidth": 14,
+    "frameHeight": 12,
+    "columns": 1,
+    "anims": {}
+  },
+  "swamp-skull": {
+    "file": "sprites/swamp-skull.png",
+    "frameWidth": 10,
+    "frameHeight": 22,
+    "columns": 1,
+    "anims": {}
+  },
+  "swamp-statue": {
+    "file": "sprites/swamp-statue.png",
+    "frameWidth": 20,
+    "frameHeight": 34,
+    "columns": 1,
+    "anims": {}
+  },
+  "swamp-lurker": {
+    "file": "sprites/swamp-lurker.png",
+    "frameWidth": 14,
+    "frameHeight": 8,
+    "columns": 2,
+    "anims": {}
+  },
+  "swamp-torch": {
+    "file": "sprites/swamp-torch.png",
+    "frameWidth": 10,
+    "frameHeight": 26,
+    "columns": 4,
+    "anims": {
+      "burn": {
+        "row": 0,
+        "frames": 4,
+        "fps": 7,
+        "loop": true
+      }
+    }
+  },
+  "wisp": {
+    "file": "sprites/wisp.png",
+    "frameWidth": 30,
+    "frameHeight": 36,
+    "columns": 8,
+    "anims": {
+      "idle": {
+        "row": 0,
+        "frames": 8,
+        "fps": 6,
+        "loop": true
+      },
+      "walk": {
+        "row": 1,
+        "frames": 8,
+        "fps": 6,
+        "loop": true
+      },
+      "windup": {
+        "row": 2,
+        "frames": 5,
+        "fps": 8,
+        "loop": false
+      },
+      "attack": {
+        "row": 3,
+        "frames": 3,
+        "fps": 10,
+        "loop": false
+      },
+      "hurt": {
+        "row": 4,
+        "frames": 3,
+        "fps": 8,
+        "loop": false
+      },
+      "die": {
+        "row": 5,
+        "frames": 6,
+        "fps": 6,
+        "loop": false
+      }
+    }
+  },
+  "witch": {
+    "file": "sprites/witch.png",
+    "frameWidth": 52,
+    "frameHeight": 68,
+    "columns": 12,
+    "anims": {
+      "dormant": {
+        "row": 0,
+        "frames": 1,
+        "fps": 1,
+        "loop": false
+      },
+      "wake": {
+        "row": 1,
+        "frames": 7,
+        "fps": 6,
+        "loop": false
+      },
+      "idle": {
+        "row": 2,
+        "frames": 12,
+        "fps": 6,
+        "loop": true
+      },
+      "cast": {
+        "row": 3,
+        "frames": 6,
+        "fps": 8,
+        "loop": false
+      },
+      "fire": {
+        "row": 4,
+        "frames": 3,
+        "fps": 9,
+        "loop": false
+      },
+      "mark": {
+        "row": 5,
+        "frames": 5,
+        "fps": 6,
+        "loop": false
+      },
+      "tpOut": {
+        "row": 6,
+        "frames": 5,
+        "fps": 9,
+        "loop": false
+      },
+      "tpIn": {
+        "row": 7,
+        "frames": 5,
+        "fps": 9,
+        "loop": false
+      },
+      "hurt": {
+        "row": 8,
+        "frames": 3,
+        "fps": 8,
+        "loop": false
+      },
+      "die": {
+        "row": 9,
+        "frames": 7,
+        "fps": 5,
+        "loop": false
+      }
+    }
+  },
   "astral-fragment": {
     "file": "sprites/astral-fragment.png",
     "frameWidth": 24,

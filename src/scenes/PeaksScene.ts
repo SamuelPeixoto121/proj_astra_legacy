@@ -69,6 +69,7 @@ import {
 import { audio } from "../audio/engine";
 import { AREA_SCENE_KEYS } from "./areas";
 import { AreaScene } from "./AreaScene";
+import type { GroundSurface } from "../world/footsteps";
 
 /**
  * Estados do chefe:
@@ -256,6 +257,11 @@ export class PeaksScene extends AreaScene {
   // ---------------------------------------------------------------------------
   // A cada quadro
   // ---------------------------------------------------------------------------
+
+  /** Neve fofa; nas placas de gelo o passo faz brilhinhos. */
+  protected surfaceAt(x: number, y: number): GroundSurface {
+    return isOnIce(x, y) ? "ice" : "snow";
+  }
 
   protected updateArea(): void {
     this.updateColossus();

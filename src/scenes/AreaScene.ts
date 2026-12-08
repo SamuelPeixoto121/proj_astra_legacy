@@ -7,6 +7,7 @@
 // o que é próprio dela: cenário, personagens e regras da missão.
 
 import Phaser from "phaser";
+import { createFootsteps, type GroundSurface } from "../world/footsteps";
 import {
   ARENA,
   AREA_BANNER,
@@ -300,10 +301,11 @@ export abstract class AreaScene extends Phaser.Scene {
   /** Atualiza os textos fixos da área (placas, nomes) no idioma atual. */
   protected applyAreaLanguage(): void {}
 
-  /**
-   * Chamado quando o golpe não acertou nenhum inimigo comum.
-   * Devolve true se a área tratou o golpe (ex.: atacou o chefe).
-   */
+  /** Chão sob os pés do herói (muda o efeito e o som dos passos). Cada área sobrescreve. */
+  protected surfaceAt(_x: number, _y: number): GroundSurface {
+    return "stone";
+  }
+
   /**
    * Multiplica a velocidade do herói andando (ex.: 0.5 na lama do pântano).
    * Não afeta o rolamento.
@@ -320,6 +322,10 @@ export abstract class AreaScene extends Phaser.Scene {
     return 1;
   }
 
+  /**
+   * Chamado quando o golpe não acertou nenhum inimigo comum.
+   * Devolve true se a área tratou o golpe (ex.: atacou o chefe).
+   */
   protected attackSpecialTarget(): boolean {
     return false;
   }
@@ -353,6 +359,13 @@ export abstract class AreaScene extends Phaser.Scene {
     this.player = createPlayer(this, spawn.x, spawn.y);
     setPlayerLook(this.player, getHeroLook());
     this.createActors();
+
+    // Passos: o efeito e o som dependem do chão (surfaceAt de cada área).
+    createFootsteps(
+      this,
+      () => this.player && { x: this.player.body.x, y: this.player.body.y },
+      (x, y) => this.surfaceAt(x, y),
+    );
 
     this.createInterface();
     this.touch = new TouchControls(this);
@@ -2443,6 +2456,10 @@ export abstract class AreaScene extends Phaser.Scene {
         enemy.shotReadyAt = 0;
         enemy.lastAttackAt = now;
 
+        const shooter = getPixelSprite(enemy.sprite.container);
+
+        if (shooter) playPixelAnim(shooter, "attack");
+
         this.fireProjectile(x, y - 8, Math.atan2(dy, dx), {
           speed: ranged.projectileSpeed,
           damage: stats.damage,
@@ -2460,6 +2477,11 @@ export abstract class AreaScene extends Phaser.Scene {
     ) {
       enemy.shotReadyAt = now + ranged.windup;
       body.setVelocity(0, 0);
+
+      // Quem tem desenho em pixel art carrega o tiro (acende e abre a boca).
+      const charging = getPixelSprite(enemy.sprite.container);
+
+      if (charging) playPixelAnim(charging, "windup");
 
       this.tweens.add({
         targets: enemy.sprite.container,

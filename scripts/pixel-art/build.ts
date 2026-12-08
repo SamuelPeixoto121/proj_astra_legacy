@@ -23,6 +23,7 @@ import * as ruins from "./ruins.ts";
 import * as magic from "./magic.ts";
 import * as forestTorch from "./forestTorch.ts";
 import * as pond from "./pond.ts";
+import * as swamp from "./swamp.ts";
 
 const ROOT = path.resolve(import.meta.dirname, "../..");
 const OUT_DIR = path.join(ROOT, "public/sprites");
@@ -141,6 +142,22 @@ saveFrameSheet("pond-fish", [0, 1, 2].map(pond.pondFish));
 saveFrameSheet("forest-torch-unlit", [forestTorch.forestTorchUnlit()]);
 saveAnimSheet("forest-torch", [{ name: "burn", fps: 7, frames: [0, 1, 2, 3].map(forestTorch.forestTorchLit) }]);
 saveAnimSheet("sentinel", ruins.sentinelAnims());
+
+// Pântano Sombrio (Ato 3): chão do mapa inteiro, árvores mortas, mato, pedras,
+// estátua de bruxa, tocha e os inimigos.
+saveFrameSheet("swamp-ground", [swamp.swampGround()]);
+saveFrameSheet("swamp-trees", swamp.deadTrees());
+saveFrameSheet("swamp-bushes", [swamp.bush(1), swamp.bush(2), swamp.bush(3)]);
+saveFrameSheet("swamp-reeds", [swamp.reeds(1), swamp.reeds(2), swamp.reeds(3), swamp.reeds(4)]);
+saveFrameSheet("swamp-rocks", [swamp.rock(1), swamp.rock(2), swamp.rock(3)]);
+saveFrameSheet("swamp-mushroom", [swamp.mushroom()]);
+saveFrameSheet("swamp-stump", [swamp.stump()]);
+saveFrameSheet("swamp-skull", [swamp.skull()]);
+saveFrameSheet("swamp-statue", [swamp.witchStatue()]);
+saveFrameSheet("swamp-lurker", [swamp.lurker(), swamp.lurkerBlink()]);
+saveAnimSheet("swamp-torch", [{ name: "burn", fps: 7, frames: [0, 1, 2, 3].map(swamp.torchFrame) }]);
+saveAnimSheet("wisp", swamp.wispAnims());
+saveAnimSheet("witch", swamp.witchAnims());
 
 // Fragmento Astral (cristal que brilha) e portais (um por cor: portal-light,
 // portal-fire, portal-astral; ver PORTAL_COLORS em src/world/portal.ts).

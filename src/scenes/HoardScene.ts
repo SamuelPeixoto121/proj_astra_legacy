@@ -59,6 +59,7 @@ import { audio } from "../audio/engine";
 import { AREA_SCENE_KEYS, ENDING_SCENE_KEY } from "./areas";
 import type { EndingSceneData } from "./EndingScene";
 import { AreaScene } from "./AreaScene";
+import type { GroundSurface } from "../world/footsteps";
 
 /**
  * Estados de Ignis:
@@ -202,6 +203,11 @@ export class HoardScene extends AreaScene {
   // ---------------------------------------------------------------------------
   // A cada quadro
   // ---------------------------------------------------------------------------
+
+  /** Chão do tesouro: pedra com moedas espalhadas. */
+  protected surfaceAt(): GroundSurface {
+    return "gold";
+  }
 
   protected updateArea(): void {
     this.updateIgnis();

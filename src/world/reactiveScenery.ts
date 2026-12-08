@@ -16,6 +16,7 @@ import { PIXEL_SCALE } from "../sprites/pixelSprites";
 
 export type ReactiveKind =
   | "tree"
+  | "deadTree"
   | "bush"
   | "flowerBush"
   | "fern"
@@ -53,6 +54,7 @@ const registry = new WeakMap<Phaser.Scene, Reactive[]>();
 /** Até onde (a partir dos pés do herói) o golpe alcança cada tipo. */
 const REACH: Record<ReactiveKind, number> = {
   tree: 74,
+  deadTree: 74,
   bush: 62,
   flowerBush: 62,
   fern: 54,
@@ -72,6 +74,7 @@ const REACH: Record<ReactiveKind, number> = {
 const BRUSH_KINDS: ReadonlySet<ReactiveKind> = new Set(["bush", "flowerBush", "fern", "reeds", "mushrooms"]);
 
 const LEAF_TEXTURES = ["leaf-0", "leaf-1", "leaf-3"];
+const LEAF_COLORS = [0x3e6b3a, 0x5d8a4a, 0x6f8a62];
 const PETAL_COLORS = [0xf6757a, 0xfee761, 0xffffff];
 
 export function registerReactive(
@@ -135,7 +138,7 @@ export function shakeScenery(
   let plants = 0;
 
   for (const { target } of hits) {
-    if (target.kind === "tree" ? trees++ >= 1 : plants++ >= 3) {
+    if (target.kind === "tree" || target.kind === "deadTree" ? trees++ >= 1 : plants++ >= 3) {
       continue;
     }
 
@@ -183,6 +186,16 @@ function react(scene: Phaser.Scene, target: Reactive, heroX: number, strength: n
     wobble(scene, image, away * 4.2 * strength, [70, 110, 100, 90, 80]);
     createImpactEffect(scene, image.x, image.y - 14, 0xb4805a, 4, 14);
     dropLeaves(scene, image, Math.round(4 + 5 * strength));
+
+    return;
+  }
+
+  if (kind === "deadTree") {
+    // Árvore morta: duras e secas; balançam pouco e soltam casca e musgo seco.
+    wobble(scene, image, away * 3 * strength, [70, 110, 100, 90, 80]);
+    createImpactEffect(scene, image.x, image.y - 14, 0x7e6044, 4, 14);
+    chips(scene, image, [0x5a4230, 0x7e6044, 0x6f8a62], 4);
+    dustFall(scene, image, 0x6f8a62, 5);
 
     return;
   }
@@ -285,10 +298,18 @@ function burst(scene: Phaser.Scene, bush: ReactiveObject, flowers: boolean, coun
   for (let i = 0; i < count; i++) {
     const side = (i % 2 === 0 ? -1 : 1) * Phaser.Math.Between(10, 34);
     const rise = Phaser.Math.Between(14, 30);
-    const petal = flowers && i % 2 === 0;
+    const leafKey = Phaser.Utils.Array.GetRandom(LEAF_TEXTURES);
+    // As imagens das folhas só são criadas na Floresta; nas outras áreas usa um pixel verde.
+    const petal = (flowers && i % 2 === 0) || !scene.textures.exists(leafKey);
     const piece: Phaser.GameObjects.Image | Phaser.GameObjects.Rectangle = petal
-      ? scene.add.rectangle(snap(originX), snap(originY), PIXEL_SCALE, PIXEL_SCALE, Phaser.Utils.Array.GetRandom(PETAL_COLORS))
-      : scene.add.image(snap(originX), snap(originY), Phaser.Utils.Array.GetRandom(LEAF_TEXTURES)).setScale(PIXEL_SCALE);
+      ? scene.add.rectangle(
+          snap(originX),
+          snap(originY),
+          PIXEL_SCALE,
+          PIXEL_SCALE,
+          flowers ? Phaser.Utils.Array.GetRandom(PETAL_COLORS) : Phaser.Utils.Array.GetRandom(LEAF_COLORS),
+        )
+      : scene.add.image(snap(originX), snap(originY), leafKey).setScale(PIXEL_SCALE);
 
     piece.setDepth(bush.depth + 1);
 

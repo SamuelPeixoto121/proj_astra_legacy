@@ -50,6 +50,8 @@ import {
 import { audio } from "../audio/engine";
 import { AREA_SCENE_KEYS } from "./areas";
 import { AreaScene } from "./AreaScene";
+import type { GroundSurface } from "../world/footsteps";
+import { sampleGround } from "../world/groundSampler";
 
 /**
  * Estados da Sentinela:
@@ -221,6 +223,14 @@ export class RuinsScene extends AreaScene {
   // ---------------------------------------------------------------------------
   // A cada quadro
   // ---------------------------------------------------------------------------
+
+  /** Laje de pedra; nas poças de água parada o passo respinga. */
+  protected surfaceAt(x: number, y: number): GroundSurface {
+    const color = sampleGround(this, "ruins-ground", x, y);
+
+    // Poças são azuis (muito mais azul que vermelho); a pedra é cinza-azulada.
+    return color && color[2] - color[0] > 60 ? "water" : "stone";
+  }
 
   protected updateArea(): void {
     this.updateSentinel();

@@ -1,30 +1,42 @@
-// Aparência da Feiticeira do Pântano, guardiã do segundo Fragmento Astral.
-// Uma figura de manto e capuz que flutua sobre a clareira, com um cajado
-// cujo orbe brilha. Adormecida, o orbe e os olhos ficam apagados.
+// Aparência da Feiticeira do Pântano, guardiã do segundo Fragmento Astral, em
+// pixel art: uma bruxa de chapéu pontudo e manto roxo que flutua sobre a
+// clareira, com um cajado cujo orbe brilha. Adormecida, o orbe e os olhos
+// ficam apagados; ao acordar, acendem em verde-água.
+//
+// Animações (folha "witch", ver witchAnims em scripts/pixel-art/swamp.ts):
+// dormant, wake, idle, cast (prepara a rajada), fire (rajada), mark (marcas
+// no chão), tpOut / tpIn (teleporte), hurt e die.
 
 import type Phaser from "phaser";
 import type { CharacterSprite } from "./types";
+import { addPixelSprite, playPixelAnim } from "../sprites/pixelSprites";
 
 export interface WitchSprite extends CharacterSprite {
-  /** Partes que acendem quando ela desperta. */
-  glowParts: Phaser.GameObjects.Shape[];
-  /** Brilho ao redor do orbe (cresce quando ela conjura). */
-  orbGlow: Phaser.GameObjects.Arc;
+  sprite: Phaser.GameObjects.Sprite;
 }
 
-const ROBE_DARK = 0x1f1a2e;
-const ROBE = 0x2f2742;
-const ROBE_TRIM = 0x4fa88a;
-const STAFF = 0x5a4632;
-const GLOW_OFF = 0x34404a;
-const GLOW_ON = 0x7fffd4;
+export type WitchAnim =
+  | "wake"
+  | "cast"
+  | "fire"
+  | "mark"
+  | "tpOut"
+  | "tpIn"
+  | "hurt"
+  | "die";
+
+/** Cor que "enraivece" a feiticeira (mistura com o roxo e o verde da arte). */
+const RAGE_TINT = 0xf0b8ff;
+
+/** Linha da arte (de 68) onde fica a barra do manto, que paira sobre a sombra. */
+const HEM_ROW = 58;
 
 export function createWitch(
   scene: Phaser.Scene,
   x: number,
   y: number,
 ): WitchSprite {
-  const body = scene.add.rectangle(x, y, 30, 28, 0xffffff);
+  const body = scene.add.rectangle(x, y, 34, 28, 0xffffff);
 
   body.setVisible(false);
   scene.physics.add.existing(body);
@@ -37,60 +49,55 @@ export function createWitch(
   const container = scene.add.container(x, y);
 
   // Sombra no chão (fica parada enquanto o corpo flutua).
-  container.add(scene.add.ellipse(0, 22, 46, 12, 0x0b100d, 0.5));
+  container.add(scene.add.ellipse(0, 24, 56, 14, 0x0b100d, 0.5));
 
-  const leftEye = scene.add.rectangle(-5, -32, 4, 3, GLOW_OFF);
-  const rightEye = scene.add.rectangle(5, -32, 4, 3, GLOW_OFF);
-  const orb = scene.add.circle(24, -36, 6, GLOW_OFF);
-  const orbGlow = scene.add.circle(24, -36, 14, GLOW_ON, 0);
+  const sprite = addPixelSprite(scene, container, "witch", HEM_ROW, 10);
 
-  const floating = scene.add.container(0, -4);
-
-  floating.add([
-    // Manto (triângulo largo embaixo, mais estreito em cima).
-    scene.add.triangle(0, 0, -22, 22, 22, 22, 0, -30, ROBE_DARK),
-    scene.add.triangle(0, 0, -16, 20, 16, 20, 0, -26, ROBE),
-    scene.add.rectangle(0, 19, 40, 3, ROBE_TRIM, 0.8), // barra do manto
-    // Mangas.
-    scene.add.ellipse(-15, -8, 12, 22, ROBE_DARK).setAngle(20),
-    scene.add.ellipse(15, -8, 12, 22, ROBE_DARK).setAngle(-20),
-    // Capuz e rosto na sombra.
-    scene.add.circle(0, -30, 12, ROBE_DARK),
-    scene.add.triangle(0, -40, -9, 0, 9, 0, 0, -16, ROBE_DARK),
-    scene.add.ellipse(0, -30, 13, 12, 0x0c0a12),
-    leftEye,
-    rightEye,
-    // Cajado com orbe.
-    scene.add.rectangle(22, -10, 4, 56, STAFF),
-    orbGlow,
-    orb,
-  ]);
-
-  container.add(floating);
+  playPixelAnim(sprite, "dormant");
   container.setDepth(y + 30);
 
-  scene.tweens.add({
-    targets: floating,
-    y: -10,
-    duration: 1300,
-    yoyo: true,
-    repeat: -1,
-    ease: "Sine.InOut",
-  });
-
-  return {
-    container,
-    body,
-    glowParts: [leftEye, rightEye, orb],
-    orbGlow,
-  };
+  return { container, body, sprite };
 }
 
 /** Acende (ou apaga) o orbe e os olhos da feiticeira. */
 export function setWitchAwake(witch: WitchSprite, awake: boolean): void {
-  for (const part of witch.glowParts) {
-    part.setFillStyle(awake ? GLOW_ON : GLOW_OFF);
+  if (!awake) {
+    playPixelAnim(witch.sprite, "dormant");
+
+    return;
   }
 
-  witch.orbGlow.setFillStyle(GLOW_ON, awake ? 0.3 : 0);
+  playWitchOnce(witch, "wake");
+}
+
+/** Toca uma animação que não se repete; depois volta a flutuar (menos a de morte). */
+export function playWitchOnce(
+  witch: WitchSprite,
+  name: WitchAnim,
+  onComplete?: () => void,
+  /** Duração (ms) desejada; sem isto, a da animação. */
+  duration?: number,
+): void {
+  const { sprite } = witch;
+
+  playPixelAnim(sprite, name);
+
+  const length = sprite.anims.currentAnim?.duration ?? 0;
+
+  sprite.anims.timeScale = duration && length > 0 ? length / duration : 1;
+
+  sprite.once("animationcomplete", () => {
+    sprite.anims.timeScale = 1;
+
+    if (name !== "die" && sprite.active) {
+      playPixelAnim(sprite, "idle");
+    }
+
+    onComplete?.();
+  });
+}
+
+/** Furiosa: o desenho ganha um tom arroxeado mais forte. */
+export function setWitchEnraged(witch: WitchSprite): void {
+  witch.sprite.setTint(RAGE_TINT);
 }

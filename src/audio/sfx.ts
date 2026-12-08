@@ -32,7 +32,13 @@ export type SfxName =
   | "defeat"
   | "wind" // rajada de vento (ambiente da Floresta)
   | "stepGrass" // passo na grama (farfalhar curto)
-  | "stepDirt"; // passo na terra (estalo seco e abafado)
+  | "stepDirt" // passo na terra (estalo seco e abafado)
+  | "stepStone" // passo na laje (toc seco com um eco curto)
+  | "stepMud" // passo na lama (chape e sucção)
+  | "stepWater" // passo na água rasa (respingo)
+  | "stepSnow" // passo na neve (rangido macio)
+  | "stepIce" // passo no gelo (tic agudo)
+  | "stepGold"; // passo sobre moedas (toc e tilintar)
 
 interface ToneOptions {
   freq: number;
@@ -310,6 +316,122 @@ export function playSfx(
         gain: [0.0018, 0.0034],
         attack: 0.006,
       });
+      break;
+    case "stepStone":
+      // Laje: baque curto e seco, um "toc" claro e uma pedrinha rolando.
+      footfall(ctx, out, noiseBuffer, { weight: 0.03, thud: 280 });
+      noise(ctx, out, noiseBuffer, {
+        duration: 0.035,
+        gain: vary(0.011, 0.15),
+        filter: "bandpass",
+        freq: vary(1700, 0.12),
+        q: 2.2,
+        attack: 0.003,
+      });
+      tone(ctx, out, { freq: vary(520, 0.1), to: 360, duration: 0.05, gain: 0.005, attack: 0.004 });
+      grains(ctx, out, noiseBuffer, {
+        count: 2,
+        spread: 0.05,
+        freq: [1800, 3600],
+        q: 2,
+        length: [0.012, 0.025],
+        gain: [0.002, 0.004],
+        attack: 0.004,
+      });
+      break;
+    case "stepMud":
+      // Lama: "chape" grave e, ao tirar o pé, o "glup" da sucção.
+      noise(ctx, out, noiseBuffer, {
+        duration: vary(0.15, 0.15),
+        gain: vary(0.03, 0.15),
+        filter: "lowpass",
+        freq: vary(300, 0.1),
+        to: 110,
+        q: 0.8,
+        attack: 0.02,
+      });
+      noise(ctx, out, noiseBuffer, {
+        duration: 0.09,
+        gain: vary(0.011, 0.2),
+        filter: "bandpass",
+        freq: 520,
+        to: 950,
+        q: 3,
+        attack: 0.012,
+        delay: 0.03,
+      });
+      noise(ctx, out, noiseBuffer, {
+        duration: 0.07,
+        gain: vary(0.008, 0.2),
+        filter: "bandpass",
+        freq: 800,
+        to: 300,
+        q: 3,
+        attack: 0.01,
+        delay: between([0.1, 0.13]),
+      });
+      break;
+    case "stepWater":
+      // Água rasa: respingo que abre, chiado de gotas e um "plop" grave.
+      noise(ctx, out, noiseBuffer, {
+        duration: vary(0.17, 0.15),
+        gain: vary(0.02, 0.15),
+        filter: "bandpass",
+        freq: 900,
+        to: 2400,
+        q: 0.8,
+        attack: 0.01,
+      });
+      noise(ctx, out, noiseBuffer, {
+        duration: 0.12,
+        gain: 0.005,
+        filter: "highpass",
+        freq: 3200,
+        q: 0.5,
+        attack: 0.01,
+      });
+      tone(ctx, out, { freq: vary(260, 0.1), to: 120, duration: 0.08, gain: 0.009, attack: 0.006 });
+      grains(ctx, out, noiseBuffer, {
+        count: 5,
+        spread: 0.22,
+        freq: [1200, 3200],
+        q: 4,
+        length: [0.02, 0.05],
+        gain: [0.004, 0.009],
+        attack: 0.004,
+      });
+      break;
+    case "stepSnow":
+      // Neve: baque macio e um rangido de cristais.
+      footfall(ctx, out, noiseBuffer, { weight: 0.02, thud: 420 });
+      grains(ctx, out, noiseBuffer, {
+        count: 7,
+        spread: 0.1,
+        freq: [2500, 5200],
+        q: 0.9,
+        length: [0.015, 0.04],
+        gain: [0.004, 0.009],
+        attack: 0.004,
+      });
+      break;
+    case "stepIce":
+      // Gelo: "tic" agudo e um brilho curtinho depois.
+      tone(ctx, out, { freq: vary(1700, 0.08), to: 1100, duration: 0.035, gain: 0.006, attack: 0.002 });
+      noise(ctx, out, noiseBuffer, {
+        duration: 0.04,
+        gain: vary(0.007, 0.2),
+        filter: "bandpass",
+        freq: 3500,
+        q: 3,
+        attack: 0.002,
+      });
+      tone(ctx, out, { freq: vary(1300, 0.1), duration: 0.05, gain: 0.0028, attack: 0.003, delay: 0.07 });
+      break;
+    case "stepGold":
+      // Chão com moedas: toc de pedra e um tilintar fino.
+      footfall(ctx, out, noiseBuffer, { weight: 0.025, thud: 260 });
+      tone(ctx, out, { freq: vary(2600, 0.06), duration: 0.09, gain: 0.0045, attack: 0.002 });
+      tone(ctx, out, { freq: vary(3500, 0.06), duration: 0.07, gain: 0.003, attack: 0.002, delay: 0.035 });
       break;
     case "wind":
       // Sopro grave que cresce e some devagar, com um assobio leve por cima.

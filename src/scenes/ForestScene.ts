@@ -34,11 +34,11 @@ import {
   drawBossHealthBar,
   type Boss,
 } from "../systems/bosses";
+import type { GroundSurface } from "../world/footsteps";
 import { createForestWorld, forestSurfaceAt, type ForestWorld } from "../world/forest";
 import { createForestAmbience } from "../world/forestAmbience";
 import { createForestLighting, type ForestLight } from "../world/forestLighting";
 import { createForestTorches } from "../world/forestTorches";
-import { createFootsteps } from "../world/footsteps";
 import {
   createCorruptionBarrier,
   openCorruptionBarrier,
@@ -126,13 +126,6 @@ export class ForestScene extends AreaScene {
 
     // Folhas caindo das copas, rajadas de vento e vaga-lumes.
     createForestAmbience(this, trees);
-
-    // Passos: poeira na trilha, folhinhas na grama.
-    createFootsteps(
-      this,
-      () => this.player && { x: this.player.body.x, y: this.player.body.y },
-      forestSurfaceAt,
-    );
 
     // Tochas ao longo da trilha: acendem quando o herói chega perto e
     // acrescentam a própria luz (que treme como fogo) à lista de luzes.
@@ -351,6 +344,11 @@ export class ForestScene extends AreaScene {
   // ---------------------------------------------------------------------------
   // A cada quadro
   // ---------------------------------------------------------------------------
+
+  /** Trilha de terra ou grama (efeito e som dos passos). */
+  protected surfaceAt(x: number, y: number): GroundSurface {
+    return forestSurfaceAt(x, y);
+  }
 
   protected updateArea(): void {
     this.updateElderInteraction();

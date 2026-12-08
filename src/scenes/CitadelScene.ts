@@ -32,6 +32,7 @@ import {
 } from "../world/ignisShadow";
 import { AREA_SCENE_KEYS } from "./areas";
 import { AreaScene } from "./AreaScene";
+import type { GroundSurface } from "../world/footsteps";
 
 export class CitadelScene extends AreaScene {
   protected readonly areaId = "citadel";
@@ -126,6 +127,11 @@ export class CitadelScene extends AreaScene {
   // ---------------------------------------------------------------------------
   // A cada quadro
   // ---------------------------------------------------------------------------
+
+  /** Lajes de pedra da cidadela. */
+  protected surfaceAt(): GroundSurface {
+    return "stone";
+  }
 
   protected updateArea(): void {
     const { x, y } = this.player.body;
