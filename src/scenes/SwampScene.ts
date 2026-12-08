@@ -15,6 +15,7 @@
 // Pegar o fragmento abre um portal gelado na clareira, que leva aos Picos
 // Congelados (Capítulo 3).
 
+import type { HeroAmbience } from "../world/heroGrounding";
 import Phaser from "phaser";
 import {
   FRAGMENT_COLLECT_RANGE,
@@ -43,6 +44,7 @@ import {
 } from "../systems/bosses";
 import { createSwampPondLife } from "../world/swampPonds";
 import { SWAMP_TINT, createSwampWorld, isInMud, swampSurfaceAt } from "../world/swamp";
+import { sampleGround } from "../world/groundSampler";
 import { createForestLighting } from "../world/forestLighting";
 import { createPortal, openPortal, type AstralPortal } from "../world/portal";
 import {
@@ -261,6 +263,14 @@ export class SwampScene extends AreaScene {
   // ---------------------------------------------------------------------------
 
   /** Lagos (água), pedras de apoio, lama da trilha, clareira de terra batida e mato. */
+  protected heroAmbience(): HeroAmbience {
+    // O filtro do pântano já dá o tom; aqui só a sombra acompanha o chão.
+    return {
+      tint: null,
+      groundColor: (x, y) => sampleGround(this, "swamp-ground", x, y),
+    };
+  }
+
   protected surfaceAt(x: number, y: number): GroundSurface {
     return swampSurfaceAt(x, y);
   }

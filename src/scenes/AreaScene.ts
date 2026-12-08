@@ -8,6 +8,7 @@
 
 import Phaser from "phaser";
 import { createFootsteps, type GroundSurface } from "../world/footsteps";
+import { createHeroGrounding, type HeroAmbience } from "../world/heroGrounding";
 import {
   ARENA,
   AREA_BANNER,
@@ -338,6 +339,14 @@ export abstract class AreaScene extends Phaser.Scene {
     return true;
   }
 
+  /**
+   * Como o herói se mistura ao cenário: tom de cor, luzes por perto e cor do
+   * chão para a sombra. O padrão só dá a sombra; cada área pode sobrescrever.
+   */
+  protected heroAmbience(): HeroAmbience {
+    return { tint: null };
+  }
+
   /** Chamado depois que um inimigo comum é derrotado. */
   protected onEnemyDefeated(_enemy: Enemy): void {}
 
@@ -366,6 +375,9 @@ export abstract class AreaScene extends Phaser.Scene {
       () => this.player && { x: this.player.body.x, y: this.player.body.y },
       (x, y) => this.surfaceAt(x, y),
     );
+
+    // Sombra, tom de cor e luz sobre o herói (cada área ajusta em heroAmbience).
+    createHeroGrounding(this, this.player, this.heroAmbience());
 
     this.createInterface();
     this.touch = new TouchControls(this);

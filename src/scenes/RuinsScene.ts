@@ -6,6 +6,7 @@
 // A Sentinela é lenta, mas golpeia o chão em área. Antes do golpe, um
 // círculo vermelho avisa onde vai bater: sair dele evita o dano.
 
+import type { HeroAmbience } from "../world/heroGrounding";
 import type Phaser from "phaser";
 import {
   FRAGMENT_COLLECT_RANGE,
@@ -225,6 +226,14 @@ export class RuinsScene extends AreaScene {
   // ---------------------------------------------------------------------------
 
   /** Laje de pedra; nas poças de água parada o passo respinga. */
+  protected heroAmbience(): HeroAmbience {
+    // O filtro das Ruínas já dá o tom; aqui só a sombra acompanha o chão.
+    return {
+      tint: null,
+      groundColor: (x, y) => sampleGround(this, "ruins-ground", x, y),
+    };
+  }
+
   protected surfaceAt(x: number, y: number): GroundSurface {
     const color = sampleGround(this, "ruins-ground", x, y);
 

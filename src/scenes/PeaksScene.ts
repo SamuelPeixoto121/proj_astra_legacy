@@ -15,6 +15,7 @@
 //    rápido, solta estilhaços em círculo e avança em linha reta. Depois da
 //    investida fica tonto: é a hora de atacar.
 
+import type { HeroAmbience } from "../world/heroGrounding";
 import type Phaser from "phaser";
 import {
   FRAGMENT_COLLECT_RANGE,
@@ -259,6 +260,14 @@ export class PeaksScene extends AreaScene {
   // ---------------------------------------------------------------------------
 
   /** Neve fofa; nas placas de gelo o passo faz brilhinhos. */
+  protected heroAmbience(): HeroAmbience {
+    // Neve azulada: o herói ganha o tom frio dos Picos e a sombra é azul-gelo.
+    return {
+      tint: 0xb9c8ec,
+      groundColor: () => [190, 208, 232],
+    };
+  }
+
   protected surfaceAt(x: number, y: number): GroundSurface {
     return isOnIce(x, y) ? "ice" : "snow";
   }

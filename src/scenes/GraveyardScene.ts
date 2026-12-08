@@ -20,6 +20,7 @@
 // - salto: se o herói se afasta, ele salta até onde o herói está.
 // Com metade da vida fica furioso: avisos mais curtos.
 
+import type { HeroAmbience } from "../world/heroGrounding";
 import Phaser from "phaser";
 import {
   ARENA_LIGHT_RADIUS,
@@ -297,6 +298,23 @@ export class GraveyardScene extends AreaScene {
   // ---------------------------------------------------------------------------
 
   /** Terra seca do cemitério. */
+  protected heroAmbience(): HeroAmbience {
+    // Cemitério frio e escuro; só as tochas acesas aquecem o herói.
+    return {
+      tint: 0x9c9cc0,
+      groundColor: () => [70, 70, 90],
+      lights: () =>
+        this.torches
+          .filter((torch) => torch.lit)
+          .map((torch) => ({
+            x: torch.x,
+            y: torch.y - 18,
+            color: 0xffa04a,
+            radius: 150,
+          })),
+    };
+  }
+
   protected surfaceAt(): GroundSurface {
     return "dirt";
   }

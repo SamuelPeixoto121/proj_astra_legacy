@@ -16,6 +16,7 @@
 // - chamado: invoca Brasas Vivas.
 // Com metade da vida fica furioso: mais colunas e ataques mais rápidos.
 
+import type { HeroAmbience } from "../world/heroGrounding";
 import Phaser from "phaser";
 import {
   FRAGMENT_COLLECT_RANGE,
@@ -27,6 +28,7 @@ import {
   VOLCANO_HEIGHT,
   VOLCANO_HOME_PORTAL_POSITION,
   VOLCANO_LAVA_DAMAGE,
+  VOLCANO_LAVA_POOLS,
   VOLCANO_RETURN_PORTAL_POSITION,
   VOLCANO_SHRINE_POSITION,
   VOLCANO_SPIDER_SPAWNS,
@@ -254,6 +256,22 @@ export class VolcanoScene extends AreaScene {
   // ---------------------------------------------------------------------------
 
   /** Cinza quente do vulcão. */
+  protected heroAmbience(): HeroAmbience {
+    // Calor das Terras Vulcânicas: tom avermelhado e brilho vindo das poças de lava.
+    return {
+      tint: 0xf0c4a8,
+      groundColor: () => [70, 50, 44],
+      lights: () =>
+        VOLCANO_LAVA_POOLS.map((pool) => ({
+          x: pool.x,
+          y: pool.y,
+          color: 0xff7a30,
+          radius: Math.max(pool.rx, pool.ry) + 130,
+          strength: 0.9,
+        })),
+    };
+  }
+
   protected surfaceAt(): GroundSurface {
     return "ash";
   }
