@@ -42,6 +42,10 @@ import {
   type Boss,
 } from "../systems/bosses";
 import { createPeaksWorld, isOnIce } from "../world/peaks";
+import { PEAKS_WORLD_HEIGHT, PEAKS_WORLD_WIDTH, createVillage, type PeaksVillage, type VillageHooks } from "../world/peaksVillage";
+import { animatePlayerWalk, updatePlayerDirection } from "../characters/player";
+import { createTower, type PeaksTower } from "../world/peaksTower";
+import type { HeroLight } from "../world/heroGrounding";
 import {
   PORTAL_COLORS,
   createPortal,
@@ -98,12 +102,15 @@ const SPIRIT_COLOR = 0x7fffff;
 
 export class PeaksScene extends AreaScene {
   protected readonly areaId = "peaks";
-  protected readonly worldWidth = PEAKS_WIDTH;
-  protected readonly worldHeight = PEAKS_HEIGHT;
+  protected readonly worldWidth = PEAKS_WORLD_WIDTH;
+  protected readonly worldHeight = PEAKS_WORLD_HEIGHT;
   protected readonly areaName = TEXTS.places.peaks;
   protected readonly musicTrack = "peaks";
 
   private sign!: Phaser.GameObjects.Text;
+  private village!: PeaksVillage;
+  private tower!: PeaksTower;
+  private weather: Phaser.GameObjects.GameObject[] = [];
   /** A dica sobre o gelo aparece só na primeira vez em cada visita. */
   private iceHintShown = false;
   private fragment!: AstralFragment;
@@ -129,9 +136,14 @@ export class PeaksScene extends AreaScene {
   // ---------------------------------------------------------------------------
 
   protected createWorld(): Phaser.GameObjects.Rectangle[] {
-    const { obstacles, sign } = createPeaksWorld(this);
+    const { obstacles, sign, weather } = createPeaksWorld(this);
 
     this.sign = sign;
+    this.weather = weather;
+    this.village = createVillage(this, () => this.cameras.main);
+    obstacles.push(...this.village.obstacles);
+    this.tower = createTower(this, () => this.player?.container, () => this.cameras.main);
+    obstacles.push(...this.tower.obstacles);
     this.iceHintShown = false;
 
     this.addShrine(
@@ -240,6 +252,9 @@ export class PeaksScene extends AreaScene {
   }
 
   protected onAreaEntered(): void {
+    // A câmera mostra só o mapa; as salas ficam abaixo dele.
+    this.cameras.main.setBounds(0, 0, PEAKS_WIDTH, PEAKS_HEIGHT);
+
     // Atravessar o portal cumpre o objetivo "atravessar o portal gelado".
     if (progress.questStage === "portal2") {
       progress.questStage = "winter";
@@ -264,17 +279,79 @@ export class PeaksScene extends AreaScene {
     // Neve azulada: o herói ganha o tom frio dos Picos e a sombra é azul-gelo.
     return {
       tint: 0xb9c8ec,
-      groundColor: () => [190, 208, 232],
+      groundColor: () => (this.village?.isInside() ? [150, 120, 92] : this.tower?.isInside() ? [120, 134, 166] : [190, 208, 232]),
+      lights: (): HeroLight[] => [...(this.village?.lights() ?? []), ...(this.tower?.lights() ?? [])],
     };
   }
 
+  /** No alto da torre os inimigos do campo não alcançam o herói. */
+  protected playerUntouchable(): boolean {
+    return (this.tower?.isInside() ?? false) || (this.village?.isInside() ?? false);
+  }
+
   protected surfaceAt(x: number, y: number): GroundSurface {
+    if (this.village?.isInside() || this.tower?.isInside()) {
+      return "stone";
+    }
+
     return isOnIce(x, y) ? "ice" : "snow";
   }
 
+  private villageHooks(): VillageHooks {
+    return {
+      t: (text) => this.t(text),
+      language: () => progress.language,
+      showHint: (text, x, y) => this.showInteractionHint(text, x, y),
+      hideHint: () => this.hideInteractionHint(),
+      pressedInteract: () => this.justPressedInteract(),
+      openDialogue: (source) => this.openDialogue(source),
+      setStatus: (text) => this.statusText.setText(text),
+      giveXp: (amount, x, y) => this.gainExperience(amount, x, y),
+      setWeather: (visible) => this.weather.forEach((o) => (o as Phaser.GameObjects.Image).setVisible(visible)),
+      teleport: (x, y) => this.getPhysicsBody(this.player).reset(x, y),
+      freeze: (frozen) => {
+        this.playerFrozen = frozen;
+      },
+      walk: (dx, dy) => {
+        updatePlayerDirection(this.player, dx, dy);
+        animatePlayerWalk(this.player, true, this.time.now);
+      },
+      stand: () => animatePlayerWalk(this.player, false, this.time.now),
+      input: () => this.readMoveKeys(),
+      scaleHero: (scale) => this.player.container.setScale(scale),
+    };
+  }
+
   protected updateArea(): void {
-    this.updateColossus();
+    this.village.update(this.villageHooks(), this.player.body);
+
+    if (!this.village.isInside()) {
+      this.tower.update(this.villageHooks(), this.player.body);
+    }
+    if (this.village.isInside() || this.tower.isInside()) {
+      // Dentro de uma casa o chefe fica parado: não pode seguir o herói
+      // para a área das salas, que fica fora do mapa.
+      this.getPhysicsBody(this.colossus.sprite).setVelocity(0, 0);
+    } else {
+      this.updateColossus();
+    }
+    this.keepColossusOnMap();
     this.updateFragment();
+  }
+
+  /** Segurança: o chefe nunca sai do mapa (nem entra na faixa das salas). */
+  private keepColossusOnMap(): void {
+    if (this.colossusState === "defeated") {
+      return;
+    }
+    const { body, container } = this.colossus.sprite;
+    const y = Math.min(body.y, PEAKS_HEIGHT - 60);
+    const x = Math.min(body.x, PEAKS_WIDTH - 60);
+
+    if (y !== body.y || x !== body.x) {
+      body.setPosition(x, y);
+      container.setPosition(x, y);
+    }
   }
 
   // ---------------------------------------------------------------------------

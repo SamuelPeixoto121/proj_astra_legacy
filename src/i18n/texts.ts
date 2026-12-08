@@ -1326,4 +1326,137 @@ export const TEXTS = {
       en: "YOU WERE DEFEATED\n\nR  •  Return to the last checkpoint\nN  •  Start a new game\nEsc  •  Title screen",
     },
   },
+  /** Vila abandonada dos Picos: casas, diários e baús. */
+  peaksStory: {
+    enter: { pt: "E  •  Entrar", en: "E  •  Enter" },
+    leave: { pt: "E  •  Sair", en: "E  •  Leave" },
+    read: { pt: "E  •  Ler", en: "E  •  Read" },
+    open: { pt: "E  •  Abrir", en: "E  •  Open" },
+    brew: { pt: "E  •  Panela de cura", en: "E  •  Healing pot" },
+    locked: { pt: "E  •  Porta trancada", en: "E  •  Locked door" },
+    lockedDoor: { pt: "A PORTA ESTÁ TRANCADA E COBERTA DE GELO.", en: "THE DOOR IS LOCKED AND COVERED IN ICE." },
+    climb: { pt: "E  •  Subir a escada", en: "E  •  Climb the stairs" },
+    stairsHelp: {
+      pt: "A ESCADA SOBE EM ESPIRAL. ANDE PARA CIMA PARA SUBIR E PARA BAIXO PARA DESCER.",
+      en: "THE STAIRS SPIRAL UP. WALK UP TO CLIMB AND DOWN TO DESCEND.",
+    },
+    hatch: { pt: "E  •  Abrir a portinha", en: "E  •  Open the hatch" },
+    skip: { pt: "E  •  Pular", en: "E  •  Skip" },
+    towerTitle: { pt: "A TORRE DE GELO", en: "THE ICE TOWER" },
+    towerSub: { pt: "ONDE O VENTO NUNCA PARA", en: "WHERE THE WIND NEVER STOPS" },
+    hatchDown: { pt: "E  •  Descer a escada", en: "E  •  Go down the stairs" },
+    windy: {
+      pt: "O VENTO UIVA AQUI EM CIMA. AS CASAS LÁ EMBAIXO PARECEM BRINQUEDOS.",
+      en: "THE WIND HOWLS UP HERE. THE HOUSES BELOW LOOK LIKE TOYS.",
+    },
+    descend: { pt: "E  •  Descer", en: "E  •  Climb down" },
+    towerView: {
+      pt: "DO ALTO DA TORRE: UMA LUZ AZUL PULSA NO PICO, AO NORTE.",
+      en: "FROM THE TOWER TOP: A BLUE LIGHT PULSES ON THE PEAK TO THE NORTH.",
+    },
+    houses: {
+      smith: { pt: "CASA DO FERREIRO", en: "SMITH'S HOUSE" },
+      tavern: { pt: "TAVERNA EM RUÍNAS", en: "RUINED TAVERN" },
+      healer: { pt: "CASA DA CURANDEIRA", en: "HEALER'S HOUSE" },
+      store: { pt: "ARMAZÉM", en: "STOREHOUSE" },
+      captain: { pt: "POSTO DO CAPITÃO", en: "CAPTAIN'S POST" },
+      hunter: { pt: "CABANA DOS CAÇADORES", en: "HUNTERS' LODGE" },
+      guardian: { pt: "CASA DO GUARDIÃO DOS CRISTAIS", en: "CRYSTAL WARDEN'S HOUSE" },
+      secret: { pt: "CABANA ESQUECIDA", en: "FORGOTTEN CABIN" },
+    },
+    noteName: { pt: "Escrito deixado para trás", en: "Writing left behind" },
+    notes: {
+      smithDiary: {
+        pt: [
+          "Diário do ferreiro: 'O Colosso nunca foi um monstro. Era o guardião da montanha, e o cristal em seu peito mantinha a neve mansa.'",
+          "'Depois da noite em que a luz azul subiu do pico, a neve ficou espessa como lã molhada. Pedi que meu filho forjasse escudos para a guarda. Agora esses escudos marcham a mando dele.'",
+        ],
+        en: [
+          "Smith's diary: 'The Colossus was never a monster. He was the mountain's guardian, and the crystal in his chest kept the snow gentle.'",
+          "'After the night the blue light rose from the peak, the snow grew thick as wet wool. I had my son forge shields for the guard. Now those shields march at his command.'",
+        ],
+      },
+      tavernNote: {
+        pt: [
+          "Um bilhete preso no balcão: 'Taverna fechada. Todos foram para o abrigo do capitão ou desceram a montanha. Quem ficar, não saia à noite: os escudos ouvem passos na neve.'",
+        ],
+        en: [
+          "A note pinned to the counter: 'Tavern closed. Everyone went to the captain's shelter or left the mountain. Whoever stays, do not go out at night: the shields hear footsteps in the snow.'",
+        ],
+      },
+      healerDiary: {
+        pt: [
+          "Diário da curandeira: 'Os cristais da encosta zumbem quando o Colosso respira. Eles reagem ao Fragmento Astral, como se tivessem medo ou fome dele.'",
+          "'Deixei a panela de cura acesa para quem voltar. Se você leu isto, beba e continue. Alguém precisa chegar ao topo.'",
+        ],
+        en: [
+          "Healer's diary: 'The crystals on the slope hum when the Colossus breathes. They react to the Astral Fragment, as if afraid or hungry for it.'",
+          "'I left the healing pot burning for whoever returns. If you read this, drink and keep going. Someone has to reach the summit.'",
+        ],
+      },
+      storeLedger: {
+        pt: [
+          "Livro-caixa do armazém: 'Lenha, sal, lã, cristais polidos. Nada saiu da vila desde que a neve fechou a estrada.'",
+          "Na última página, riscado às pressas: 'A luz azul está mais forte. Deixem tudo e subam para o Posto.'",
+        ],
+        en: [
+          "Storehouse ledger: 'Firewood, salt, wool, polished crystals. Nothing has left the village since the snow closed the road.'",
+          "On the last page, scrawled in haste: 'The blue light is stronger. Leave everything and go up to the Post.'",
+        ],
+      },
+      captainOrders: {
+        pt: [
+          "Ordens do capitão: 'Os escudeiros não obedecem mais a nós. Obedecem ao Colosso, ou ao que o Fragmento fez dele.'",
+          "'Quem enfrentá-lo precisa de uma coisa: quebrar a armadura de gelo e libertar o espírito por trás. O cristal responde à luz de Astra.'",
+        ],
+        en: [
+          "Captain's orders: 'The shield-bearers no longer obey us. They obey the Colossus, or whatever the Fragment made of him.'",
+          "'Whoever faces him needs one thing: break the ice armor and free the spirit behind it. The crystal answers to Astra's light.'",
+        ],
+      },
+      hunterNote: {
+        pt: [
+          "Anotação de caça: 'Os lobos desceram do pico assustados. Estão rondando a trilha leste e o rio. O gelo do rio aguenta, mas faz escorregar.'",
+          "'Dizem que existe uma cabana esquecida no canto sudeste, escondida entre pinheiros, sem trilha. Nunca achei o caminho.'",
+        ],
+        en: [
+          "Hunting note: 'The wolves came down from the peak frightened. They prowl the east trail and the river. The river ice holds, but it makes you slide.'",
+          "'They say there is a forgotten cabin in the southeast corner, hidden among pines, with no trail. I never found the way.'",
+        ],
+      },
+      guardianNote: {
+        pt: [
+          "No altar, cristais brilham quando você se aproxima. Uma inscrição: 'Os Cristais da Montanha guardam a memória de Astra. Cada Fragmento que um guardião carrega dá poder a ele, e tira da terra.'",
+        ],
+        en: [
+          "On the altar, crystals glow as you approach. An inscription: 'The Mountain Crystals keep Astra's memory. Every Fragment a guardian bears gives him power, and takes it from the land.'",
+        ],
+      },
+      guardianBook: {
+        pt: [
+          "Um livro aberto: 'Quando o Colosso cair, o Fragmento será seu, e a neve cederá. Os cristais da encosta vão se acalmar, mas não por muito tempo: outros guardiões ainda carregam os seus.'",
+        ],
+        en: [
+          "An open book: 'When the Colossus falls, the Fragment will be yours, and the snow will ease. The crystals on the slope will calm, but not for long: other guardians still carry theirs.'",
+        ],
+      },
+      secretNote: {
+        pt: [
+          "Carta sobre a mesa: 'Quem achou esta cabana não seguiu trilha alguma: seguiu a curiosidade. Guardei no baú o que um pesquisador precisa quando o inverno vira inimigo.'",
+          "'Use bem. E não conte a ninguém onde fica.'",
+        ],
+        en: [
+          "A letter on the table: 'Whoever found this cabin followed no trail: they followed curiosity. In the chest I kept what a researcher needs when winter turns enemy.'",
+          "'Use it well. And tell no one where it is.'",
+        ],
+      },
+    },
+    chestEmpty: { pt: "O baú já está vazio.", en: "The chest is already empty." },
+    chestPotion: { pt: "VOCÊ ACHOU UMA POÇÃO!", en: "YOU FOUND A POTION!" },
+    chestXp: (amount: number, language: Language) =>
+      language === "pt" ? `VOCÊ ACHOU TESOURO! +${amount} XP` : `YOU FOUND TREASURE! +${amount} XP`,
+    potionsFull: { pt: "SUAS POÇÕES JÁ ESTÃO CHEIAS.", en: "YOUR POTIONS ARE ALREADY FULL." },
+    refilled: { pt: "A PANELA ENCHEU SUAS POÇÕES!", en: "THE POT REFILLED YOUR POTIONS!" },
+  },
+
 };

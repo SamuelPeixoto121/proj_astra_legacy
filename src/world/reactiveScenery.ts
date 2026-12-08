@@ -16,6 +16,7 @@ import { PIXEL_SCALE } from "../sprites/pixelSprites";
 
 export type ReactiveKind =
   | "tree"
+  | "snowTree"
   | "deadTree"
   | "bush"
   | "flowerBush"
@@ -54,6 +55,7 @@ const registry = new WeakMap<Phaser.Scene, Reactive[]>();
 /** Até onde (a partir dos pés do herói) o golpe alcança cada tipo. */
 const REACH: Record<ReactiveKind, number> = {
   tree: 74,
+  snowTree: 74,
   deadTree: 74,
   bush: 62,
   flowerBush: 62,
@@ -75,6 +77,7 @@ const BRUSH_KINDS: ReadonlySet<ReactiveKind> = new Set(["bush", "flowerBush", "f
 
 const LEAF_TEXTURES = ["leaf-0", "leaf-1", "leaf-3"];
 const LEAF_COLORS = [0x3e6b3a, 0x5d8a4a, 0x6f8a62];
+const SNOW_COLORS = [0xffffff, 0xeaf2fa, 0xcfe0f0];
 const PETAL_COLORS = [0xf6757a, 0xfee761, 0xffffff];
 
 export function registerReactive(
@@ -138,7 +141,7 @@ export function shakeScenery(
   let plants = 0;
 
   for (const { target } of hits) {
-    if (target.kind === "tree" || target.kind === "deadTree" ? trees++ >= 1 : plants++ >= 3) {
+    if (target.kind === "tree" || target.kind === "snowTree" || target.kind === "deadTree" ? trees++ >= 1 : plants++ >= 3) {
       continue;
     }
 
@@ -186,6 +189,15 @@ function react(scene: Phaser.Scene, target: Reactive, heroX: number, strength: n
     wobble(scene, image, away * 4.2 * strength, [70, 110, 100, 90, 80]);
     createImpactEffect(scene, image.x, image.y - 14, 0xb4805a, 4, 14);
     dropLeaves(scene, image, Math.round(4 + 5 * strength));
+
+    return;
+  }
+
+  if (kind === "snowTree") {
+    // Pinheiro nevado: balança e solta torrões de neve em vez de folhas.
+    wobble(scene, image, away * 3.6 * strength, [70, 110, 100, 90, 80]);
+    createImpactEffect(scene, image.x, image.y - 14, 0xdfeaf5, 5, 16);
+    dropLeaves(scene, image, Math.round(6 + 6 * strength), SNOW_COLORS);
 
     return;
   }
@@ -246,7 +258,12 @@ function squash(scene: Phaser.Scene, target: Reactive, angle: number, intensity 
 const snap = (value: number): number => Math.round(value / PIXEL_SCALE) * PIXEL_SCALE;
 
 /** Folhas soltas da copa: caem devagar, balançando, e somem depois de pousar. */
-function dropLeaves(scene: Phaser.Scene, tree: ReactiveObject, count: number): void {
+function dropLeaves(
+  scene: Phaser.Scene,
+  tree: ReactiveObject,
+  count: number,
+  pieceColors?: readonly number[],
+): void {
   const crown = tree.getBounds();
 
   for (let i = 0; i < count; i++) {
@@ -256,10 +273,21 @@ function dropLeaves(scene: Phaser.Scene, tree: ReactiveObject, count: number): v
     const drift = Phaser.Math.Between(-26, 26);
     const phase = Math.random() * Math.PI * 2;
     const spin = Phaser.Math.FloatBetween(1.5, 3);
-    const leaf = scene.add
-      .image(snap(startX), snap(startY), Phaser.Utils.Array.GetRandom(LEAF_TEXTURES))
-      .setScale(PIXEL_SCALE)
-      .setDepth(tree.depth + 1);
+    const leafKey = Phaser.Utils.Array.GetRandom(LEAF_TEXTURES);
+    // As imagens de folha só existem depois da Floresta (e neve não tem folha):
+    // nesses casos cada pedaço é um quadradinho de pixel colorido.
+    const leaf: Phaser.GameObjects.Image | Phaser.GameObjects.Rectangle =
+      pieceColors || !scene.textures.exists(leafKey)
+        ? scene.add.rectangle(
+            snap(startX),
+            snap(startY),
+            PIXEL_SCALE * 2,
+            PIXEL_SCALE * 2,
+            Phaser.Utils.Array.GetRandom([...(pieceColors ?? LEAF_COLORS)]),
+          )
+        : scene.add.image(snap(startX), snap(startY), leafKey).setScale(PIXEL_SCALE);
+
+    leaf.setDepth(tree.depth + 1);
 
     // Cada folha sai um pouquinho depois da outra (a copa balança primeiro).
     leaf.setVisible(false);

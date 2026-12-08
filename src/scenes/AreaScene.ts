@@ -818,7 +818,16 @@ export abstract class AreaScene extends Phaser.Scene {
     return keyPressed || touched;
   }
 
+  /** Em lugares altos (torre) o herói não é visto nem atingido pelos inimigos. */
+  protected playerUntouchable(): boolean {
+    return false;
+  }
+
   protected distanceToPlayer(x: number, y: number): number {
+    if (this.playerUntouchable()) {
+      return Number.POSITIVE_INFINITY;
+    }
+
     return Phaser.Math.Distance.Between(
       this.player.body.x,
       this.player.body.y,
@@ -1451,7 +1460,7 @@ export abstract class AreaScene extends Phaser.Scene {
    * Dá XP ao herói (número dourado onde o inimigo caiu). Se ele subir de
    * nível: vida cheia (a máxima aumentou), brilho, som e aviso. Salva.
    */
-  private gainExperience(amount: number, x: number, y: number): void {
+  protected gainExperience(amount: number, x: number, y: number): void {
     // Na Arena o nível é o do save: não se ganha XP.
     if (isArenaActive()) {
       return;
@@ -1716,6 +1725,7 @@ export abstract class AreaScene extends Phaser.Scene {
   protected damagePlayer(rawAmount: number): void {
     // Rolando, o herói é invencível.
     if (
+      this.playerUntouchable() ||
       this.gameOver ||
       this.arenaBossDown ||
       this.isRolling() ||
@@ -1972,6 +1982,8 @@ export abstract class AreaScene extends Phaser.Scene {
       this.getPhysicsBody(this.player).setVelocity(0, 0);
       animatePlayerWalk(this.player, false, this.time.now);
       this.updateArea();
+      // A cena pode ter movido o herói (a torre o leva pela escada): o desenho acompanha.
+      this.player.container.setPosition(this.player.body.x, this.player.body.y);
       this.drawHud();
       return;
     }
@@ -2022,6 +2034,14 @@ export abstract class AreaScene extends Phaser.Scene {
     }
 
     this.drawHud();
+  }
+
+  /** Direção das teclas de movimento apertadas agora (-1, 0 ou 1 em cada eixo). */
+  protected readMoveKeys(): { x: number; y: number } {
+    const x = (this.cursors.right.isDown || this.wasd.D.isDown ? 1 : 0) - (this.cursors.left.isDown || this.wasd.A.isDown ? 1 : 0);
+    const y = (this.cursors.down.isDown || this.wasd.S.isDown ? 1 : 0) - (this.cursors.up.isDown || this.wasd.W.isDown ? 1 : 0);
+
+    return x === 0 && y === 0 ? { ...this.touch.direction } : { x, y };
   }
 
   private updatePlayerMovement(): void {

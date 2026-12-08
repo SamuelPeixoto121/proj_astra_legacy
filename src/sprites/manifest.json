@@ -1879,6 +1879,104 @@
       }
     }
   },
+  "peaks-ground": {
+    "file": "sprites/peaks-ground.png",
+    "frameWidth": 960,
+    "frameHeight": 840,
+    "columns": 1,
+    "anims": {}
+  },
+  "peaks-houses": {
+    "file": "sprites/peaks-houses.png",
+    "frameWidth": 80,
+    "frameHeight": 74,
+    "columns": 8,
+    "anims": {}
+  },
+  "peaks-rooms": {
+    "file": "sprites/peaks-rooms.png",
+    "frameWidth": 300,
+    "frameHeight": 170,
+    "columns": 4,
+    "anims": {}
+  },
+  "peaks-props": {
+    "file": "sprites/peaks-props.png",
+    "frameWidth": 40,
+    "frameHeight": 30,
+    "columns": 8,
+    "anims": {}
+  },
+  "peaks-tower": {
+    "file": "sprites/peaks-tower.png",
+    "frameWidth": 120,
+    "frameHeight": 172,
+    "columns": 1,
+    "anims": {}
+  },
+  "peaks-tower-in": {
+    "file": "sprites/peaks-tower-in.png",
+    "frameWidth": 300,
+    "frameHeight": 170,
+    "columns": 3,
+    "anims": {}
+  },
+  "peaks-tower-top": {
+    "file": "sprites/peaks-tower-top.png",
+    "frameWidth": 300,
+    "frameHeight": 170,
+    "columns": 8,
+    "anims": {}
+  },
+  "peaks-pines": {
+    "file": "sprites/peaks-pines.png",
+    "frameWidth": 38,
+    "frameHeight": 66,
+    "columns": 8,
+    "anims": {}
+  },
+  "peaks-frozen": {
+    "file": "sprites/peaks-frozen.png",
+    "frameWidth": 44,
+    "frameHeight": 58,
+    "columns": 3,
+    "anims": {}
+  },
+  "peaks-crystals": {
+    "file": "sprites/peaks-crystals.png",
+    "frameWidth": 32,
+    "frameHeight": 36,
+    "columns": 4,
+    "anims": {}
+  },
+  "peaks-rocks": {
+    "file": "sprites/peaks-rocks.png",
+    "frameWidth": 32,
+    "frameHeight": 22,
+    "columns": 4,
+    "anims": {}
+  },
+  "peaks-bushes": {
+    "file": "sprites/peaks-bushes.png",
+    "frameWidth": 22,
+    "frameHeight": 14,
+    "columns": 3,
+    "anims": {}
+  },
+  "peaks-stump": {
+    "file": "sprites/peaks-stump.png",
+    "frameWidth": 18,
+    "frameHeight": 16,
+    "columns": 1,
+    "anims": {}
+  },
+  "peaks-mounds": {
+    "file": "sprites/peaks-mounds.png",
+    "frameWidth": 24,
+    "frameHeight": 10,
+    "columns": 3,
+    "anims": {}
+  },
   "swamp-ground": {
     "file": "sprites/swamp-ground.png",
     "frameWidth": 534,

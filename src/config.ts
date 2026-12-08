@@ -25,8 +25,8 @@ export const SWAMP_WIDTH = 1600;
 export const SWAMP_HEIGHT = 1200;
 
 // Picos Congelados
-export const PEAKS_WIDTH = 1600;
-export const PEAKS_HEIGHT = 1400;
+export const PEAKS_WIDTH = 2880;
+export const PEAKS_HEIGHT = 2520;
 export const VOLCANO_WIDTH = 2000;
 export const VOLCANO_HEIGHT = 1200;
 export const GRAVEYARD_WIDTH = 1800;
@@ -151,7 +151,7 @@ export const ARENA = {
     forest: { x: 790, y: 715 },
     ruins: { x: 700, y: 560 },
     swamp: { x: 700, y: 480 },
-    peaks: { x: 820, y: 450 },
+    peaks: { x: 1476, y: 810 },
     volcano: { x: 1400, y: 600 },
     graveyard: { x: 520, y: 650 },
     hoard: { x: 700, y: 760 },
@@ -514,9 +514,9 @@ export const CHECKPOINTS = {
   swampEntrance: { area: "swamp", x: 800, y: 1060 },
   swampShrine: { area: "swamp", x: 770, y: 705 },
   swampPortal: { area: "swamp", x: 800, y: 150 },
-  peaksEntrance: { area: "peaks", x: 800, y: 1260 },
-  peaksShrine: { area: "peaks", x: 745, y: 800 },
-  peaksPortal: { area: "peaks", x: 800, y: 190 },
+  peaksEntrance: { area: "peaks", x: 1440, y: 2268 },
+  peaksShrine: { area: "peaks", x: 1341, y: 1440 },
+  peaksPortal: { area: "peaks", x: 1440, y: 342 },
   volcanoEntrance: { area: "volcano", x: 230, y: 900 },
   volcanoShrine: { area: "volcano", x: 875, y: 790 },
   volcanoCrater: { area: "volcano", x: 1640, y: 440 },
@@ -535,29 +535,9 @@ export const CHECKPOINTS = {
 export type CheckpointId = keyof typeof CHECKPOINTS;
 
 // Picos Congelados.
-// Trilha (pontos em ordem, de baixo para cima) até o platô do topo, onde
-// fica o chefe. Placas de gelo: o herói escorrega (ver PEAKS_ICE_TRACTION).
-export const PEAKS_PATH = [
-  { x: 800, y: 1400 },
-  { x: 720, y: 1150 },
-  { x: 900, y: 950 },
-  { x: 760, y: 780 },
-  { x: 640, y: 600 },
-  { x: 820, y: 450 },
-  { x: 800, y: 260 },
-] as const;
-
-/** Platô do topo (arena do chefe): elipse sem árvores nem pedras. */
-export const PEAKS_SUMMIT = { x: 800, y: 240, rx: 300, ry: 170 } as const;
-
-export const PEAKS_ICE_PATCHES = [
-  { x: 840, y: 1060, rx: 120, ry: 60 },
-  { x: 700, y: 690, rx: 140, ry: 70 },
-  { x: 420, y: 900, rx: 160, ry: 80 },
-  { x: 1150, y: 700, rx: 150, ry: 80 },
-  { x: 1100, y: 1170, rx: 130, ry: 60 },
-  { x: 740, y: 525, rx: 110, ry: 55 },
-] as const;
+// A planta do mapa (trilhas, rio, lagos, pontes, platô do chefe) está em
+// world/peaksLayout.ts. O rio e os lagos são gelo: o herói escorrega
+// (ver PEAKS_ICE_TRACTION).
 
 /**
  * Aderência no gelo: quanto da velocidade desejada o herói alcança a cada
@@ -565,19 +545,24 @@ export const PEAKS_ICE_PATCHES = [
  */
 export const PEAKS_ICE_TRACTION = 0.04;
 
-export const PEAKS_RETURN_PORTAL_POSITION = { x: 800, y: 1350 } as const;
-export const PEAKS_SHRINE_POSITION = { x: 690, y: 790 } as const;
+export const PEAKS_RETURN_PORTAL_POSITION = { x: 1440, y: 2430 } as const;
+export const PEAKS_SHRINE_POSITION = { x: 1242, y: 1422 } as const;
 
 // Lobos e Cavaleiros de Gelo dos Picos.
 export const PEAKS_WOLF_SPAWNS = [
-  { x: 520, y: 1100 },
-  { x: 1050, y: 470 },
+  { x: 936, y: 1980 },
+  { x: 1890, y: 846 },
+  { x: 2000, y: 1850 },
+  { x: 560, y: 1500 },
+  { x: 2400, y: 1300 },
 ] as const;
 
 export const PEAKS_KNIGHT_SPAWNS = [
-  { x: 1100, y: 920 },
-  { x: 560, y: 560 },
-  { x: 880, y: 640 },
+  { x: 1980, y: 1656 },
+  { x: 1008, y: 1008 },
+  { x: 1584, y: 1152 },
+  { x: 2300, y: 1000 },
+  { x: 820, y: 1900 },
 ] as const;
 
 // Colosso de Gelo, o chefe dos Picos. Tem duas fases:
@@ -631,16 +616,16 @@ export const FROST_BOSS_STATS = {
   dashRecover: 1300,
 } as const;
 
-export const FROST_BOSS_POSITION = { x: 800, y: 250 } as const;
+export const FROST_BOSS_POSITION = { x: 1440, y: 450 } as const;
 
 // Terceiro Fragmento Astral: surge no centro do platô.
-export const PEAKS_FRAGMENT_POSITION = { x: 800, y: 220 } as const;
+export const PEAKS_FRAGMENT_POSITION = { x: 1440, y: 396 } as const;
 
 // Lâmina Glacial (item do chefe): num canto do platô, longe do fragmento.
-export const FROST_BOSS_ITEM_POSITION = { x: 960, y: 300 } as const;
+export const FROST_BOSS_ITEM_POSITION = { x: 1728, y: 540 } as const;
 
 // Portal de fogo no topo do platô (abre ao pegar o terceiro fragmento).
-export const PEAKS_FIRE_PORTAL_POSITION = { x: 800, y: 110 } as const;
+export const PEAKS_FIRE_PORTAL_POSITION = { x: 1440, y: 198 } as const;
 
 // Terras Vulcânicas (Capítulo 4).
 // Trilha da esquerda (portal de volta) para a direita, até a cratera onde

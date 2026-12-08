@@ -24,6 +24,10 @@ import * as magic from "./magic.ts";
 import * as forestTorch from "./forestTorch.ts";
 import * as pond from "./pond.ts";
 import * as swamp from "./swamp.ts";
+import * as peaks from "./peaks.ts";
+import * as village from "./peaksVillage.ts";
+import * as towerArt from "./peaksTower.ts";
+import * as towerInside from "./peaksTowerInside.ts";
 
 const ROOT = path.resolve(import.meta.dirname, "../..");
 const OUT_DIR = path.join(ROOT, "public/sprites");
@@ -145,6 +149,20 @@ saveAnimSheet("sentinel", ruins.sentinelAnims());
 
 // Pântano Sombrio (Ato 3): chão do mapa inteiro, árvores mortas, mato, pedras,
 // estátua de bruxa, tocha e os inimigos.
+saveFrameSheet("peaks-ground", [peaks.peaksGround()]);
+saveFrameSheet("peaks-houses", village.HOUSE_KINDS.map((k) => village.house(k)));
+saveFrameSheet("peaks-rooms", village.allRooms());
+saveFrameSheet("peaks-props", village.propFrames());
+saveFrameSheet("peaks-tower", [towerArt.tower()]);
+saveFrameSheet("peaks-tower-in", towerInside.towerStairs());
+saveFrameSheet("peaks-tower-top", towerInside.towerTop());
+saveFrameSheet("peaks-pines", [0, 1, 2, 3, 4, 5, 6, 7].map((i) => peaks.pine(i + 1, i)));
+saveFrameSheet("peaks-frozen", [0, 1, 2].map((i) => peaks.frozenTree(i + 1, i)));
+saveFrameSheet("peaks-crystals", [0, 1, 2, 3].map((i) => peaks.crystal(i)));
+saveFrameSheet("peaks-rocks", [0, 1, 2, 3].map((i) => peaks.rock(i + 1)));
+saveFrameSheet("peaks-bushes", [1, 2, 3].map((i) => peaks.frostBush(i)));
+saveFrameSheet("peaks-stump", [peaks.stump()]);
+saveFrameSheet("peaks-mounds", [1, 2, 3].map((i) => peaks.mound(i)));
 saveFrameSheet("swamp-ground", [swamp.swampGround()]);
 saveFrameSheet("swamp-trees", swamp.deadTrees());
 saveFrameSheet("swamp-bushes", [swamp.bush(1), swamp.bush(2), swamp.bush(3)]);
