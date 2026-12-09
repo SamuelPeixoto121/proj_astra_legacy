@@ -516,7 +516,7 @@ export const CHECKPOINTS = {
   swampPortal: { area: "swamp", x: 800, y: 150 },
   peaksEntrance: { area: "peaks", x: 1440, y: 2268 },
   peaksShrine: { area: "peaks", x: 1341, y: 1440 },
-  peaksPortal: { area: "peaks", x: 1440, y: 342 },
+  peaksPortal: { area: "peaks", x: 1440, y: 420 },
   volcanoEntrance: { area: "volcano", x: 230, y: 900 },
   volcanoShrine: { area: "volcano", x: 875, y: 790 },
   volcanoCrater: { area: "volcano", x: 1640, y: 440 },
@@ -619,13 +619,13 @@ export const FROST_BOSS_STATS = {
 export const FROST_BOSS_POSITION = { x: 1440, y: 450 } as const;
 
 // Terceiro Fragmento Astral: surge no centro do platô.
-export const PEAKS_FRAGMENT_POSITION = { x: 1440, y: 396 } as const;
+export const PEAKS_FRAGMENT_POSITION = { x: 1440, y: 470 } as const;
 
 // Lâmina Glacial (item do chefe): num canto do platô, longe do fragmento.
-export const FROST_BOSS_ITEM_POSITION = { x: 1728, y: 540 } as const;
+export const FROST_BOSS_ITEM_POSITION = { x: 1610, y: 505 } as const;
 
 // Portal de fogo no topo do platô (abre ao pegar o terceiro fragmento).
-export const PEAKS_FIRE_PORTAL_POSITION = { x: 1440, y: 198 } as const;
+export const PEAKS_FIRE_PORTAL_POSITION = { x: 1440, y: 335 } as const;
 
 // Terras Vulcânicas (Capítulo 4).
 // Trilha da esquerda (portal de volta) para a direita, até a cratera onde
