@@ -1569,20 +1569,20 @@
   },
   "wolf": {
     "file": "sprites/wolf.png",
-    "frameWidth": 24,
-    "frameHeight": 18,
-    "columns": 5,
+    "frameWidth": 64,
+    "frameHeight": 36,
+    "columns": 6,
     "anims": {
       "idle": {
         "row": 0,
-        "frames": 2,
-        "fps": 3,
+        "frames": 6,
+        "fps": 6,
         "loop": true
       },
       "walk": {
         "row": 1,
-        "frames": 4,
-        "fps": 9,
+        "frames": 6,
+        "fps": 10,
         "loop": true
       },
       "attack": {
@@ -1593,9 +1593,153 @@
       },
       "hurt": {
         "row": 3,
-        "frames": 2,
+        "frames": 3,
         "fps": 10,
         "loop": false
+      },
+      "walk-down": {
+        "row": 4,
+        "frames": 4,
+        "fps": 8,
+        "loop": true
+      },
+      "walk-up": {
+        "row": 5,
+        "frames": 4,
+        "fps": 8,
+        "loop": true
+      }
+    }
+  },
+  "wolf-snow": {
+    "file": "sprites/wolf-snow.png",
+    "frameWidth": 64,
+    "frameHeight": 36,
+    "columns": 6,
+    "anims": {
+      "idle": {
+        "row": 0,
+        "frames": 6,
+        "fps": 6,
+        "loop": true
+      },
+      "walk": {
+        "row": 1,
+        "frames": 6,
+        "fps": 10,
+        "loop": true
+      },
+      "attack": {
+        "row": 2,
+        "frames": 5,
+        "fps": 10,
+        "loop": false
+      },
+      "hurt": {
+        "row": 3,
+        "frames": 3,
+        "fps": 10,
+        "loop": false
+      },
+      "walk-down": {
+        "row": 4,
+        "frames": 4,
+        "fps": 8,
+        "loop": true
+      },
+      "walk-up": {
+        "row": 5,
+        "frames": 4,
+        "fps": 8,
+        "loop": true
+      }
+    }
+  },
+  "wolf-dark": {
+    "file": "sprites/wolf-dark.png",
+    "frameWidth": 64,
+    "frameHeight": 36,
+    "columns": 6,
+    "anims": {
+      "idle": {
+        "row": 0,
+        "frames": 6,
+        "fps": 6,
+        "loop": true
+      },
+      "walk": {
+        "row": 1,
+        "frames": 6,
+        "fps": 10,
+        "loop": true
+      },
+      "attack": {
+        "row": 2,
+        "frames": 5,
+        "fps": 10,
+        "loop": false
+      },
+      "hurt": {
+        "row": 3,
+        "frames": 3,
+        "fps": 10,
+        "loop": false
+      },
+      "walk-down": {
+        "row": 4,
+        "frames": 4,
+        "fps": 8,
+        "loop": true
+      },
+      "walk-up": {
+        "row": 5,
+        "frames": 4,
+        "fps": 8,
+        "loop": true
+      }
+    }
+  },
+  "wolf-wild": {
+    "file": "sprites/wolf-wild.png",
+    "frameWidth": 64,
+    "frameHeight": 36,
+    "columns": 6,
+    "anims": {
+      "idle": {
+        "row": 0,
+        "frames": 6,
+        "fps": 6,
+        "loop": true
+      },
+      "walk": {
+        "row": 1,
+        "frames": 6,
+        "fps": 10,
+        "loop": true
+      },
+      "attack": {
+        "row": 2,
+        "frames": 5,
+        "fps": 10,
+        "loop": false
+      },
+      "hurt": {
+        "row": 3,
+        "frames": 3,
+        "fps": 10,
+        "loop": false
+      },
+      "walk-down": {
+        "row": 4,
+        "frames": 4,
+        "fps": 8,
+        "loop": true
+      },
+      "walk-up": {
+        "row": 5,
+        "frames": 4,
+        "fps": 8,
+        "loop": true
       }
     }
   },

@@ -114,7 +114,7 @@ export const ENEMY_TYPES: Record<EnemyKind, EnemyDefinition> = {
       healthBar: 0xc44449,
       death: 0xc44449,
     },
-    healthBar: { width: 48, offsetY: 36 },
+    healthBar: { width: 48, offsetY: 52 },
   },
   spider: {
     stats: SPIDER_STATS,

@@ -246,64 +246,6 @@ export function heroAnims(armor: ArmorLook, weapon: WeaponLook): Anim[] {
   return anims;
 }
 
-// ---------- Lobo Corrompido (de lado, olhando para a esquerda) ----------
-
-const WOLF_LEGEND = {
-  o: P.contorno, f: P.ardosia, F: P.cinzaAzulado, d: P.noite,
-  m: P.roxo, M: P.magenta, e: P.vermelho, w: P.branco, k: P.noite, r: P.vermelhoEscuro,
-};
-const WOLF_TOP = [
-  "....o.o.............",
-  "...ofoFo............",
-  "..offFFfo........oo.",
-  ".ofefFFfo.......oFfo",
-  "offffFFfooooooooFfo.",
-  "owwfffFFFFFFFFFFffo.",
-  "oooffffFFFFFFFFfffo.",
-  "..odfffffmmffffffdo.",
-  "...odfffmMMmffffdo..",
-  "...offffmmffffffdo..",
-];
-const WOLF_LEGS = [
-  ["...offdoooooooffdo..", "...ofdo.....ofddo...", "...ofdo.....ofdo....", "..okko.....okko.....", "..ooo......ooo......"],
-  ["...offdoooooooffdo..", "..ofdo.......ofdo...", ".ofdo.........ofdo..", ".oko..........okko..", ".oo............ooo.."],
-  ["...offdoooooooffdo..", "....ofdo....ofdo....", "....ofdo....ofdo....", "....okko....okko....", "....ooo.....ooo....."],
-  ["...offdoooooooffdo..", "....ofdo.....ofo....", "...ofdo.......ofo...", "..okko.........oko..", "..ooo..........oo..."],
-];
-
-function wolfFrame(legs: number, dy = 0, head?: string[]): PixelCanvas {
-  const top = head ? [...head, ...WOLF_TOP.slice(head.length)] : WOLF_TOP;
-  const w = PixelCanvas.fromRows([...top, ...WOLF_LEGS[legs]], WOLF_LEGEND);
-  const c = new PixelCanvas(24, 18);
-  c.draw(w, 2, 1 + dy);
-  return c;
-}
-
-// Cabeça com a boca aberta (mordida).
-const WOLF_BITE = [
-  "....o.o.............",
-  "...ofoFo............",
-  "..offFFfo........oo.",
-  ".ofefFFfo.......oFfo",
-  "offffFFfooooooooFfo.",
-  "orrooFFFFFFFFFFFffo.",
-  "owwofffFFFFFFFFfffo.",
-];
-
-export function wolfAnims(): Anim[] {
-  const lunge = (dx: number, legs: number, bite: boolean) => {
-    const c = new PixelCanvas(24, 18);
-    c.draw(wolfFrame(legs, bite ? 0 : 1, bite ? WOLF_BITE : undefined), dx, 0);
-    return c;
-  };
-  return [
-    { name: "idle", fps: 3, frames: [wolfFrame(2), wolfFrame(2, 1)] },
-    { name: "walk", fps: 9, frames: [wolfFrame(0), wolfFrame(1), wolfFrame(2), wolfFrame(3)] },
-    { name: "attack", fps: 10, frames: [lunge(1, 2, false), lunge(2, 2, false), lunge(-2, 1, true), lunge(-1, 1, true), lunge(0, 2, false)] },
-    { name: "hurt", fps: 10, frames: [flash(wolfFrame(2)), lunge(1, 2, false)] },
-  ];
-}
-
 // ---------- Aranha Corrompida (vista de cima) ----------
 
 function spiderFrame(phase: number, raised = false): PixelCanvas {

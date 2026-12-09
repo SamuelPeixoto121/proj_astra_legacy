@@ -87,6 +87,7 @@ import {
   animateMovement,
   getPixelSprite,
   playPixelAnim,
+  isPlayingOneShot,
 } from "../sprites/pixelSprites";
 import type { CharacterSprite } from "../characters/types";
 import {
@@ -2602,13 +2603,25 @@ export abstract class AreaScene extends Phaser.Scene {
     // os desenhados com formas balançam o corpo.
     const pixelSprite = getPixelSprite(container);
 
-    if (pixelSprite) {
+    // Quem tem "walk-up"/"walk-down" (o lobo) anda de frente ou de costas
+    // quando o movimento é mais vertical que horizontal.
+    const vertical =
+      moving && Math.abs(velocity.y) > Math.abs(velocity.x) * 1.2 && !!pixelSprite &&
+      this.anims.exists(`${pixelSprite.texture.key}:walk-down`);
+
+    if (pixelSprite && vertical) {
+      if (!isPlayingOneShot(pixelSprite)) {
+        playPixelAnim(pixelSprite, velocity.y > 0 ? "walk-down" : "walk-up");
+      }
+    } else if (pixelSprite) {
       animateMovement(pixelSprite, moving);
     } else {
       container.setAngle(moving ? Math.sin(this.time.now / 90) * 4 : 0);
     }
 
-    if (enemy.definition.facesRight && Math.abs(velocity.x) > 1) {
+    if (vertical) {
+      container.scaleX = 1; // de frente/costas não precisa espelhar
+    } else if (enemy.definition.facesRight && Math.abs(velocity.x) > 1) {
       container.scaleX = velocity.x < 0 ? -1 : 1;
     }
 

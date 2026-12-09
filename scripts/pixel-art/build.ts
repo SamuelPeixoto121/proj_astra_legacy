@@ -12,10 +12,11 @@ import fs from "node:fs";
 import path from "node:path";
 import { PixelCanvas } from "./canvas.ts";
 import {
-  ARMOR_LOOKS, WEAPON_LOOKS, heroAnims, wolfAnims, spiderAnims, kaelAnims, elderAnims,
+  ARMOR_LOOKS, WEAPON_LOOKS, heroAnims, spiderAnims, kaelAnims, elderAnims,
   type Anim,
 } from "./animations.ts";
 import * as props from "./props.ts";
+import { wolfAnims } from "./wolf.ts";
 import { tree, smallTree, bush, rock } from "./procedural.ts";
 import * as ui from "./ui.ts";
 import * as decor from "./decor.ts";
@@ -92,7 +93,7 @@ for (const armor of Object.keys(ARMOR_LOOKS)) {
   }
 }
 
-saveAnimSheet("wolf", wolfAnims());
+for (const look of ["gray", "snow", "dark", "wild"]) saveAnimSheet(look === "gray" ? "wolf" : `wolf-${look}`, wolfAnims(look));
 saveAnimSheet("spider", spiderAnims());
 saveAnimSheet("kael", kaelAnims());
 saveAnimSheet("elder", elderAnims());
