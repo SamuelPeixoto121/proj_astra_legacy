@@ -16,6 +16,7 @@ import {
   type Anim,
 } from "./animations.ts";
 import * as props from "./props.ts";
+import * as frost from "./frost.ts";
 import { wolfAnims } from "./wolf.ts";
 import { tree, smallTree, bush, rock } from "./procedural.ts";
 import * as ui from "./ui.ts";
@@ -43,7 +44,7 @@ type SheetInfo = {
 };
 
 const manifest: Record<string, SheetInfo> = {};
-const LOOPING = new Set(["idle", "walk", "charge", "burn", "shine", "spin"]);
+const LOOPING = new Set(["idle", "walk", "charge", "burn", "shine", "spin", "dizzy"]);
 
 /** Junta as animações numa folha: uma linha por animação. */
 function saveAnimSheet(key: string, anims: Anim[]): void {
@@ -95,6 +96,10 @@ for (const armor of Object.keys(ARMOR_LOOKS)) {
 
 for (const look of ["gray", "snow", "dark", "wild"]) saveAnimSheet(look === "gray" ? "wolf" : `wolf-${look}`, wolfAnims(look));
 saveAnimSheet("spider", spiderAnims());
+saveAnimSheet("ice-knight", frost.iceKnightAnims());
+saveAnimSheet("frost-colossus", frost.colossusAnims());
+saveAnimSheet("frost-spirit", frost.spiritAnims());
+saveAnimSheet("frost-shard", [{ name: "idle", fps: 1, frames: [frost.frostShard()] }]);
 saveAnimSheet("kael", kaelAnims());
 saveAnimSheet("elder", elderAnims());
 

@@ -1775,6 +1775,146 @@
       }
     }
   },
+  "ice-knight": {
+    "file": "sprites/ice-knight.png",
+    "frameWidth": 36,
+    "frameHeight": 32,
+    "columns": 4,
+    "anims": {
+      "idle": {
+        "row": 0,
+        "frames": 2,
+        "fps": 2,
+        "loop": true
+      },
+      "walk": {
+        "row": 1,
+        "frames": 4,
+        "fps": 8,
+        "loop": true
+      },
+      "attack": {
+        "row": 2,
+        "frames": 4,
+        "fps": 8,
+        "loop": false
+      },
+      "hurt": {
+        "row": 3,
+        "frames": 2,
+        "fps": 10,
+        "loop": false
+      }
+    }
+  },
+  "frost-colossus": {
+    "file": "sprites/frost-colossus.png",
+    "frameWidth": 70,
+    "frameHeight": 72,
+    "columns": 6,
+    "anims": {
+      "dormant": {
+        "row": 0,
+        "frames": 1,
+        "fps": 1,
+        "loop": false
+      },
+      "idle": {
+        "row": 1,
+        "frames": 4,
+        "fps": 3,
+        "loop": true
+      },
+      "walk": {
+        "row": 2,
+        "frames": 6,
+        "fps": 7,
+        "loop": true
+      },
+      "slam-wind": {
+        "row": 3,
+        "frames": 4,
+        "fps": 7,
+        "loop": false
+      },
+      "slam-hit": {
+        "row": 4,
+        "frames": 5,
+        "fps": 12,
+        "loop": false
+      },
+      "spike-wind": {
+        "row": 5,
+        "frames": 3,
+        "fps": 7,
+        "loop": false
+      },
+      "spike-hit": {
+        "row": 6,
+        "frames": 4,
+        "fps": 10,
+        "loop": false
+      },
+      "hurt": {
+        "row": 7,
+        "frames": 3,
+        "fps": 10,
+        "loop": false
+      },
+      "dizzy": {
+        "row": 8,
+        "frames": 4,
+        "fps": 4,
+        "loop": true
+      },
+      "wake": {
+        "row": 9,
+        "frames": 4,
+        "fps": 5,
+        "loop": false
+      },
+      "roar": {
+        "row": 10,
+        "frames": 3,
+        "fps": 6,
+        "loop": false
+      }
+    }
+  },
+  "frost-spirit": {
+    "file": "sprites/frost-spirit.png",
+    "frameWidth": 24,
+    "frameHeight": 28,
+    "columns": 4,
+    "anims": {
+      "idle": {
+        "row": 0,
+        "frames": 4,
+        "fps": 6,
+        "loop": true
+      },
+      "hurt": {
+        "row": 1,
+        "frames": 2,
+        "fps": 10,
+        "loop": false
+      }
+    }
+  },
+  "frost-shard": {
+    "file": "sprites/frost-shard.png",
+    "frameWidth": 7,
+    "frameHeight": 11,
+    "columns": 1,
+    "anims": {
+      "idle": {
+        "row": 0,
+        "frames": 1,
+        "fps": 1,
+        "loop": true
+      }
+    }
+  },
   "kael": {
     "file": "sprites/kael.png",
     "frameWidth": 40,

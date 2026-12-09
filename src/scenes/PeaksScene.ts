@@ -61,6 +61,8 @@ import {
 import {
   createFrostColossus,
   setFrostColossusAwake,
+  setFrostColossusMoving,
+  playFrostColossusMove,
   showFrostSpiritForm,
   type FrostColossusSprite,
 } from "../characters/frostColossus";
@@ -216,8 +218,8 @@ export class PeaksScene extends AreaScene {
 
     this.colossus = createBoss(this, this.colossusSprite, FROST_BOSS_STATS, {
       barWidth: 120,
-      barOffsetY: 86,
-      nameOffsetY: 106,
+      barOffsetY: 132,
+      nameOffsetY: 152,
       nameColor: "#cfeeff",
       barColor: 0x6fb8e8,
       barBackColor: 0x1f3448,
@@ -469,6 +471,7 @@ export class PeaksScene extends AreaScene {
           20,
         );
 
+        setFrostColossusMoving(this.colossusSprite, distance > stats.stopDistance);
         drawBossHealthBar(this.colossus);
 
         if (
@@ -541,6 +544,7 @@ export class PeaksScene extends AreaScene {
     this.lastSpikeAt = now - FROST_BOSS_STATS.spikeCooldown + 1200;
 
     setFrostColossusAwake(this.colossusSprite, true);
+    playFrostColossusMove(this.colossusSprite, "wake");
     this.colossus.nameText.setText(this.t(this.getColossusName()));
     this.startBossFight(this.colossus);
 
@@ -560,6 +564,7 @@ export class PeaksScene extends AreaScene {
     const { slamRadius, slamWindup } = FROST_BOSS_STATS;
 
     this.getPhysicsBody(this.colossus.sprite).setVelocity(0, 0);
+    playFrostColossusMove(this.colossusSprite, "slam-wind");
     audio.play("warning");
     createSlamWarning(this, x, y, slamRadius, slamWindup);
 
@@ -590,6 +595,7 @@ export class PeaksScene extends AreaScene {
 
     this.tweens.killTweensOf(container);
     container.setScale(1);
+    playFrostColossusMove(this.colossusSprite, "slam-hit");
 
     createShockwave(this, x, y, slamRadius);
     createImpactEffect(this, x, y + 10, ICE_COLOR, 12, slamRadius * 0.8);
@@ -617,6 +623,10 @@ export class PeaksScene extends AreaScene {
 
     this.getPhysicsBody(this.colossus.sprite).setVelocity(0, 0);
     this.statusText.setText(this.t(TEXTS.bosses.colossus.spikes));
+    playFrostColossusMove(this.colossusSprite, "spike-wind");
+    this.time.delayedCall(stats.spikeWindup, () => {
+      if (this.colossusState === "spikeWindup") playFrostColossusMove(this.colossusSprite, "spike-hit");
+    });
     audio.play("warning");
 
     for (let i = 0; i < stats.spikeCount; i++) {
@@ -671,6 +681,7 @@ export class PeaksScene extends AreaScene {
     this.getPhysicsBody(this.colossus.sprite).setVelocity(0, 0);
 
     this.cameras.main.shake(FROST_BOSS_STATS.transformTime, 0.004);
+    playFrostColossusMove(this.colossusSprite, "roar");
     audio.play("warning");
 
     // Treme cada vez mais até a armadura estourar.

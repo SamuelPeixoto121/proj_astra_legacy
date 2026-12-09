@@ -114,7 +114,7 @@ export const ENEMY_TYPES: Record<EnemyKind, EnemyDefinition> = {
       healthBar: 0xc44449,
       death: 0xc44449,
     },
-    healthBar: { width: 48, offsetY: 52 },
+    healthBar: { width: 40, offsetY: 42 },
   },
   spider: {
     stats: SPIDER_STATS,
@@ -146,7 +146,7 @@ export const ENEMY_TYPES: Record<EnemyKind, EnemyDefinition> = {
   iceKnight: {
     stats: ICE_KNIGHT_STATS,
     create: createIceKnight,
-    facesRight: false,
+    facesRight: true,
     flying: false,
     shield: ICE_KNIGHT_SHIELD,
     showGuard: setIceKnightGuard,
@@ -156,7 +156,7 @@ export const ENEMY_TYPES: Record<EnemyKind, EnemyDefinition> = {
       healthBar: 0x6fb8e8,
       death: 0x9fd8ff,
     },
-    healthBar: { width: 44, offsetY: 42 },
+    healthBar: { width: 44, offsetY: 78 },
   },
   ember: {
     stats: EMBER_STATS,

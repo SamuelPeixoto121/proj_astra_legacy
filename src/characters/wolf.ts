@@ -21,7 +21,7 @@ export function createWolf(
   x: number,
   y: number,
 ): CharacterSprite {
-  const body = scene.add.rectangle(x, y, 56, 24, 0xffffff);
+  const body = scene.add.rectangle(x, y, 44, 20, 0xffffff);
 
   body.setVisible(false);
   scene.physics.add.existing(body);
@@ -30,7 +30,7 @@ export function createWolf(
 
   const container = scene.add.container(x, y);
 
-  container.add(scene.add.ellipse(0, 13, 96, 18, 0x10150f, 0.5));
+  container.add(scene.add.ellipse(0, 13, 72, 14, 0x10150f, 0.5));
 
   const sprite = addPixelSprite(scene, container, wolfSheet(scene), 33, 13);
 

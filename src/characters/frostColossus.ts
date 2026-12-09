@@ -1,4 +1,4 @@
-// Aparência do chefe dos Picos Congelados, que tem duas formas:
+// Aparência do chefe dos Picos Congelados (pixel art), que tem duas formas:
 // - Colosso de Gelo: um gigante de armadura de gelo, com cristais nos ombros;
 // - Espírito do Inverno: o que sobra quando a armadura se parte, um núcleo
 //   de luz gelada que flutua, cercado por estilhaços.
@@ -6,23 +6,22 @@
 
 import type Phaser from "phaser";
 import type { CharacterSprite } from "./types";
+import { PIXEL_SCALE, addPixelSprite, isPlayingOneShot, playPixelAnim } from "../sprites/pixelSprites";
 
 export interface FrostColossusSprite extends CharacterSprite {
   /** Desenho da primeira fase (a armadura). */
   armorForm: Phaser.GameObjects.Container;
   /** Desenho da segunda fase (começa escondido). */
   spiritForm: Phaser.GameObjects.Container;
-  /** Partes que acendem quando ele desperta. */
-  glowParts: Phaser.GameObjects.Shape[];
+  /** Sprite em pixel art da armadura (dormant / idle / walk / slam). */
+  armor: Phaser.GameObjects.Sprite;
   /** Brilho do núcleo do espírito (cresce quando ele prepara um ataque). */
   spiritGlow: Phaser.GameObjects.Arc;
+  /** Já despertou? (sem isso ele fica parado e apagado) */
+  awake: boolean;
 }
 
-const ICE_DARK = 0x4a7090;
-const ICE = 0x7fb2d6;
 const ICE_LIGHT = 0xbfe6ff;
-const CRYSTAL = 0xe8f7ff;
-const GLOW_OFF = 0x40566a;
 const GLOW_ON = 0x7fffff;
 
 export function createFrostColossus(
@@ -42,33 +41,14 @@ export function createFrostColossus(
 
   const container = scene.add.container(x, y);
 
-  const leftEye = scene.add.rectangle(-8, -40, 7, 4, GLOW_OFF);
-  const rightEye = scene.add.rectangle(8, -40, 7, 4, GLOW_OFF);
-  const core = scene.add.circle(0, -4, 8, GLOW_OFF);
-
   const armorForm = scene.add.container(0, 0);
 
-  armorForm.add([
-    scene.add.ellipse(0, 28, 92, 26, 0x5f6f80, 0.5), // sombra
-    scene.add.rectangle(-15, 20, 18, 20, ICE_DARK), // pernas
-    scene.add.rectangle(15, 20, 18, 20, ICE_DARK),
-    scene.add.rectangle(-40, 2, 16, 44, ICE_DARK), // braços
-    scene.add.rectangle(40, 2, 16, 44, ICE_DARK),
-    scene.add.rectangle(-40, 28, 22, 16, ICE), // punhos
-    scene.add.rectangle(40, 28, 22, 16, ICE),
-    scene.add.rectangle(0, -4, 60, 46, ICE), // tronco
-    scene.add.rectangle(0, -4, 44, 32, ICE_LIGHT),
-    // Cristais nos ombros.
-    scene.add.triangle(-38, -28, -8, 8, 8, 8, 0, -18, CRYSTAL),
-    scene.add.triangle(-30, -26, -5, 6, 5, 6, 0, -12, ICE_LIGHT),
-    scene.add.triangle(38, -28, -8, 8, 8, 8, 0, -18, CRYSTAL),
-    scene.add.triangle(30, -26, -5, 6, 5, 6, 0, -12, ICE_LIGHT),
-    core,
-    scene.add.rectangle(0, -38, 34, 22, ICE), // cabeça
-    scene.add.triangle(0, -54, -10, 6, 10, 6, 0, -12, CRYSTAL), // coroa
-    leftEye,
-    rightEye,
-  ]);
+  armorForm.add(scene.add.ellipse(0, 28, 118, 28, 0x5f6f80, 0.5)); // sombra
+
+  // Pés na linha 59 da arte, 30 px abaixo do centro do corpo.
+  const armor = addPixelSprite(scene, armorForm, "frost-colossus", 59, 30);
+
+  playPixelAnim(armor, "dormant");
 
   // Segunda forma: núcleo flutuante cercado por estilhaços que giram.
   const spiritForm = scene.add.container(0, 0);
@@ -80,18 +60,10 @@ export function createFrostColossus(
 
     shards.add(
       scene.add
-        .triangle(
-          Math.cos(angle) * 30,
-          Math.sin(angle) * 30,
-          -4,
-          6,
-          4,
-          6,
-          0,
-          -10,
-          i % 2 === 0 ? CRYSTAL : ICE_LIGHT,
-        )
-        .setRotation(angle + Math.PI / 2),
+        .sprite(Math.cos(angle) * 30, Math.sin(angle) * 30, "frost-shard", 0)
+        .setScale(PIXEL_SCALE)
+        .setRotation(angle + Math.PI / 2)
+        .setTint(i % 2 === 0 ? 0xffffff : ICE_LIGHT),
     );
   }
 
@@ -99,11 +71,10 @@ export function createFrostColossus(
     scene.add.ellipse(0, 22, 44, 12, 0x5f6f80, 0.45), // sombra
     spiritGlow,
     shards,
-    scene.add.circle(0, -18, 14, ICE),
-    scene.add.circle(0, -18, 9, CRYSTAL),
-    scene.add.rectangle(-5, -20, 4, 3, 0x1a2a3a), // olhos
-    scene.add.rectangle(5, -20, 4, 3, 0x1a2a3a),
   ]);
+
+  // O centro da bolinha (linha 12 da arte) fica 18 px acima do centro do corpo.
+  playPixelAnim(addPixelSprite(scene, spiritForm, "frost-spirit", 12, -18), "idle");
 
   spiritForm.setVisible(false);
 
@@ -118,14 +89,7 @@ export function createFrostColossus(
   container.add([armorForm, spiritForm]);
   container.setDepth(y + 20);
 
-  return {
-    container,
-    body,
-    armorForm,
-    spiritForm,
-    glowParts: [leftEye, rightEye, core],
-    spiritGlow,
-  };
+  return { container, body, armorForm, spiritForm, armor, spiritGlow, awake: false };
 }
 
 /** Acende (desperta) ou apaga os olhos e o núcleo do Colosso. */
@@ -133,9 +97,29 @@ export function setFrostColossusAwake(
   sprite: FrostColossusSprite,
   awake: boolean,
 ): void {
-  for (const part of sprite.glowParts) {
-    part.setFillStyle(awake ? GLOW_ON : GLOW_OFF);
-  }
+  sprite.awake = awake;
+  playPixelAnim(sprite.armor, awake ? "idle" : "dormant");
+}
+
+/** Anda quando está perseguindo; senão fica respirando parado (sem cortar um golpe que ainda toca). */
+export function setFrostColossusMoving(
+  sprite: FrostColossusSprite,
+  moving: boolean,
+): void {
+  if (!sprite.awake || isPlayingOneShot(sprite.armor)) return;
+
+  playPixelAnim(sprite.armor, moving ? "walk" : "idle");
+}
+
+/**
+ * Toca um movimento do Colosso: "slam-wind" (ergue os punhos, fica parado no alto), "slam-hit" (bate no chão),
+ * "spike-wind" / "spike-hit" (prepara e finca os espinhos), "hurt", "wake" (acorda) e "roar" (ruge, na transformação).
+ */
+export function playFrostColossusMove(
+  sprite: FrostColossusSprite,
+  name: "slam-wind" | "slam-hit" | "spike-wind" | "spike-hit" | "hurt" | "wake" | "roar",
+): void {
+  playPixelAnim(sprite.armor, name);
 }
 
 /** Troca o desenho para a segunda forma (Espírito do Inverno). */

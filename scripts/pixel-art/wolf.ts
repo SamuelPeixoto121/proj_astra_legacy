@@ -117,10 +117,21 @@ function wolfVertical(down: boolean, step: number, look: string): PixelCanvas {
     ell(c, cx, Y(25), 4, 3, G.shade);                    // nuca
   }
 
-  outline(c);
+  // Encolhe para o tamanho do lobo de lado (amostra o pixel mais próximo) e só depois põe o contorno.
+  const small = new PixelCanvas(FW, FH), k = 0.74, bottom = 33;
+
+  for (let y = 0; y < FH; y++) {
+    for (let x = 0; x < FW; x++) {
+      const sx = Math.round(cx + (x - cx) / k), sy = Math.round(bottom + (y - bottom) / k);
+
+      small.set(x, y, c.get(sx, sy));
+    }
+  }
+
+  outline(small);
   const out = new PixelCanvas(FW, FH);
 
-  for (let y = 0; y < FH; y++) for (let x = 0; x < FW; x++) { const v = c.get(x, y); if (v) out.set(x, y, tint(v, look)); };
+  for (let y = 0; y < FH; y++) for (let x = 0; x < FW; x++) { const v = small.get(x, y); if (v) out.set(x, y, tint(v, look)); };
 
   return out;
 }
