@@ -107,6 +107,8 @@ const ICE_COLOR = 0xbfe6ff;
 const SPIRIT_COLOR = 0x7fffff;
 
 const NIGHT_TINT = 0x5b6aa8;
+/** Filtro de dentro das casas: noite quente e escura, como a luz de velas. */
+const HOUSE_TINT = 0x8a86a8;
 
 export class PeaksScene extends AreaScene {
   protected readonly areaId = "peaks";
@@ -371,7 +373,27 @@ export class PeaksScene extends AreaScene {
       alpha: 0.3,
       level: outdoors,
     };
-    const { tint, vignette } = createForestLighting(this, [hero, ...lamps], { tint: NIGHT_TINT, shafts: [], canopies: false });
+    const indoors = (): number => (this.village?.isInside() ? 1 : 0);
+    // Dentro de casa: mesma luz do prólogo (fogo que treme, brilho em quadrados de pixel).
+    const heroInside: ForestLight = {
+      x: () => this.player?.body.x ?? 0,
+      y: () => (this.player?.body.y ?? 0) - 6,
+      color: 0xffc070,
+      radius: 130,
+      alpha: 0.22,
+      level: indoors,
+    };
+    const roomLamps: ForestLight[] = (this.village?.roomLights ?? []).map((l) => ({
+      x: l.x,
+      y: l.y,
+      color: l.color,
+      radius: l.radius,
+      alpha: l.alpha,
+      flicker: l.flicker,
+      pulse: !l.flicker,
+      level: () => (this.village.insideRoom() === l.room ? 1 : 0),
+    }));
+    const { tint, vignette } = createForestLighting(this, [hero, heroInside, ...lamps, ...roomLamps], { tint: NIGHT_TINT, shafts: [], canopies: false });
     const flakes = (scale: { min: number; max: number }, alpha: { min: number; max: number }, vy: { min: number; max: number }, frequency: number): Phaser.GameObjects.Particles.ParticleEmitter =>
       this.add
         .particles(0, 0, GLOW_TEXTURE, {
@@ -402,8 +424,9 @@ export class PeaksScene extends AreaScene {
     const k = indoors ? 0 : 1;
     const { tint, vignette, snow } = this.nightFx;
 
-    tint.setVisible(!indoors);
-    vignette.setAlpha(indoors ? 0.5 : 1);
+    tint.setFillStyle(this.village?.isInside() ? HOUSE_TINT : NIGHT_TINT);
+    tint.setVisible(!this.tower?.isInside());
+    vignette.setAlpha(1);
     snow.forEach((e) => e.setVisible(!!k));
   }
 

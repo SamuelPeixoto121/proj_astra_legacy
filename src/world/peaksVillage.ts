@@ -147,6 +147,10 @@ export interface PeaksVillage {
   isInside: () => boolean;
   /** Luzes que clareiam o herói (janelas acesas, lareiras). */
   lights: () => HeroLight[];
+  /** Índice da sala em que o herói está (-1 = fora). */
+  insideRoom: () => number;
+  /** Luzes de todas as salas: a cena acende só as da sala atual. */
+  roomLights: readonly { room: number; x: number; y: number; radius: number; color: number; alpha: number; flicker: boolean }[];
 }
 
 const REWARDS: Record<string, { xp: number; potion: boolean }> = {
@@ -290,6 +294,103 @@ export function createVillage(scene: Phaser.Scene, camera: () => Phaser.Cameras.
     // desenha o baú aberto/fechado como brilho (ver update).
   });
 
+  // --- Vida das salas: brilho que treme, fumaça, faíscas e poeira nos raios de luar ---
+  const COOL = new Set(["#9ab8ff", "#7fe6ff", "#a58cff", "#7be08a"]);
+
+  interface RoomLight {
+    room: number;
+    x: number;
+    y: number;
+    radius: number;
+    color: number;
+    alpha: number;
+    flicker: boolean;
+  }
+
+  /** Luzes de todas as salas, para a cena acender só as da sala onde o herói está (com o mesmo fogo trêmulo do prólogo). */
+  const roomLights: RoomLight[] = [];
+
+  ROOMS.forEach((def, index) => {
+    for (const [lx, ly, r, col] of def.lights) {
+      const p = toWorld(index, lx, ly);
+      const cool = COOL.has(col);
+
+      roomLights.push({ room: index, x: p.x, y: p.y, radius: r * PIXEL_SCALE * 2.2, color: parseInt(col.slice(1), 16), alpha: cool ? 0.2 : 0.3, flicker: !cool });
+    }
+
+    for (const [fx, fy] of def.flames) {
+      const p = toWorld(index, fx, fy);
+
+      roomLights.push({ room: index, x: p.x, y: p.y, radius: 80, color: 0xffc060, alpha: 0.4, flicker: true });
+    }
+
+    // Poeira flutuando nos raios de luar das janelas.
+    for (const item of def.furn) {
+      if (item.type !== "window") continue;
+
+      for (let n = 0; n < 7; n++) {
+        const start = toWorld(index, item.x - 14 + Math.random() * 28, 66 + Math.random() * 30);
+        const mote = scene.add
+          .rectangle(start.x, start.y, 3, 3, 0xdfe9ff)
+          .setBlendMode(Phaser.BlendModes.ADD)
+          .setAlpha(0.15)
+          .setDepth(-870);
+
+        scene.tweens.add({
+          targets: mote,
+          x: start.x + (Math.random() - 0.5) * 60,
+          y: start.y + 20 + Math.random() * 40,
+          alpha: { from: 0.1, to: 0.55 },
+          duration: 3200 + Math.random() * 2600,
+          delay: Math.random() * 2400,
+          yoyo: true,
+          repeat: -1,
+          ease: "Sine.InOut",
+        });
+      }
+    }
+  });
+
+  const puff = (x: number, y: number, color: number, size: number, rise: number, drift: number, life: number, additive: boolean): void => {
+    const dot = scene.add.rectangle(x, y, size, size, color).setDepth(-860).setAlpha(additive ? 0.9 : 0.45);
+
+    if (additive) dot.setBlendMode(Phaser.BlendModes.ADD);
+
+    scene.tweens.add({
+      targets: dot,
+      x: x + drift,
+      y: y - rise,
+      alpha: 0,
+      scale: additive ? 0.4 : 1.8,
+      duration: life,
+      ease: "Sine.Out",
+      onComplete: () => dot.destroy(),
+    });
+  };
+
+  // Um relógio só: faz as chamas tremerem e solta fumaça/faíscas da sala em que o herói está.
+  scene.time.addEvent({
+    delay: 100,
+    loop: true,
+    callback: () => {
+      if (!inside) return;
+
+      for (const item of inside.def.furn) {
+        if (item.type === "cauldron" && Math.random() < 0.45) {
+          const p = toWorld(inside.index, item.x + (Math.random() - 0.5) * 8, item.y - 13);
+
+          puff(p.x, p.y, Math.random() < 0.5 ? 0x9bffb0 : 0xe8fff0, 3, 22 + Math.random() * 16, (Math.random() - 0.5) * 12, 700, true);
+        }
+
+        if ((item.type === "hearth" || item.type === "forge") && Math.random() < 0.5) {
+          const p = toWorld(inside.index, item.x + (Math.random() - 0.5) * 14, item.y - 12);
+
+          puff(p.x, p.y, Math.random() < 0.5 ? 0xff9a3c : 0xffd870, 3, 26 + Math.random() * 24, (Math.random() - 0.5) * 18, 650, true);
+        }
+      }
+    },
+  });
+
   const chestGlows = new Map<string, Phaser.GameObjects.Image>();
 
   for (const def of ROOMS) {
@@ -319,7 +420,11 @@ export function createVillage(scene: Phaser.Scene, camera: () => Phaser.Cameras.
     return inside.def.lights.map(([lx, ly, r, col]) => {
       const p = toWorld(inside!.index, lx, ly);
 
-      return { x: p.x, y: p.y, color: parseInt(col.slice(1), 16), radius: r * PIXEL_SCALE * 1.4, strength: 0.9 };
+      const warm = !COOL.has(col);
+      // As luzes quentes tremem de leve: a luz em volta do herói respira junto com o fogo.
+      const flicker = warm ? 0.82 + 0.18 * Math.sin(scene.time.now / 95 + lx) * Math.sin(scene.time.now / 230 + ly) : 0.9;
+
+      return { x: p.x, y: p.y, color: parseInt(col.slice(1), 16), radius: r * PIXEL_SCALE * 1.4, strength: flicker };
     });
   };
 
@@ -493,6 +598,8 @@ export function createVillage(scene: Phaser.Scene, camera: () => Phaser.Cameras.
     obstacles,
     update,
     isInside: () => inside !== undefined,
+    insideRoom: () => inside?.index ?? -1,
+    roomLights,
     lights: () => (inside ? lightsInside() : windowLights),
   };
 }
