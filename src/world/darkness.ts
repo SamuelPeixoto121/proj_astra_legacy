@@ -8,6 +8,8 @@ export interface LightSource {
   x: number;
   y: number;
   radius: number;
+  /** Quanto a luz clareia (0 a 1). Padrão 1 = apaga toda a escuridão. */
+  strength?: number;
 }
 
 export interface Darkness {
@@ -23,7 +25,7 @@ const LIGHT_TEXTURE = "light-circle";
 const LIGHT_TEXTURE_RADIUS = 128;
 const DARK_COLOR = 0x05040a;
 
-export function createDarkness(scene: Phaser.Scene, alpha: number): Darkness {
+export function createDarkness(scene: Phaser.Scene, alpha: number, color: number = DARK_COLOR): Darkness {
   createLightTexture(scene);
 
   const { width, height } = scene.scale;
@@ -63,11 +65,12 @@ export function createDarkness(scene: Phaser.Scene, alpha: number): Darkness {
     const view = scene.cameras.main.worldView;
 
     layer.clear();
-    layer.fill(DARK_COLOR, darkness.alpha);
+    layer.fill(color, darkness.alpha);
 
     lights.forEach((light, index) => {
       const brush = brushFor(index)
         .setScale(light.radius / LIGHT_TEXTURE_RADIUS)
+        .setAlpha(light.strength ?? 1)
         .setPosition(light.x - view.x, light.y - view.y);
 
       layer.erase(brush);

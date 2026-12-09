@@ -158,7 +158,7 @@ export function createForestLighting(
   scene: Phaser.Scene,
   lights: ForestLight[],
   options: LightingOptions = {},
-): void {
+): { tint: Phaser.GameObjects.Rectangle; vignette: Phaser.GameObjects.Image } {
   makeVignetteTexture(scene);
   makeGlowTexture(scene);
   makeShaftTexture(scene);
@@ -296,4 +296,6 @@ export function createForestLighting(
     scene.events.off(Phaser.Scenes.Events.UPDATE, update);
     scene.scale.off("resize", onResize);
   });
+
+  return { tint, vignette };
 }

@@ -15,6 +15,7 @@
 //    rápido, solta estilhaços em círculo e avança em linha reta. Depois da
 //    investida fica tonto: é a hora de atacar.
 
+import { createForestLighting, GLOW_TEXTURE, type ForestLight } from "../world/forestLighting";
 import type { HeroAmbience } from "../world/heroGrounding";
 import type Phaser from "phaser";
 import {
@@ -100,6 +101,8 @@ type ColossusState =
 const ICE_COLOR = 0xbfe6ff;
 const SPIRIT_COLOR = 0x7fffff;
 
+const NIGHT_TINT = 0x5b6aa8;
+
 export class PeaksScene extends AreaScene {
   protected readonly areaId = "peaks";
   protected readonly worldWidth = PEAKS_WORLD_WIDTH;
@@ -110,6 +113,7 @@ export class PeaksScene extends AreaScene {
   private sign!: Phaser.GameObjects.Text;
   private village!: PeaksVillage;
   private tower!: PeaksTower;
+  private nightFx!: { tint: Phaser.GameObjects.Rectangle; vignette: Phaser.GameObjects.Image; snow: Phaser.GameObjects.Particles.ParticleEmitter[] };
   private weather: Phaser.GameObjects.GameObject[] = [];
   /** A dica sobre o gelo aparece só na primeira vez em cada visita. */
   private iceHintShown = false;
@@ -145,6 +149,7 @@ export class PeaksScene extends AreaScene {
     this.tower = createTower(this, () => this.player?.container, () => this.cameras.main);
     obstacles.push(...this.tower.obstacles);
     this.iceHintShown = false;
+    this.createNight();
 
     this.addShrine(
       PEAKS_SHRINE_POSITION.x,
@@ -323,6 +328,7 @@ export class PeaksScene extends AreaScene {
   }
 
   protected updateArea(): void {
+    this.updateNight();
     this.village.update(this.villageHooks(), this.player.body);
 
     if (!this.village.isInside()) {
@@ -340,6 +346,62 @@ export class PeaksScene extends AreaScene {
   }
 
   /** Segurança: o chefe nunca sai do mapa (nem entra na faixa das salas). */
+  /** Noite como no prólogo: filtro azul, luzes quentes, vinheta e neve passando na frente da câmera. */
+  private createNight(): void {
+    const outdoors = (): number => (this.village?.isInside() || this.tower?.isInside() ? 0 : 1);
+    const lamps: ForestLight[] = (this.village?.lights() ?? []).map((l) => ({
+      x: l.x,
+      y: l.y,
+      color: 0xffb25a,
+      radius: l.radius * 1.3,
+      alpha: 0.34,
+      flicker: true,
+      level: outdoors,
+    }));
+    const hero: ForestLight = {
+      x: () => this.player?.body.x ?? 0,
+      y: () => (this.player?.body.y ?? 0) - 6,
+      color: 0xffc070,
+      radius: 170,
+      alpha: 0.3,
+      level: outdoors,
+    };
+    const { tint, vignette } = createForestLighting(this, [hero, ...lamps], { tint: NIGHT_TINT, shafts: [], canopies: false });
+    const flakes = (scale: { min: number; max: number }, alpha: { min: number; max: number }, vy: { min: number; max: number }, frequency: number): Phaser.GameObjects.Particles.ParticleEmitter =>
+      this.add
+        .particles(0, 0, GLOW_TEXTURE, {
+          x: { min: -200, max: 2600 },
+          y: -30,
+          lifespan: 5000,
+          speedX: { min: -190, max: -60 },
+          speedY: vy,
+          scale,
+          alpha: { start: alpha.max, end: alpha.min * 0.4 },
+          frequency,
+          tint: 0xe8f2ff,
+          quantity: 1,
+        })
+        .setScrollFactor(0)
+        .setDepth(2760);
+    const snow = [
+      flakes({ min: 0.04, max: 0.09 }, { min: 0.5, max: 0.8 }, { min: 110, max: 200 }, 18),
+      flakes({ min: 0.1, max: 0.2 }, { min: 0.3, max: 0.5 }, { min: 240, max: 360 }, 90),
+      flakes({ min: 0.28, max: 0.45 }, { min: 0.15, max: 0.3 }, { min: 420, max: 620 }, 420),
+    ];
+
+    this.nightFx = { tint, vignette, snow };
+  }
+
+  private updateNight(): void {
+    const indoors = (this.village?.isInside() ?? false) || (this.tower?.isInside() ?? false);
+    const k = indoors ? 0 : 1;
+    const { tint, vignette, snow } = this.nightFx;
+
+    tint.setVisible(!indoors);
+    vignette.setAlpha(indoors ? 0.5 : 1);
+    snow.forEach((e) => e.setVisible(!!k));
+  }
+
   private keepColossusOnMap(): void {
     if (this.colossusState === "defeated") {
       return;
