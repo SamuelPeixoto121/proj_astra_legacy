@@ -69,6 +69,9 @@ import {
 import {
   createChargeWarning,
   createDeathBurst,
+  createGroundCracks,
+  createGroundRing,
+  createIceChips,
   createIceSpike,
   createImpactEffect,
   createShockwave,
@@ -218,8 +221,8 @@ export class PeaksScene extends AreaScene {
 
     this.colossus = createBoss(this, this.colossusSprite, FROST_BOSS_STATS, {
       barWidth: 120,
-      barOffsetY: 132,
-      nameOffsetY: 152,
+      barOffsetY: 150,
+      nameOffsetY: 170,
       nameColor: "#cfeeff",
       barColor: 0x6fb8e8,
       barBackColor: 0x1f3448,
@@ -568,15 +571,6 @@ export class PeaksScene extends AreaScene {
     audio.play("warning");
     createSlamWarning(this, x, y, slamRadius, slamWindup);
 
-    // O Colosso "cresce" enquanto ergue os punhos.
-    this.tweens.add({
-      targets: this.colossus.sprite.container,
-      scaleX: 1.08,
-      scaleY: 1.14,
-      duration: slamWindup,
-      ease: "Quad.In",
-    });
-
     this.time.delayedCall(slamWindup, () => this.slam());
   }
 
@@ -597,14 +591,20 @@ export class PeaksScene extends AreaScene {
     container.setScale(1);
     playFrostColossusMove(this.colossusSprite, "slam-hit");
 
-    createShockwave(this, x, y, slamRadius);
-    createImpactEffect(this, x, y + 10, ICE_COLOR, 12, slamRadius * 0.8);
-    audio.play("slam");
-    this.cameras.main.shake(150, 0.008);
+    // O golpe acerta o chão no terceiro quadro da animação.
+    this.time.delayedCall(180, () => {
+      if (this.colossusState === "defeated") return;
 
-    if (this.distanceToPlayer(x, y) <= slamRadius) {
-      this.damagePlayer(slamDamage);
-    }
+      createGroundRing(this, x, y + 20, slamRadius);
+      createGroundCracks(this, x + 52, y + 22, slamRadius * 0.85, 9);
+      createIceChips(this, x + 52, y + 22, 10, 50);
+      audio.play("slam");
+      this.cameras.main.shake(180, 0.01);
+
+      if (this.distanceToPlayer(x, y) <= slamRadius) {
+        this.damagePlayer(slamDamage);
+      }
+    });
   }
 
   // --- Fase 1: linha de espinhos de gelo -------------------------------------
@@ -617,20 +617,29 @@ export class PeaksScene extends AreaScene {
     this.colossusState = "spikeWindup";
     this.lastSpikeAt = this.time.now;
 
-    const { x, y } = this.colossus.sprite.body;
     const stats = FROST_BOSS_STATS;
+    // A espada se crava no chão ao lado dele; os espinhos saem dali, na direção do herói.
+    const x = this.colossus.sprite.body.x + 48;
+    const y = this.colossus.sprite.body.y + 16;
     const angle = Math.atan2(this.player.body.y - y, this.player.body.x - x);
 
     this.getPhysicsBody(this.colossus.sprite).setVelocity(0, 0);
     this.statusText.setText(this.t(TEXTS.bosses.colossus.spikes));
     playFrostColossusMove(this.colossusSprite, "spike-wind");
-    this.time.delayedCall(stats.spikeWindup, () => {
+    // A espada desce a tempo de bater no chão quando o primeiro espinho brota.
+    this.time.delayedCall(stats.spikeWindup - 130, () => {
       if (this.colossusState === "spikeWindup") playFrostColossusMove(this.colossusSprite, "spike-hit");
+    });
+    this.time.delayedCall(stats.spikeWindup, () => {
+      if (this.colossusState !== "spikeWindup") return;
+      createGroundCracks(this, x, y, 54, 6);
+      createIceChips(this, x, y, 8, 40);
+      this.cameras.main.shake(140, 0.008);
     });
     audio.play("warning");
 
     for (let i = 0; i < stats.spikeCount; i++) {
-      const distance = 50 + i * stats.spikeSpacing;
+      const distance = 28 + i * stats.spikeSpacing;
       const spikeX = x + Math.cos(angle) * distance;
       const spikeY = y + Math.sin(angle) * distance;
       const delay = stats.spikeWindup + i * stats.spikeInterval;
@@ -786,6 +795,7 @@ export class PeaksScene extends AreaScene {
         range: stats.shardRange,
         color: ICE_COLOR,
         radius: 6,
+        sprite: "frost-shard",
       });
     }
   }

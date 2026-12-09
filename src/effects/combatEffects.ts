@@ -3,6 +3,7 @@
 // colunas de fogo.
 // Todos os efeitos se destroem sozinhos ao terminar a animação.
 
+import { PIXEL_SCALE } from "../sprites/pixelSprites";
 import Phaser from "phaser";
 import { addTriangle } from "../utils/shapes";
 import { fontPx, isColorblindMode } from "../systems/preferences";
@@ -338,6 +339,27 @@ export function createIceSpike(
   y: number,
   radius: number,
 ): void {
+  // Com o desenho em pixel art: o espinho brota do chão e some derretendo.
+  if (scene.textures.exists("ice-spike") && scene.anims.exists("ice-spike:erupt")) {
+    const sprite = scene.add
+      .sprite(x, y + 8, "ice-spike", 0)
+      .setOrigin(0.5, 27 / 30)
+      .setScale(PIXEL_SCALE)
+      .setDepth(y + 40);
+
+    sprite.play("ice-spike:erupt");
+    createIceChips(scene, x, y, 7, radius * 1.2);
+
+    scene.tweens.add({
+      targets: sprite,
+      alpha: 0,
+      delay: 650,
+      duration: 350,
+      onComplete: () => sprite.destroy(),
+    });
+    return;
+  }
+
   const spike = scene.add.container(x, y).setDepth(y + 40);
 
   spike.add([
@@ -364,6 +386,131 @@ export function createIceSpike(
       });
     },
   });
+}
+
+/** Profundidade dos efeitos que ficam colados no chão: abaixo de qualquer personagem. */
+const GROUND_FX_DEPTH = 3;
+
+/** Cacos de gelo (quadradinhos) que voam para cima e caem. */
+export function createIceChips(
+  scene: Phaser.Scene,
+  x: number,
+  y: number,
+  count = 8,
+  spread = 40,
+): void {
+  for (let i = 0; i < count; i++) {
+    const side = (i / count) * Math.PI * 2 + Math.random() * 0.6;
+    const size = i % 3 === 0 ? 6 : 3;
+    const chip = scene.add
+      .rectangle(x, y, size, size, i % 2 === 0 ? 0xffffff : 0x46e6ff)
+      .setDepth(y - 2);
+    const dx = Math.cos(side) * spread * (0.5 + Math.random() * 0.7);
+    const rise = 18 + Math.random() * 30;
+
+    scene.tweens.add({ targets: chip, x: x + dx, duration: 480, ease: "Sine.Out" });
+    scene.tweens.add({
+      targets: chip,
+      y: { value: y - rise, duration: 210, ease: "Quad.Out" },
+      alpha: { value: 0, delay: 300, duration: 220 },
+      onComplete: () => chip.destroy(),
+    });
+    scene.tweens.add({ targets: chip, y: y + 4, delay: 210, duration: 270, ease: "Quad.In" });
+  }
+}
+
+/** Rachaduras no chão feitas de quadradinhos de 3 px (como o resto da arte): escuras por baixo, brilho de gelo por cima. */
+export function createGroundCracks(
+  scene: Phaser.Scene,
+  x: number,
+  y: number,
+  radius: number,
+  count = 8,
+): void {
+  const g = scene.add.graphics().setDepth(GROUND_FX_DEPTH);
+  const snap = (v: number) => Math.round(v / 3) * 3;
+
+  for (let i = 0; i < count; i++) {
+    let angle = (Math.PI * 2 * i) / count + Math.random() * 0.4;
+    let cx = x;
+    let cy = y;
+    const length = radius * (0.5 + Math.random() * 0.5);
+
+    for (let d = 0; d < length; d += 3) {
+      angle += (Math.random() - 0.5) * 0.9;
+      cx += Math.cos(angle) * 3;
+      cy += Math.sin(angle) * 3 * 0.6; // o chão é visto de cima: achata
+      const px = snap(cx);
+      const py = snap(cy);
+
+      g.fillStyle(0x181425, 1).fillRect(px - 3, py, 9, 6);
+    }
+  }
+
+  // Segunda passada: o brilho por cima do escuro.
+  for (let i = 0; i < count; i++) {
+    let angle = (Math.PI * 2 * i) / count + Math.random() * 0.4;
+    let cx = x;
+    let cy = y;
+    const length = radius * (0.5 + Math.random() * 0.5);
+
+    for (let d = 0; d < length; d += 3) {
+      angle += (Math.random() - 0.5) * 0.9;
+      cx += Math.cos(angle) * 3;
+      cy += Math.sin(angle) * 3 * 0.6;
+      g.fillStyle(d % 9 === 0 ? 0xffffff : 0x46e6ff, 1).fillRect(snap(cx), snap(cy), 6, 3);
+    }
+  }
+
+  scene.tweens.add({
+    targets: g,
+    alpha: 0,
+    delay: 900,
+    duration: 600,
+    onComplete: () => g.destroy(),
+  });
+}
+
+/** Anel de gelo achatado que se abre pelo chão (fica sempre embaixo dos personagens). */
+export function createGroundRing(
+  scene: Phaser.Scene,
+  x: number,
+  y: number,
+  radius: number,
+): void {
+  const ring = scene.add
+    .ellipse(x, y, radius * 2, radius * 1.2)
+    .setStrokeStyle(4, 0xffffff, 0.9)
+    .setDepth(GROUND_FX_DEPTH + 1)
+    .setScale(0.2);
+
+  scene.tweens.add({
+    targets: ring,
+    scale: 1,
+    alpha: 0,
+    duration: 420,
+    ease: "Cubic.Out",
+    onComplete: () => ring.destroy(),
+  });
+
+  // Poeira de neve em quadradinhos, saindo em roda e achatada.
+  for (let i = 0; i < 14; i++) {
+    const angle = (Math.PI * 2 * i) / 14;
+    const puff = scene.add
+      .rectangle(x, y, 6, 6, i % 2 ? 0xffffff : 0xbfe6ff)
+      .setDepth(GROUND_FX_DEPTH + 2);
+
+    scene.tweens.add({
+      targets: puff,
+      x: x + Math.cos(angle) * radius * 0.9,
+      y: y + Math.sin(angle) * radius * 0.55,
+      alpha: 0,
+      scale: 0.4,
+      duration: 420,
+      ease: "Cubic.Out",
+      onComplete: () => puff.destroy(),
+    });
+  }
 }
 
 /** Coluna de fogo que sobe do chão e se desfaz (ataque do Arauto de Ignis). */

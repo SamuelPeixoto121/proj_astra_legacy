@@ -1881,20 +1881,20 @@
   },
   "frost-colossus": {
     "file": "sprites/frost-colossus.png",
-    "frameWidth": 70,
-    "frameHeight": 72,
+    "frameWidth": 104,
+    "frameHeight": 118,
     "columns": 6,
     "anims": {
       "dormant": {
         "row": 0,
         "frames": 1,
-        "fps": 1,
+        "fps": 2,
         "loop": false
       },
       "idle": {
         "row": 1,
         "frames": 4,
-        "fps": 3,
+        "fps": 4,
         "loop": true
       },
       "walk": {
@@ -1906,19 +1906,19 @@
       "slam-wind": {
         "row": 3,
         "frames": 4,
-        "fps": 7,
+        "fps": 6,
         "loop": false
       },
       "slam-hit": {
         "row": 4,
         "frames": 5,
-        "fps": 12,
+        "fps": 11,
         "loop": false
       },
       "spike-wind": {
         "row": 5,
-        "frames": 3,
-        "fps": 7,
+        "frames": 4,
+        "fps": 5,
         "loop": false
       },
       "spike-hit": {
@@ -1930,25 +1930,39 @@
       "hurt": {
         "row": 7,
         "frames": 3,
-        "fps": 10,
+        "fps": 12,
         "loop": false
       },
       "dizzy": {
         "row": 8,
         "frames": 4,
-        "fps": 4,
+        "fps": 3,
         "loop": true
       },
       "wake": {
         "row": 9,
         "frames": 4,
-        "fps": 5,
+        "fps": 4,
         "loop": false
       },
       "roar": {
         "row": 10,
         "frames": 3,
         "fps": 6,
+        "loop": false
+      }
+    }
+  },
+  "ice-spike": {
+    "file": "sprites/ice-spike.png",
+    "frameWidth": 22,
+    "frameHeight": 30,
+    "columns": 5,
+    "anims": {
+      "erupt": {
+        "row": 0,
+        "frames": 5,
+        "fps": 18,
         "loop": false
       }
     }
@@ -1975,8 +1989,8 @@
   },
   "frost-shard": {
     "file": "sprites/frost-shard.png",
-    "frameWidth": 7,
-    "frameHeight": 11,
+    "frameWidth": 18,
+    "frameHeight": 9,
     "columns": 1,
     "anims": {
       "idle": {

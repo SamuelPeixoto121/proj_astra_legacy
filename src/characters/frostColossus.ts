@@ -21,6 +21,8 @@ export interface FrostColossusSprite extends CharacterSprite {
   awake: boolean;
 }
 
+/** Tamanho do pixel do chefe na tela (o resto do jogo usa 3). */
+const BOSS_SCALE = 2;
 const ICE_LIGHT = 0xbfe6ff;
 const GLOW_ON = 0x7fffff;
 
@@ -29,7 +31,7 @@ export function createFrostColossus(
   x: number,
   y: number,
 ): FrostColossusSprite {
-  const body = scene.add.rectangle(x, y, 50, 36, 0xffffff);
+  const body = scene.add.rectangle(x, y, 44, 30, 0xffffff);
 
   body.setVisible(false);
   scene.physics.add.existing(body);
@@ -43,10 +45,10 @@ export function createFrostColossus(
 
   const armorForm = scene.add.container(0, 0);
 
-  armorForm.add(scene.add.ellipse(0, 28, 118, 28, 0x5f6f80, 0.5)); // sombra
+  armorForm.add(scene.add.ellipse(0, 18, 104, 22, 0x5f6f80, 0.5)); // sombra
 
-  // Pés na linha 59 da arte, 30 px abaixo do centro do corpo.
-  const armor = addPixelSprite(scene, armorForm, "frost-colossus", 59, 30);
+  // Pés na linha 102 da arte, 20 px abaixo do centro do corpo. O chefe é desenhado com pixels de 2x2 (menor que o resto).
+  const armor = addPixelSprite(scene, armorForm, "frost-colossus", 102, 20).setScale(BOSS_SCALE);
 
   playPixelAnim(armor, "dormant");
 
@@ -62,7 +64,7 @@ export function createFrostColossus(
       scene.add
         .sprite(Math.cos(angle) * 30, Math.sin(angle) * 30, "frost-shard", 0)
         .setScale(PIXEL_SCALE)
-        .setRotation(angle + Math.PI / 2)
+        .setRotation(angle)
         .setTint(i % 2 === 0 ? 0xffffff : ICE_LIGHT),
     );
   }

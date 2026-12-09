@@ -4,6 +4,7 @@
 // O movimento é feito à mão (sem física), a cada quadro, pela cena.
 
 import type Phaser from "phaser";
+import { PIXEL_SCALE } from "../sprites/pixelSprites";
 
 export interface ProjectileOptions {
   speed: number;
@@ -12,6 +13,8 @@ export interface ProjectileOptions {
   range: number;
   color: number;
   radius?: number;
+  /** Folha de pixel art do projétil (aponta para a direita e gira para a direção do tiro). */
+  sprite?: string;
 }
 
 export interface Projectile {
@@ -37,11 +40,18 @@ export function createProjectile(
   const radius = options.radius ?? 6;
   const container = scene.add.container(x, y);
 
-  container.add([
-    scene.add.circle(0, 0, radius * 1.9, options.color, 0.3), // brilho
-    scene.add.circle(0, 0, radius, options.color, 0.95),
-    scene.add.circle(0, 0, radius * 0.45, 0xffffff, 0.9), // núcleo
-  ]);
+  if (options.sprite && scene.textures.exists(options.sprite)) {
+    container.add([
+      scene.add.circle(0, 0, radius * 1.9, options.color, 0.25), // brilho
+      scene.add.sprite(0, 0, options.sprite, 0).setScale(PIXEL_SCALE).setRotation(angle),
+    ]);
+  } else {
+    container.add([
+      scene.add.circle(0, 0, radius * 1.9, options.color, 0.3), // brilho
+      scene.add.circle(0, 0, radius, options.color, 0.95),
+      scene.add.circle(0, 0, radius * 0.45, 0xffffff, 0.9), // núcleo
+    ]);
+  }
 
   container.setDepth(y + 140);
 

@@ -18,6 +18,8 @@ import {
 import * as props from "./props.ts";
 import * as frost from "./frost.ts";
 import { iceKnightAnims } from "./knight.ts";
+import { colossusAnims } from "./colossus.ts";
+import { iceSpikeAnims, iceShard } from "./iceFx.ts";
 import { wolfAnims } from "./wolf.ts";
 import { tree, smallTree, bush, rock } from "./procedural.ts";
 import * as ui from "./ui.ts";
@@ -98,9 +100,10 @@ for (const armor of Object.keys(ARMOR_LOOKS)) {
 for (const look of ["gray", "snow", "dark", "wild"]) saveAnimSheet(look === "gray" ? "wolf" : `wolf-${look}`, wolfAnims(look));
 saveAnimSheet("spider", spiderAnims());
 saveAnimSheet("ice-knight", iceKnightAnims());
-saveAnimSheet("frost-colossus", frost.colossusAnims());
+saveAnimSheet("frost-colossus", colossusAnims());
+saveAnimSheet("ice-spike", iceSpikeAnims());
 saveAnimSheet("frost-spirit", frost.spiritAnims());
-saveAnimSheet("frost-shard", [{ name: "idle", fps: 1, frames: [frost.frostShard()] }]);
+saveAnimSheet("frost-shard", [{ name: "idle", fps: 1, frames: [iceShard()] }]);
 saveAnimSheet("kael", kaelAnims());
 saveAnimSheet("elder", elderAnims());
 
