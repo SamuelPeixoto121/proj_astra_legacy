@@ -1571,7 +1571,7 @@
     "file": "sprites/wolf.png",
     "frameWidth": 64,
     "frameHeight": 36,
-    "columns": 6,
+    "columns": 7,
     "anims": {
       "idle": {
         "row": 0,
@@ -1591,20 +1591,32 @@
         "fps": 10,
         "loop": false
       },
-      "hurt": {
+      "run": {
         "row": 3,
-        "frames": 3,
+        "frames": 7,
+        "fps": 14,
+        "loop": false
+      },
+      "hurt": {
+        "row": 4,
+        "frames": 4,
         "fps": 10,
         "loop": false
       },
+      "die": {
+        "row": 5,
+        "frames": 6,
+        "fps": 8,
+        "loop": false
+      },
       "walk-down": {
-        "row": 4,
+        "row": 6,
         "frames": 4,
         "fps": 8,
         "loop": true
       },
       "walk-up": {
-        "row": 5,
+        "row": 7,
         "frames": 4,
         "fps": 8,
         "loop": true
@@ -1615,7 +1627,7 @@
     "file": "sprites/wolf-snow.png",
     "frameWidth": 64,
     "frameHeight": 36,
-    "columns": 6,
+    "columns": 7,
     "anims": {
       "idle": {
         "row": 0,
@@ -1635,20 +1647,32 @@
         "fps": 10,
         "loop": false
       },
-      "hurt": {
+      "run": {
         "row": 3,
-        "frames": 3,
+        "frames": 7,
+        "fps": 14,
+        "loop": false
+      },
+      "hurt": {
+        "row": 4,
+        "frames": 4,
         "fps": 10,
         "loop": false
       },
+      "die": {
+        "row": 5,
+        "frames": 6,
+        "fps": 8,
+        "loop": false
+      },
       "walk-down": {
-        "row": 4,
+        "row": 6,
         "frames": 4,
         "fps": 8,
         "loop": true
       },
       "walk-up": {
-        "row": 5,
+        "row": 7,
         "frames": 4,
         "fps": 8,
         "loop": true
@@ -1659,7 +1683,7 @@
     "file": "sprites/wolf-dark.png",
     "frameWidth": 64,
     "frameHeight": 36,
-    "columns": 6,
+    "columns": 7,
     "anims": {
       "idle": {
         "row": 0,
@@ -1679,20 +1703,32 @@
         "fps": 10,
         "loop": false
       },
-      "hurt": {
+      "run": {
         "row": 3,
-        "frames": 3,
+        "frames": 7,
+        "fps": 14,
+        "loop": false
+      },
+      "hurt": {
+        "row": 4,
+        "frames": 4,
         "fps": 10,
         "loop": false
       },
+      "die": {
+        "row": 5,
+        "frames": 6,
+        "fps": 8,
+        "loop": false
+      },
       "walk-down": {
-        "row": 4,
+        "row": 6,
         "frames": 4,
         "fps": 8,
         "loop": true
       },
       "walk-up": {
-        "row": 5,
+        "row": 7,
         "frames": 4,
         "fps": 8,
         "loop": true
@@ -1703,7 +1739,7 @@
     "file": "sprites/wolf-wild.png",
     "frameWidth": 64,
     "frameHeight": 36,
-    "columns": 6,
+    "columns": 7,
     "anims": {
       "idle": {
         "row": 0,
@@ -1723,20 +1759,32 @@
         "fps": 10,
         "loop": false
       },
-      "hurt": {
+      "run": {
         "row": 3,
-        "frames": 3,
+        "frames": 7,
+        "fps": 14,
+        "loop": false
+      },
+      "hurt": {
+        "row": 4,
+        "frames": 4,
         "fps": 10,
         "loop": false
       },
+      "die": {
+        "row": 5,
+        "frames": 6,
+        "fps": 8,
+        "loop": false
+      },
       "walk-down": {
-        "row": 4,
+        "row": 6,
         "frames": 4,
         "fps": 8,
         "loop": true
       },
       "walk-up": {
-        "row": 5,
+        "row": 7,
         "frames": 4,
         "fps": 8,
         "loop": true
@@ -1779,29 +1827,53 @@
     "file": "sprites/ice-knight.png",
     "frameWidth": 36,
     "frameHeight": 32,
-    "columns": 4,
+    "columns": 12,
     "anims": {
       "idle": {
         "row": 0,
-        "frames": 2,
-        "fps": 2,
+        "frames": 4,
+        "fps": 3,
         "loop": true
       },
       "walk": {
         "row": 1,
-        "frames": 4,
-        "fps": 8,
+        "frames": 6,
+        "fps": 10,
         "loop": true
       },
-      "attack": {
+      "run": {
         "row": 2,
         "frames": 4,
+        "fps": 12,
+        "loop": false
+      },
+      "attack": {
+        "row": 3,
+        "frames": 12,
+        "fps": 13,
+        "loop": false
+      },
+      "block": {
+        "row": 4,
+        "frames": 2,
+        "fps": 8,
+        "loop": false
+      },
+      "windup": {
+        "row": 5,
+        "frames": 4,
+        "fps": 6,
+        "loop": false
+      },
+      "die": {
+        "row": 6,
+        "frames": 5,
         "fps": 8,
         "loop": false
       },
       "hurt": {
-        "row": 3,
-        "frames": 2,
+        "row": 7,
+        "frames": 4,
         "fps": 10,
         "loop": false
       }

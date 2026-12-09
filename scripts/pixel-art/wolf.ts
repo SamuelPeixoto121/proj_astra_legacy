@@ -144,7 +144,9 @@ export function wolfAnims(look: string = "gray"): Anim[] {
     { name: "idle", fps: 6, frames: range(0, 6) },
     { name: "walk", fps: 10, frames: range(1, 6) },
     { name: "attack", fps: 10, frames: range(2, 5) },
-    { name: "hurt", fps: 10, frames: [flash(f(3, 0)), f(3, 1), f(3, 2)] },
+    { name: "run", fps: 14, frames: range(4, 7) },
+    { name: "hurt", fps: 10, frames: [flash(f(3, 0)), f(3, 1), f(3, 2), f(3, 3)] },
+    { name: "die", fps: 8, frames: range(5, 6) },
     { name: "walk-down", fps: 8, frames: [0, 1, 2, 3].map((i) => wolfVertical(true, i, look)) },
     { name: "walk-up", fps: 8, frames: [0, 1, 2, 3].map((i) => wolfVertical(false, i, look)) },
   ];

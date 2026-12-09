@@ -156,7 +156,7 @@ export const ENEMY_TYPES: Record<EnemyKind, EnemyDefinition> = {
       healthBar: 0x6fb8e8,
       death: 0x9fd8ff,
     },
-    healthBar: { width: 44, offsetY: 78 },
+    healthBar: { width: 44, offsetY: 66 },
   },
   ember: {
     stats: EMBER_STATS,

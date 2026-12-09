@@ -1439,6 +1439,13 @@ export abstract class AreaScene extends Phaser.Scene {
       this.defeatEnemy(enemy);
     } else {
       this.hitStop(HIT_STOP.hit);
+
+      // Reação ao golpe, se o desenho tiver a animação de dano.
+      const pixel = getPixelSprite(enemy.sprite.container);
+
+      if (pixel && this.anims.exists(`${pixel.texture.key}:hurt`) && enemy.strikeAt === 0) {
+        playPixelAnim(pixel, "hurt");
+      }
     }
   }
 
@@ -1447,7 +1454,7 @@ export abstract class AreaScene extends Phaser.Scene {
 
     createDeathBurst(this, x, y, enemy.definition.colors.death);
     audio.play("enemyDeath");
-    this.removeEnemy(enemy);
+    this.removeEnemy(enemy, true);
 
     if (Math.random() < POTION_STATS.dropChance) {
       this.dropPotion(x, y);
@@ -1714,13 +1721,36 @@ export abstract class AreaScene extends Phaser.Scene {
   }
 
   /** Tira um inimigo do mapa (ao derrotá-lo ou ao carregar um save). */
-  protected removeEnemy(enemy: Enemy): void {
+  protected removeEnemy(enemy: Enemy, animate = false): void {
     enemy.defeated = true;
 
     this.disableCharacter(enemy.sprite);
     this.tweens.killTweensOf(enemy.sprite.container);
-    enemy.sprite.container.destroy();
     enemy.healthBar.destroy();
+
+    // Quem tem animação de morte cai antes de sumir (só quando é derrotado em jogo).
+    const { container } = enemy.sprite;
+    const pixel = getPixelSprite(container);
+    const key = pixel ? `${pixel.texture.key}:die` : "";
+
+    if (animate && pixel && this.anims.exists(key)) {
+      container.setScale(container.scaleX < 0 ? -1 : 1, 1);
+      pixel.play(key);
+
+      const duration = pixel.anims.currentAnim?.duration ?? 700;
+
+      this.time.delayedCall(duration + 350, () => {
+        this.tweens.add({
+          targets: container,
+          alpha: 0,
+          duration: 400,
+          onComplete: () => container.destroy(),
+        });
+      });
+      return;
+    }
+
+    container.destroy();
   }
 
   protected damagePlayer(rawAmount: number): void {
@@ -2410,8 +2440,12 @@ export abstract class AreaScene extends Phaser.Scene {
       body.setVelocity(0, 0);
       audio.play("warning");
 
-      // Cresce enquanto ergue a espada: o aviso do golpe.
-      this.tweens.add({
+      // Cresce enquanto ergue a espada: o aviso do golpe (com sprite, ergue a espada de verdade).
+      const pixelSprite = getPixelSprite(enemy.sprite.container);
+
+      if (pixelSprite && this.anims.exists(`${pixelSprite.texture.key}:windup`)) {
+        playPixelAnim(pixelSprite, "windup");
+      } else this.tweens.add({
         targets: enemy.sprite.container,
         scaleX: 1.15,
         scaleY: 1.15,
@@ -2436,6 +2470,10 @@ export abstract class AreaScene extends Phaser.Scene {
 
     audio.play("swing");
     createSlashEffect(this, x, y, facingX, facingY);
+
+    const strikeSprite = getPixelSprite(enemy.sprite.container);
+
+    if (strikeSprite) playPixelAnim(strikeSprite, "attack");
 
     const angleToPlayer = Math.atan2(
       this.player.body.y - y,
@@ -2614,12 +2652,30 @@ export abstract class AreaScene extends Phaser.Scene {
         playPixelAnim(pixelSprite, velocity.y > 0 ? "walk-down" : "walk-up");
       }
     } else if (pixelSprite) {
-      animateMovement(pixelSprite, moving);
+      // Quem tem escudo (Cavaleiro de Gelo) para na pose de guarda e corre quando persegue.
+      const sheet = pixelSprite.texture.key;
+      const stats = enemy.definition.stats;
+      const guardUp = !!enemy.definition.shield && this.time.now >= enemy.guardDownUntil;
+      const fast =
+        Math.hypot(velocity.x, velocity.y) > (stats.speed + stats.wanderSpeed) / 2 &&
+        this.anims.exists(`${sheet}:run`);
+
+      if (enemy.strikeAt > 0 || isPlayingOneShot(pixelSprite)) {
+        // não corta o preparo do golpe, o ataque nem o dano
+      } else if (guardUp && !moving && this.anims.exists(`${sheet}:block`)) {
+        playPixelAnim(pixelSprite, "block");
+      } else if (fast) {
+        playPixelAnim(pixelSprite, "run");
+      } else {
+        animateMovement(pixelSprite, moving);
+      }
     } else {
       container.setAngle(moving ? Math.sin(this.time.now / 90) * 4 : 0);
     }
 
-    if (vertical) {
+    if (enemy.strikeAt > 0 && enemy.definition.facesRight) {
+      container.scaleX = Math.cos(enemy.facingAngle) < 0 ? -1 : 1; // encara o herói ao preparar o golpe
+    } else if (vertical) {
       container.scaleX = 1; // de frente/costas não precisa espelhar
     } else if (enemy.definition.facesRight && Math.abs(velocity.x) > 1) {
       container.scaleX = velocity.x < 0 ? -1 : 1;

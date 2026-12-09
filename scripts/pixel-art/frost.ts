@@ -90,17 +90,40 @@ function shift(src: PixelCanvas, dx: number, dy: number): PixelCanvas {
 }
 
 // ============================ Cavaleiro de Gelo ============================
-// Quadros da referência: idle(1), andando(3), ataque(2). Olha para a direita (o jogo espelha ao andar para a esquerda).
+// Quadros da referência: linha 0 parado, 1 andando (3), 2 ataque (levanta / estocada), 3 correndo (3), 4 bloqueando (2), 5 morte (5).
+// Olha para a direita (o jogo espelha ao andar para a esquerda).
+
+/** Sobe o tronco 1 pixel (respiração): as linhas acima de `waist` sobem, as de baixo ficam. */
+function breathe(src: PixelCanvas, waist: number): PixelCanvas {
+  const c = new PixelCanvas(src.width, src.height);
+
+  for (let y = 0; y < src.height; y++) {
+    for (let x = 0; x < src.width; x++) c.set(x, y, src.get(x, y <= waist ? y + 1 : y));
+  }
+
+  return c;
+}
 
 export function iceKnightAnims(): Anim[] {
   const f = loadSheet("frost-knight-source.png", 36, 32);
-  const idle = f(0, 0);
+  const idle = f(0, 0), up = breathe(idle, 17);
+  const [w0, w1, w2] = [f(1, 0), f(1, 1), f(1, 2)];
+  const [r0, r1, r2] = [f(3, 0), f(3, 1), f(3, 2)];
+  const [raise, thrust] = [f(2, 0), f(2, 1)];
 
   return [
-    { name: "idle", fps: 2, frames: [idle, shift(idle, 0, 0)] },
-    { name: "walk", fps: 8, frames: [f(1, 0), f(1, 1), f(1, 2), f(1, 1)] },
-    { name: "attack", fps: 8, frames: [f(2, 0), f(2, 1), f(2, 1), idle] },
-    { name: "hurt", fps: 10, frames: [flash(idle), idle] },
+    { name: "idle", fps: 3, frames: [idle, up, idle, up] },
+    { name: "walk", fps: 10, frames: [w0, shift(w1, 0, -1), w1, w2, shift(w2, 0, -1), w1] },
+    { name: "run", fps: 12, frames: [r0, r1, r2, r1] },
+    // golpe: ergue a espada, avança com a estocada, segura e recolhe
+    { name: "attack", fps: 13, frames: [shift(idle, -1, 0), shift(raise, -1, 0), raise, shift(raise, 0, -1), shift(raise, 1, -1), shift(thrust, 1, 0), shift(thrust, 3, 0), shift(thrust, 4, 0), shift(thrust, 3, 0), shift(thrust, 2, 0), shift(idle, 1, 0), idle] },
+    { name: "block", fps: 8, frames: [f(4, 0), f(4, 1)] },
+    // prepara o golpe: ergue a espada e segura no alto
+    { name: "windup", fps: 6, frames: [shift(idle, 0, -1), raise, shift(raise, 0, -1), shift(raise, 0, -1)] },
+    // morte: ajoelha e cai de costas (linha 5 da folha)
+    { name: "die", fps: 8, frames: [f(5, 0), f(5, 1), f(5, 2), f(5, 3), f(5, 4)] },
+    // dano: recua com o corpo branco, depois se firma
+    { name: "hurt", fps: 10, frames: [flash(shift(idle, -2, 0)), shift(idle, -2, 0), shift(idle, -1, 0), idle] },
   ];
 }
 
