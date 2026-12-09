@@ -1825,9 +1825,9 @@
   },
   "ice-knight": {
     "file": "sprites/ice-knight.png",
-    "frameWidth": 36,
-    "frameHeight": 32,
-    "columns": 12,
+    "frameWidth": 32,
+    "frameHeight": 26,
+    "columns": 8,
     "anims": {
       "idle": {
         "row": 0,
@@ -1837,8 +1837,8 @@
       },
       "walk": {
         "row": 1,
-        "frames": 6,
-        "fps": 10,
+        "frames": 4,
+        "fps": 8,
         "loop": true
       },
       "run": {
@@ -1849,8 +1849,8 @@
       },
       "attack": {
         "row": 3,
-        "frames": 12,
-        "fps": 13,
+        "frames": 8,
+        "fps": 12,
         "loop": false
       },
       "block": {
@@ -1861,20 +1861,20 @@
       },
       "windup": {
         "row": 5,
-        "frames": 4,
+        "frames": 3,
         "fps": 6,
         "loop": false
       },
-      "die": {
-        "row": 6,
-        "frames": 5,
-        "fps": 8,
-        "loop": false
-      },
       "hurt": {
-        "row": 7,
+        "row": 6,
         "frames": 4,
         "fps": 10,
+        "loop": false
+      },
+      "die": {
+        "row": 7,
+        "frames": 4,
+        "fps": 7,
         "loop": false
       }
     }

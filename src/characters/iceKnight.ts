@@ -13,7 +13,7 @@ export function createIceKnight(
   x: number,
   y: number,
 ): CharacterSprite {
-  const body = scene.add.rectangle(x, y, 26, 24, 0xffffff);
+  const body = scene.add.rectangle(x, y, 24, 22, 0xffffff);
 
   body.setVisible(false);
   scene.physics.add.existing(body);
@@ -22,10 +22,10 @@ export function createIceKnight(
 
   const container = scene.add.container(x, y);
 
-  container.add(scene.add.ellipse(0, 14, 46, 14, 0x5f6f80, 0.45)); // sombra
+  container.add(scene.add.ellipse(0, 13, 40, 12, 0x5f6f80, 0.45)); // sombra
 
-  // Pés na linha 29 da arte, 16 px abaixo do centro do corpo.
-  const sprite = addPixelSprite(scene, container, "ice-knight", 29, 16);
+  // Pés na linha 20 da arte, 13 px abaixo do centro do corpo.
+  const sprite = addPixelSprite(scene, container, "ice-knight", 20, 13);
 
   playPixelAnim(sprite, "idle");
 
@@ -67,8 +67,8 @@ export function setIceKnightGuard(
 
   for (let i = 0; i <= 8; i++) {
     const t = a - 0.7 + (1.4 * i) / 8;
-    const x = Math.cos(t) * 38 * flip;
-    const y = -12 + Math.sin(t) * 22;
+    const x = Math.cos(t) * 28 * flip;
+    const y = -8 + Math.sin(t) * 17;
 
     if (i === 0) arc.moveTo(x, y);
     else arc.lineTo(x, y);
