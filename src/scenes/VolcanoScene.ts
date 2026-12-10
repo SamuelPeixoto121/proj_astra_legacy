@@ -23,12 +23,12 @@ import {
   HERALD_ITEM_POSITION,
   HERALD_POSITION,
   HERALD_STATS,
+  VOLCANO_CRATER,
   VOLCANO_EMBER_SPAWNS,
   VOLCANO_FRAGMENT_POSITION,
   VOLCANO_HEIGHT,
   VOLCANO_HOME_PORTAL_POSITION,
   VOLCANO_LAVA_DAMAGE,
-  VOLCANO_LAVA_POOLS,
   VOLCANO_RETURN_PORTAL_POSITION,
   VOLCANO_SHRINE_POSITION,
   VOLCANO_SPIDER_SPAWNS,
@@ -45,6 +45,7 @@ import {
   type Boss,
 } from "../systems/bosses";
 import { createVolcanoWorld, isOnLava } from "../world/volcano";
+import { createForestLighting, type ForestLight } from "../world/forestLighting";
 import {
   PORTAL_COLORS,
   createPortal,
@@ -108,6 +109,7 @@ export class VolcanoScene extends AreaScene {
   private fragment!: AstralFragment;
   private homePortal!: AstralPortal;
   private firePools: FirePool[] = [];
+  private lavaGlow: { x: number; y: number; radius: number }[] = [];
 
   private heraldSprite!: HeraldSprite;
   private herald!: Boss;
@@ -128,9 +130,11 @@ export class VolcanoScene extends AreaScene {
   // ---------------------------------------------------------------------------
 
   protected createWorld(): Phaser.GameObjects.Rectangle[] {
-    const { obstacles, sign } = createVolcanoWorld(this);
+    const { obstacles, sign, lavaLights } = createVolcanoWorld(this);
 
     this.sign = sign;
+    this.lavaGlow = lavaLights;
+    this.createLighting(lavaLights);
     this.firePools = [];
 
     this.addShrine(
@@ -255,19 +259,41 @@ export class VolcanoScene extends AreaScene {
   // A cada quadro
   // ---------------------------------------------------------------------------
 
+  /** Luz como no prólogo: tom arroxeado que escurece, lava que tremula e vinheta. */
+  private createLighting(lavaLights: { x: number; y: number; radius: number }[]): void {
+    const hero: ForestLight = {
+      x: () => this.player?.body.x ?? 0,
+      y: () => (this.player?.body.y ?? 0) - 6,
+      color: 0xffb070,
+      radius: 170,
+      alpha: 0.28,
+    };
+    const lava: ForestLight[] = lavaLights.map((l) => ({
+      x: l.x,
+      y: l.y,
+      color: 0xff7a30,
+      radius: l.radius,
+      alpha: 0.26,
+      flicker: true,
+    }));
+    const crater: ForestLight = { x: VOLCANO_CRATER.x, y: VOLCANO_CRATER.y, color: 0xff5a1f, radius: 330, alpha: 0.2, pulse: true };
+
+    createForestLighting(this, [hero, ...lava, crater], { tint: 0xb59aa8, shafts: [], canopies: false });
+  }
+
   /** Cinza quente do vulcão. */
   protected heroAmbience(): HeroAmbience {
-    // Calor das Terras Vulcânicas: tom avermelhado e brilho vindo das poças de lava.
+    // A cena inteira já tem filtro de luz: o herói só recebe o brilho da lava.
     return {
-      tint: 0xf0c4a8,
-      groundColor: () => [70, 50, 44],
+      tint: null,
+      groundColor: () => [40, 32, 48],
       lights: () =>
-        VOLCANO_LAVA_POOLS.map((pool) => ({
-          x: pool.x,
-          y: pool.y,
+        this.lavaGlow.map((l) => ({
+          x: l.x,
+          y: l.y,
           color: 0xff7a30,
-          radius: Math.max(pool.rx, pool.ry) + 130,
-          strength: 0.9,
+          radius: l.radius,
+          strength: 0.7,
         })),
     };
   }

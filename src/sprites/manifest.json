@@ -2347,6 +2347,83 @@
     "columns": 3,
     "anims": {}
   },
+  "volcano-ground": {
+    "file": "sprites/volcano-ground.png",
+    "frameWidth": 667,
+    "frameHeight": 400,
+    "columns": 1,
+    "anims": {}
+  },
+  "volcano-rocks": {
+    "file": "sprites/volcano-rocks.png",
+    "frameWidth": 30,
+    "frameHeight": 22,
+    "columns": 6,
+    "anims": {}
+  },
+  "volcano-crystals": {
+    "file": "sprites/volcano-crystals.png",
+    "frameWidth": 18,
+    "frameHeight": 20,
+    "columns": 4,
+    "anims": {}
+  },
+  "volcano-trees": {
+    "file": "sprites/volcano-trees.png",
+    "frameWidth": 30,
+    "frameHeight": 41,
+    "columns": 4,
+    "anims": {}
+  },
+  "volcano-columns": {
+    "file": "sprites/volcano-columns.png",
+    "frameWidth": 17,
+    "frameHeight": 26,
+    "columns": 3,
+    "anims": {}
+  },
+  "volcano-stumps": {
+    "file": "sprites/volcano-stumps.png",
+    "frameWidth": 16,
+    "frameHeight": 14,
+    "columns": 2,
+    "anims": {}
+  },
+  "volcano-mounds": {
+    "file": "sprites/volcano-mounds.png",
+    "frameWidth": 20,
+    "frameHeight": 8,
+    "columns": 3,
+    "anims": {}
+  },
+  "volcano-bones": {
+    "file": "sprites/volcano-bones.png",
+    "frameWidth": 22,
+    "frameHeight": 12,
+    "columns": 2,
+    "anims": {}
+  },
+  "volcano-fungus": {
+    "file": "sprites/volcano-fungus.png",
+    "frameWidth": 16,
+    "frameHeight": 12,
+    "columns": 3,
+    "anims": {}
+  },
+  "volcano-obsidian": {
+    "file": "sprites/volcano-obsidian.png",
+    "frameWidth": 16,
+    "frameHeight": 16,
+    "columns": 3,
+    "anims": {}
+  },
+  "volcano-vent": {
+    "file": "sprites/volcano-vent.png",
+    "frameWidth": 22,
+    "frameHeight": 12,
+    "columns": 1,
+    "anims": {}
+  },
   "swamp-ground": {
     "file": "sprites/swamp-ground.png",
     "frameWidth": 534,

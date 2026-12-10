@@ -1,11 +1,16 @@
-// Cenário das Terras Vulcânicas: chão de rocha escura com rachaduras
-// brilhando, trilha de cinzas até a cratera (a leste), rios e poças de lava,
-// pedras e árvores queimadas, cinzas caindo, brasas subindo e um calor
-// avermelhado nas bordas da tela.
+// Cenário das Terras Vulcânicas, em pixel art:
+// - o chão do mapa inteiro (basalto rachado com brilho de magma, trilha de
+//   cinzas, rios e poças de lava, pontes da largura da estrada e a cratera do
+//   chefe) é uma imagem só (folha "volcano-ground", feita em
+//   scripts/pixel-art/volcano.ts com a geometria de volcanoLayout.ts);
+// - pedras, cristais, árvores queimadas, colunas, tocos, ossos, cogumelos de
+//   brasa, obsidiana e respiradouros são sprites em cima dela, com sombra,
+//   colisão e reação ao herói;
+// - vida: brasas subindo da lava, bolhas, faíscas, fumaça dos respiradouros e
+//   cinza caindo. A luz (tom, brilho da lava, vinheta) fica na VolcanoScene.
 
 import Phaser from "phaser";
 import {
-  TILE_SIZE,
   VOLCANO_CRATER,
   VOLCANO_HEIGHT,
   VOLCANO_LAVA_POOLS,
@@ -13,265 +18,349 @@ import {
   VOLCANO_PATH,
   VOLCANO_WIDTH,
 } from "../config";
-import { createSeededRandom, distanceToLine, isInEllipse } from "./geometry";
-import { createAshfall, createHeatVignette } from "./weather";
+import { FEET_DEPTH_OFFSET, PIXEL_SCALE } from "../sprites/pixelSprites";
+import { createSeededRandom } from "./geometry";
+import { type ReactiveKind, registerReactive } from "./reactiveScenery";
+import { registerOccluder } from "./seeThrough";
+import { createAshfall } from "./weather";
+import { inCrater, lavaAt, nearestOnLine, rawLavaAt } from "./volcanoLayout";
 
 export interface VolcanoWorld {
   /** Obstáculos (pedras e árvores queimadas), usados pela cena nas colisões. */
   obstacles: Phaser.GameObjects.Rectangle[];
   /** Placa com o nome da área; a cena preenche o texto conforme o idioma. */
   sign: Phaser.GameObjects.Text;
+  /** Pontos de luz de lava (rios e poças) para a iluminação da cena. */
+  lavaLights: { x: number; y: number; radius: number }[];
 }
 
-const LAVA_DARK = 0xa3201a;
-const LAVA = 0xff5a1f;
-const LAVA_BRIGHT = 0xffb347;
+/** Espaços que devem ficar livres (portais, santuário, fragmento, Arauto, item). */
+const KEEP_CLEAR = [
+  { x: 110, y: 900, r: 120 },
+  { x: 820, y: 780, r: 90 },
+  { x: 1640, y: 350, r: 110 },
+  { x: 1640, y: 470, r: 150 },
+  { x: 1700, y: 480, r: 150 },
+  { x: 1790, y: 590, r: 90 },
+  { x: 300, y: 985, r: 80 },
+] as const;
+
+/** true se o ponto está sobre lava (rio ou poça). Pontes são seguras. */
+export function isOnLava(x: number, y: number): boolean {
+  return lavaAt(x, y);
+}
 
 export function createVolcanoWorld(scene: Phaser.Scene): VolcanoWorld {
-  drawGround(scene);
-  drawPath(scene);
-  drawLava(scene);
+  scene.add
+    .image(0, 0, "volcano-ground", 0)
+    .setOrigin(0)
+    .setScale(PIXEL_SCALE)
+    .setDepth(-1000);
 
-  const obstacles = createObstacles(scene);
+  const obstacles = createScenery(scene);
   const sign = createSign(scene);
+  const lavaLights = createLavaLife(scene);
 
   createAshfall(scene);
-  createHeatVignette(scene);
 
-  return { obstacles, sign };
-}
-
-/** true se o ponto está sobre lava (rio ou poça). */
-export function isOnLava(x: number, y: number): boolean {
-  const inRiver = VOLCANO_LAVA_RIVERS.some(
-    (river) => distanceToLine(x, y, river.points) <= river.width / 2,
-  );
-
-  return inRiver || VOLCANO_LAVA_POOLS.some((pool) => isInEllipse(x, y, pool));
+  return { obstacles, sign, lavaLights };
 }
 
 // ---------------------------------------------------------------------------
-// Chão, trilha e lava
+// Cenário
 // ---------------------------------------------------------------------------
 
-function drawGround(scene: Phaser.Scene): void {
-  const graphics = scene.add.graphics();
+function addObstacle(scene: Phaser.Scene, x: number, y: number, w: number, h: number): Phaser.GameObjects.Rectangle {
+  const obstacle = scene.add.rectangle(x, y, w, h, 0xffffff);
 
-  graphics.fillStyle(0x1f1816, 1);
-  graphics.fillRect(0, 0, VOLCANO_WIDTH, VOLCANO_HEIGHT);
+  obstacle.setVisible(false);
+  scene.physics.add.existing(obstacle, true);
 
-  const colors = [0x2a211e, 0x261e1b, 0x2f2522, 0x231b19];
-
-  for (let y = 0; y < VOLCANO_HEIGHT; y += TILE_SIZE) {
-    for (let x = 0; x < VOLCANO_WIDTH; x += TILE_SIZE) {
-      const variation = (x * 3 + y * 7) % 4;
-
-      graphics.fillStyle(colors[variation], 0.95);
-      graphics.fillRect(x + 2, y + 2, TILE_SIZE - 4, TILE_SIZE - 4);
-
-      // Rachaduras com brilho de magma por baixo.
-      if ((x * 5 + y) % 9 === 0) {
-        graphics.lineStyle(2, 0xff6a2a, 0.55);
-        graphics.lineBetween(x + 14, y + 20, x + 32, y + 34);
-        graphics.lineBetween(x + 32, y + 34, x + 28, y + 50);
-      }
-    }
-  }
+  return obstacle;
 }
 
-function strokeLine(
-  graphics: Phaser.GameObjects.Graphics,
-  points: readonly { x: number; y: number }[],
-  width: number,
-  color: number,
-  alpha: number,
-): void {
-  graphics.lineStyle(width, color, alpha);
-  graphics.beginPath();
-  graphics.moveTo(points[0].x, points[0].y);
-
-  for (const point of points.slice(1)) {
-    graphics.lineTo(point.x, point.y);
-  }
-
-  graphics.strokePath();
+function addShadow(scene: Phaser.Scene, x: number, y: number, width: number): void {
+  scene.add.ellipse(x, y, width, width * 0.3, 0x05020a, 0.45).setDepth(1);
 }
 
-function drawPath(scene: Phaser.Scene): void {
-  const graphics = scene.add.graphics();
+function addProp(scene: Phaser.Scene, sheet: string, frame: number, x: number, y: number, kind?: ReactiveKind): Phaser.GameObjects.Image {
+  const image = scene.add
+    .image(x, y, sheet, frame)
+    .setOrigin(0.5, 1)
+    .setScale(PIXEL_SCALE)
+    .setDepth(y + FEET_DEPTH_OFFSET);
 
-  // Trilha de cinzas: mais clara que a rocha.
-  strokeLine(graphics, VOLCANO_PATH, 84, 0x3d3330, 1);
-  strokeLine(graphics, VOLCANO_PATH, 64, 0x4a3f3b, 1);
+  if (kind) registerReactive(scene, image, kind);
 
-  // Cratera (arena do chefe): rocha mais escura com um anel de brasas.
-  const { x, y, rx, ry } = VOLCANO_CRATER;
-
-  graphics.fillStyle(0x3a2420, 1);
-  graphics.fillEllipse(x, y, rx * 2 + 30, ry * 2 + 24);
-  graphics.fillStyle(0x2b1c19, 1);
-  graphics.fillEllipse(x, y, rx * 2, ry * 2);
-  graphics.lineStyle(3, 0xff6a2a, 0.45);
-  graphics.strokeEllipse(x, y, rx * 1.4, ry * 1.4);
+  return image;
 }
 
-function drawLava(scene: Phaser.Scene): void {
-  const lava = scene.add.graphics();
-  // Camada de brilho por cima, que pulsa (a lava parece "respirar").
-  const glow = scene.add.graphics();
-
-  for (const river of VOLCANO_LAVA_RIVERS) {
-    strokeLine(lava, river.points, river.width + 12, 0x3a1410, 1); // margem
-    strokeLine(lava, river.points, river.width, LAVA_DARK, 1);
-    strokeLine(lava, river.points, river.width * 0.7, LAVA, 1);
-    strokeLine(glow, river.points, river.width * 0.3, LAVA_BRIGHT, 1);
-  }
-
-  for (const pool of VOLCANO_LAVA_POOLS) {
-    lava.fillStyle(0x3a1410, 1);
-    lava.fillEllipse(pool.x, pool.y, pool.rx * 2 + 12, pool.ry * 2 + 12);
-    lava.fillStyle(LAVA_DARK, 1);
-    lava.fillEllipse(pool.x, pool.y, pool.rx * 2, pool.ry * 2);
-    lava.fillStyle(LAVA, 1);
-    lava.fillEllipse(pool.x, pool.y, pool.rx * 1.6, pool.ry * 1.5);
-    glow.fillStyle(LAVA_BRIGHT, 1);
-    glow.fillEllipse(pool.x, pool.y, pool.rx * 0.9, pool.ry * 0.7);
-  }
+/** Brilho que pulsa em cima de um sprite (cristais, cogumelos, respiradouros). */
+function addGlow(scene: Phaser.Scene, x: number, y: number, color: number, size: number): void {
+  const glow = scene.add.ellipse(x, y, size, size * 0.7, color, 0.22).setDepth(y + FEET_DEPTH_OFFSET - 1).setBlendMode(Phaser.BlendModes.ADD);
 
   scene.tweens.add({
     targets: glow,
-    alpha: { from: 0.35, to: 0.9 },
-    duration: 1600,
+    alpha: { from: 0.1, to: 0.34 },
+    duration: 900 + Math.random() * 900,
     yoyo: true,
     repeat: -1,
     ease: "Sine.InOut",
   });
-
-  // Bolhas que estouram na lava de vez em quando.
-  scene.time.addEvent({
-    delay: 450,
-    loop: true,
-    callback: () => popBubble(scene),
-  });
 }
 
-function popBubble(scene: Phaser.Scene): void {
-  const pool = Phaser.Utils.Array.GetRandom([...VOLCANO_LAVA_POOLS]);
-  const angle = Math.random() * Math.PI * 2;
-  const distance = Math.random() * 0.7;
-  const x = pool.x + Math.cos(angle) * pool.rx * distance;
-  const y = pool.y + Math.sin(angle) * pool.ry * distance;
-
-  const bubble = scene.add
-    .circle(x, y, 4, LAVA_BRIGHT, 0.9)
-    .setDepth(y - 1);
-
-  scene.tweens.add({
-    targets: bubble,
-    scale: 2.4,
-    alpha: 0,
-    duration: 500,
-    ease: "Quad.Out",
-    onComplete: () => bubble.destroy(),
-  });
-}
-
-// ---------------------------------------------------------------------------
-// Obstáculos
-// ---------------------------------------------------------------------------
-
-function createObstacles(scene: Phaser.Scene): Phaser.GameObjects.Rectangle[] {
+function createScenery(scene: Phaser.Scene): Phaser.GameObjects.Rectangle[] {
   const obstacles: Phaser.GameObjects.Rectangle[] = [];
-
-  // Sorteio com semente fixa: as Terras Vulcânicas são sempre iguais.
+  const taken: { x: number; y: number; r: number }[] = [];
   const random = createSeededRandom(7919);
 
-  for (let i = 0; i < 100; i++) {
-    const x = 40 + random(VOLCANO_WIDTH - 80);
-    const y = 40 + random(VOLCANO_HEIGHT - 80);
-    const size = 0.8 + random(0.5);
-    const isRock = random(1) < 0.55;
-
-    const blocked =
-      distanceToLine(x, y, VOLCANO_PATH) < 95 || // trilha livre
-      VOLCANO_LAVA_RIVERS.some(
-        (river) => distanceToLine(x, y, river.points) < river.width / 2 + 30,
-      ) ||
-      VOLCANO_LAVA_POOLS.some((pool) => isInEllipse(x, y, pool, 30)) ||
-      isInEllipse(x, y, VOLCANO_CRATER, 60); // arena do chefe livre
-
-    if (!blocked) {
-      obstacles.push(
-        isRock
-          ? createRock(scene, x, y, size)
-          : createBurntTree(scene, x, y, size),
-      );
+  const isFree = (x: number, y: number, r: number): boolean => {
+    if (nearestOnLine(x, y, VOLCANO_PATH).distance < 95 + r * 0.3) return false;
+    if (inCrater(x, y, 1.12)) return false;
+    // Lava e uma margem em volta.
+    for (let dx = -r; dx <= r; dx += r / 2) {
+      for (let dy = -r; dy <= r; dy += r / 2) {
+        if (rawLavaAt(x + dx, y + dy)) return false;
+      }
     }
-  }
+    if (KEEP_CLEAR.some((k) => Math.hypot(x - k.x, y - k.y) < k.r + r * 0.5)) return false;
+    return !taken.some((t) => Math.hypot(x - t.x, y - t.y) < t.r + r);
+  };
+
+  const spot = (r: number): { x: number; y: number } | null => {
+    for (let i = 0; i < 40; i++) {
+      const x = 40 + random(VOLCANO_WIDTH - 80);
+      const y = 60 + random(VOLCANO_HEIGHT - 90);
+
+      if (isFree(x, y, r)) return { x, y };
+    }
+
+    return null;
+  };
+
+  const place = (count: number, r: number, build: (x: number, y: number, i: number) => void): void => {
+    for (let i = 0; i < count; i++) {
+      const p = spot(r);
+
+      if (!p) continue;
+      taken.push({ x: p.x, y: p.y, r });
+      build(p.x, p.y, i);
+    }
+  };
+
+  // Cristais vermelhos: brilham e têm colisão.
+  place(14, 48, (x, y, i) => {
+    const kind = i % 4;
+
+    addShadow(scene, x + 2, y - 2, 46);
+    registerOccluder(scene, addProp(scene, "volcano-crystals", kind, x, y, "rock"));
+    addGlow(scene, x, y - 18, 0xff2a3a, 70);
+    obstacles.push(addObstacle(scene, x, y - 6, 28, 12));
+  });
+
+  // Colunas de basalto.
+  place(10, 52, (x, y, i) => {
+    addShadow(scene, x + 3, y - 2, 56);
+    registerOccluder(scene, addProp(scene, "volcano-columns", i % 3, x, y, "column"));
+    obstacles.push(addObstacle(scene, x, y - 7, 40, 14));
+  });
+
+  // Árvores queimadas, com brasas.
+  place(22, 56, (x, y, i) => {
+    addShadow(scene, x + 4, y - 1, 52);
+    registerOccluder(scene, addProp(scene, "volcano-trees", i % 4, x, y, "deadTree"));
+    obstacles.push(addObstacle(scene, x, y - 6, 18, 12));
+  });
+
+  // Pedras de vários tamanhos.
+  place(46, 44, (x, y, i) => {
+    const frame = i % 6;
+    const big = frame === 5;
+    const mid = frame === 3 || frame === 4;
+
+    addShadow(scene, x + 2, y - 2, big ? 80 : mid ? 54 : 36);
+    addProp(scene, "volcano-rocks", frame, x, y, "rock");
+    obstacles.push(addObstacle(scene, x, y - 7, big ? 66 : mid ? 40 : 26, big ? 22 : 14));
+  });
+
+  // Tocos queimados.
+  place(14, 40, (x, y, i) => {
+    addShadow(scene, x + 1, y - 1, 34);
+    addProp(scene, "volcano-stumps", i % 2, x, y, "stump");
+    obstacles.push(addObstacle(scene, x, y - 5, 26, 12));
+  });
+
+  // Obsidiana pontuda.
+  place(12, 40, (x, y, i) => {
+    addShadow(scene, x + 1, y - 1, 34);
+    addProp(scene, "volcano-obsidian", i % 3, x, y, "rock");
+    obstacles.push(addObstacle(scene, x, y - 5, 22, 10));
+  });
+
+  // Detalhes sem colisão: montes de cinza, ossos, cogumelos de brasa, respiradouros.
+  place(30, 30, (x, y, i) => {
+    addProp(scene, "volcano-mounds", i % 3, x, y, "heap");
+  });
+  place(8, 34, (x, y, i) => {
+    addProp(scene, "volcano-bones", i % 2, x, y);
+  });
+  place(16, 30, (x, y, i) => {
+    addProp(scene, "volcano-fungus", i % 3, x, y, "mushrooms");
+    addGlow(scene, x, y - 8, 0xff7a2a, 40);
+  });
+  place(7, 50, (x, y) => {
+    addProp(scene, "volcano-vent", 0, x, y);
+    addGlow(scene, x, y - 6, 0xff7a2a, 70);
+    createSmoke(scene, x, y - 10);
+  });
 
   return obstacles;
 }
 
-function createStaticObstacle(
-  scene: Phaser.Scene,
-  x: number,
-  y: number,
-  width: number,
-  height: number,
-): Phaser.GameObjects.Rectangle {
-  const obstacle = scene.add.rectangle(x, y, width, height, 0xffffff);
-  obstacle.setVisible(false);
-  scene.physics.add.existing(obstacle, true);
-  return obstacle;
+// ---------------------------------------------------------------------------
+// Vida: lava viva, brasas, fumaça
+// ---------------------------------------------------------------------------
+
+function createSmoke(scene: Phaser.Scene, x: number, y: number): void {
+  scene.time.addEvent({
+    delay: 380,
+    loop: true,
+    callback: () => {
+      const puff = scene.add
+        .rectangle(x + (Math.random() - 0.5) * 8, y, PIXEL_SCALE * 2, PIXEL_SCALE * 2, 0x6a5a66, 0.55)
+        .setDepth(y + 200);
+
+      scene.tweens.add({
+        targets: puff,
+        y: y - 50 - Math.random() * 30,
+        x: puff.x + (Math.random() - 0.3) * 24,
+        scale: 2.4,
+        alpha: 0,
+        duration: 1800 + Math.random() * 800,
+        onComplete: () => puff.destroy(),
+      });
+    },
+  });
 }
 
-/** Árvore morta e queimada, com brasas nas pontas dos galhos. */
-function createBurntTree(
-  scene: Phaser.Scene,
-  x: number,
-  y: number,
-  size: number,
-): Phaser.GameObjects.Rectangle {
-  const tree = scene.add.container(x, y);
-  const bark = 0x1a1211;
+/** Ponto aleatório em cima da lava (rio ou poça). */
+function randomLavaPoint(): { x: number; y: number } | null {
+  for (let i = 0; i < 12; i++) {
+    const x = Math.random() * VOLCANO_WIDTH;
+    const y = Math.random() * VOLCANO_HEIGHT;
 
-  tree.add([
-    scene.add.ellipse(4, 24, 40, 12, 0x0c0908, 0.55), // sombra
-    scene.add.rectangle(0, 6, 8, 36, bark), // tronco
-    scene.add.rectangle(-9, -8, 4, 20, bark).setAngle(-35), // galhos
-    scene.add.rectangle(9, -4, 4, 18, bark).setAngle(40),
-    scene.add.rectangle(-3, -16, 3, 14, bark).setAngle(15),
-    scene.add.circle(-14, -16, 2, 0xff7a2a), // brasas
-    scene.add.circle(14, -11, 2, 0xff9a3a),
-  ]);
+    if (lavaAt(x, y)) return { x, y };
+  }
 
-  tree.setScale(size);
-  tree.setDepth(y + 10);
-
-  return createStaticObstacle(scene, x, y + 18 * size, 14 * size, 12 * size);
+  return null;
 }
 
-/** Pedra vulcânica escura, com rachaduras brilhando. */
-function createRock(
-  scene: Phaser.Scene,
-  x: number,
-  y: number,
-  size: number,
-): Phaser.GameObjects.Rectangle {
-  const rock = scene.add.container(x, y);
+/** Quadradinho de pixel que sobe e some (brasa/faísca) ou estoura (bolha). */
+function createLavaLife(scene: Phaser.Scene): { x: number; y: number; radius: number }[] {
+  const lights: { x: number; y: number; radius: number }[] = [];
+  const px = PIXEL_SCALE;
 
-  rock.add([
-    scene.add.ellipse(2, 12, 46, 12, 0x0c0908, 0.55), // sombra
-    scene.add.ellipse(0, 2, 40, 26, 0x2e2422),
-    scene.add.ellipse(-4, -3, 30, 17, 0x3f3330),
-    scene.add.rectangle(-4, 0, 2, 12, 0xff6a2a, 0.8).setAngle(30), // rachadura
-    scene.add.rectangle(6, 3, 2, 8, 0xff6a2a, 0.6).setAngle(-25),
-  ]);
+  for (const river of VOLCANO_LAVA_RIVERS) {
+    for (let i = 0; i < river.points.length; i++) {
+      const a = river.points[i];
+      const b = river.points[i + 1] ?? a;
+      const length = Math.max(1, Math.hypot(b.x - a.x, b.y - a.y));
+      const steps = Math.max(1, Math.round(length / 150));
 
-  rock.setScale(size);
-  rock.setDepth(y + 10);
+      for (let s = 0; s < steps; s++) {
+        const t = s / steps;
 
-  return createStaticObstacle(scene, x, y + 2 * size, 34 * size, 18 * size);
+        lights.push({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t, radius: 190 + river.width });
+      }
+    }
+  }
+
+  for (const pool of VOLCANO_LAVA_POOLS) {
+    lights.push({ x: pool.x, y: pool.y, radius: Math.max(pool.rx, pool.ry) + 150 });
+  }
+
+  // Brasas subindo da lava.
+  scene.time.addEvent({
+    delay: 140,
+    loop: true,
+    callback: () => {
+      const p = randomLavaPoint();
+
+      if (!p) return;
+      const color = [0xff5a1f, 0xff8a2a, 0xffb347, 0xffd36b][Math.floor(Math.random() * 4)];
+      const ember = scene.add.rectangle(p.x, p.y, px, px, color).setDepth(p.y + 300);
+
+      scene.tweens.add({
+        targets: ember,
+        y: p.y - 60 - Math.random() * 90,
+        x: p.x + (Math.random() - 0.5) * 50,
+        alpha: 0,
+        duration: 1400 + Math.random() * 1200,
+        ease: "Sine.Out",
+        onComplete: () => ember.destroy(),
+      });
+    },
+  });
+
+  // Bolhas que estouram, com respingo de pixels.
+  scene.time.addEvent({
+    delay: 260,
+    loop: true,
+    callback: () => {
+      const p = randomLavaPoint();
+
+      if (!p) return;
+      const bubble = scene.add.rectangle(p.x, p.y, px * 2, px * 2, 0xffd36b, 0.95).setDepth(p.y - 1);
+
+      scene.tweens.add({
+        targets: bubble,
+        scale: 2.2,
+        alpha: 0,
+        duration: 420,
+        ease: "Quad.Out",
+        onComplete: () => {
+          bubble.destroy();
+
+          for (let k = 0; k < 3; k++) {
+            const drop = scene.add.rectangle(p.x, p.y, px, px, 0xff9a30).setDepth(p.y);
+
+            scene.tweens.add({
+              targets: drop,
+              x: p.x + (Math.random() - 0.5) * 36,
+              y: p.y - 14 - Math.random() * 18,
+              alpha: 0,
+              duration: 400,
+              ease: "Quad.Out",
+              onComplete: () => drop.destroy(),
+            });
+          }
+        },
+      });
+    },
+  });
+
+  // Brasas rolando pelo chão da cratera (fogo do chefe).
+  scene.time.addEvent({
+    delay: 320,
+    loop: true,
+    callback: () => {
+      const a = Math.random() * Math.PI * 2;
+      const r = Math.sqrt(Math.random());
+      const x = VOLCANO_CRATER.x + Math.cos(a) * VOLCANO_CRATER.rx * r;
+      const y = VOLCANO_CRATER.y + Math.sin(a) * VOLCANO_CRATER.ry * r;
+      const spark = scene.add.rectangle(x, y, px, px, 0xff7a2a).setDepth(y + 300);
+
+      scene.tweens.add({
+        targets: spark,
+        y: y - 30 - Math.random() * 30,
+        alpha: 0,
+        duration: 1200 + Math.random() * 800,
+        onComplete: () => spark.destroy(),
+      });
+    },
+  });
+
+  return lights;
 }
 
 function createSign(scene: Phaser.Scene): Phaser.GameObjects.Text {
