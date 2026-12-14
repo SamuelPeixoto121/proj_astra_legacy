@@ -653,8 +653,41 @@ export const TEXTS = {
     equipAction: { pt: "Enter / clique: equipar", en: "Enter / click: equip" },
     unequipAction: { pt: "Enter / clique: tirar", en: "Enter / click: remove" },
     hint: {
-      pt: "Setas / mouse  escolher   •   Enter / clique / arrastar  equipar ou tirar   •   Tab / Esc  fechar",
-      en: "Arrows / mouse  select   •   Enter / click / drag  equip or remove   •   Tab / Esc  close",
+      pt: "Clique  pegar / soltar   •   Botão direito ou Enter  equipar / tirar   •   Setas  escolher   •   Esc  cancelar / fechar",
+      en: "Click  pick up / drop   •   Right-click or Enter  equip / remove   •   Arrows  select   •   Esc  cancel / close",
+    },
+    // Espaços que ainda não têm nenhum item no jogo.
+    moreSlots: {
+      helmet: { pt: "CAPACETE", en: "HELMET" },
+      gloves: { pt: "LUVAS", en: "GLOVES" },
+      boots: { pt: "BOTAS", en: "BOOTS" },
+      belt: { pt: "CINTO", en: "BELT" },
+      ring: { pt: "ANEL", en: "RING" },
+    },
+    reservedSlot: {
+      pt: "Nenhum item deste tipo foi encontrado ainda.",
+      en: "No item of this type has been found yet.",
+    },
+    flask: {
+      name: { pt: "FRASCO DE VIDA", en: "LIFE FLASK" },
+      kind: { pt: "FRASCO", en: "FLASK" },
+      heal: (amount: number): Localized => ({
+        pt: `Cura ${amount} de vida`,
+        en: `Restores ${amount} health`,
+      }),
+      charges: (count: number, max: number): Localized => ({
+        pt: `Cargas: ${count} / ${max}`,
+        en: `Charges: ${count} / ${max}`,
+      }),
+      use: { pt: "Tecla Q: beber durante o jogo", en: "Q key: drink during play" },
+    },
+    tip: {
+      pickUp: { pt: "Clique: pegar", en: "Click: pick up" },
+      equip: { pt: "Botão direito: equipar", en: "Right-click: equip" },
+      remove: { pt: "Botão direito: tirar", en: "Right-click: remove" },
+      inUse: { pt: "EM USO", en: "EQUIPPED" },
+      bagFull: { pt: "SEM ESPAÇO NA MOCHILA", en: "NO ROOM IN THE BACKPACK" },
+      wrongSlot: { pt: "ESSE ITEM NÃO SERVE AQUI", en: "THIS ITEM DOES NOT FIT HERE" },
     },
     changed: (name: Localized): Localized => ({
       pt: `EQUIPADO: ${name.pt}`,
