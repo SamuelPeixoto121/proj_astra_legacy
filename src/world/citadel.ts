@@ -110,6 +110,7 @@ export function createCitadelWorld(scene: Phaser.Scene): CitadelWorld {
 
   const sign = createSign(scene);
 
+  createLightAsh(scene);
   createHeatVignette(scene);
 
   return { obstacles, notes: story.notes, sign };
@@ -118,6 +119,42 @@ export function createCitadelWorld(scene: Phaser.Scene): CitadelWorld {
 // ---------------------------------------------------------------------------
 // Fogo (o chão queimado já está no desenho do chão)
 // ---------------------------------------------------------------------------
+
+/**
+ * Cinza leve: poucos quadradinhos de pixel, pequenos e meio transparentes,
+ * caindo devagar (bem mais discreta que a das Terras Vulcânicas, sem rajadas).
+ * Vive no mundo (a câmera passa por ela), não colada na tela.
+ */
+function createLightAsh(scene: Phaser.Scene): void {
+  const key = "citadel-ash-pixel";
+
+  if (!scene.textures.exists(key)) {
+    const g = scene.make.graphics({ x: 0, y: 0 }, false);
+
+    g.fillStyle(0xffffff, 1);
+    g.fillRect(0, 0, PIXEL_SCALE, PIXEL_SCALE);
+    g.generateTexture(key, PIXEL_SCALE, PIXEL_SCALE);
+    g.destroy();
+  }
+
+  const ash = scene.add
+    .particles(0, 0, key, {
+      x: { min: -40, max: CITADEL_WIDTH + 40 },
+      y: -10,
+      lifespan: 40000,
+      speedY: { min: 22, max: 42 },
+      speedX: { min: -14, max: 8 },
+      scale: { min: 0.7, max: 1.3 },
+      alpha: { start: 0.55, end: 0.15 },
+      tint: [0xb8aaa4, 0x9c8e8a, 0xcdbfb8],
+      frequency: 170,
+      quantity: 1,
+    })
+    .setDepth(2640);
+
+  // Já começa com um pouco de cinza no ar (sem esperar ela cair).
+  ash.fastForward(30000);
+}
 
 /** Brilho redondo e macio (poucos degraus de transparência), usado para toda a luz do fogo. */
 export function ensureGlowTexture(scene: Phaser.Scene): void {
