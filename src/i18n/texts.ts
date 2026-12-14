@@ -273,8 +273,9 @@ export const TEXTS = {
     controls: {
       pt: [
         ["WASD / setas", "mover"],
-        ["J", "atacar"],
-        ["Shift", "rolar"],
+        ["Mouse esq. / J", "mirar e atacar"],
+        ["Mouse dir.", "defender"],
+        ["Espaço", "rolar"],
         ["Q", "poção"],
         ["Tab", "equipamento"],
         ["E", "interagir"],
@@ -284,8 +285,9 @@ export const TEXTS = {
       ],
       en: [
         ["WASD / arrows", "move"],
-        ["J", "attack"],
-        ["Shift", "roll"],
+        ["Left mouse / J", "aim and attack"],
+        ["Right mouse", "guard"],
+        ["Space", "roll"],
         ["Q", "potion"],
         ["Tab", "equipment"],
         ["E", "interact"],

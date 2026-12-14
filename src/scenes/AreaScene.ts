@@ -88,6 +88,7 @@ import {
   getPixelSprite,
   playPixelAnim,
   isPlayingOneShot,
+  PIXEL_SCALE,
 } from "../sprites/pixelSprites";
 import type { CharacterSprite } from "../characters/types";
 import {
@@ -205,6 +206,10 @@ export abstract class AreaScene extends Phaser.Scene {
   private wasd!: Record<"W" | "A" | "S" | "D", Phaser.Input.Keyboard.Key>;
   private attackKey!: Phaser.Input.Keyboard.Key;
   private rollKey!: Phaser.Input.Keyboard.Key;
+  private altRollKey!: Phaser.Input.Keyboard.Key;
+  /** true depois que o mouse mexeu ou clicou: o herói passa a mirar para o cursor (como no PoE2). */
+  private aimActive = false;
+  private guardGraphics?: Phaser.GameObjects.Graphics;
   private potionKey!: Phaser.Input.Keyboard.Key;
   private interactKey!: Phaser.Input.Keyboard.Key;
   private languageKey!: Phaser.Input.Keyboard.Key;
@@ -534,7 +539,18 @@ export abstract class AreaScene extends Phaser.Scene {
     };
 
     this.attackKey = keyboard.addKey(KeyCodes.J);
-    this.rollKey = keyboard.addKey(KeyCodes.SHIFT);
+    this.rollKey = keyboard.addKey(KeyCodes.SPACE);
+    this.altRollKey = keyboard.addKey(KeyCodes.SHIFT);
+
+    // Mouse: mexer mira o herói para o cursor; o botão esquerdo ataca.
+    this.aimActive = false;
+    this.input.mouse?.disableContextMenu(); // botão direito não abre o menu do navegador
+    this.input.on("pointermove", (pointer: Phaser.Input.Pointer) => {
+      if (!pointer.wasTouch) this.aimActive = true;
+    });
+    this.input.on("pointerdown", (pointer: Phaser.Input.Pointer) => {
+      if (!pointer.wasTouch) this.aimActive = true;
+    });
     this.potionKey = keyboard.addKey(KeyCodes.Q);
     this.interactKey = keyboard.addKey(KeyCodes.E);
     this.languageKey = keyboard.addKey(KeyCodes.L);
@@ -1267,7 +1283,7 @@ export abstract class AreaScene extends Phaser.Scene {
         !this.isRolling() &&
         this.distanceToPlayer(x, y) <= projectile.radius + 12
       ) {
-        this.damagePlayer(projectile.damage);
+        this.damagePlayer(projectile.damage, { x, y });
         destroyProjectile(this, projectile);
         return false;
       }
@@ -1753,7 +1769,7 @@ export abstract class AreaScene extends Phaser.Scene {
     container.destroy();
   }
 
-  protected damagePlayer(rawAmount: number): void {
+  protected damagePlayer(rawAmount: number, source?: { x: number; y: number } | "unblockable"): void {
     // Rolando, o herói é invencível.
     if (
       this.playerUntouchable() ||
@@ -1770,12 +1786,33 @@ export abstract class AreaScene extends Phaser.Scene {
     audio.play("hurt");
 
     // A armadura reduz o dano (mínimo de 1); no Novo Jogo+ tudo dói mais.
-    const amount = Math.max(
+    let amount = Math.max(
       1,
       Math.round(
         rawAmount * getHeroStats().damageTaken * getEnemyDamageMultiplier(),
       ),
     );
+
+    // Defesa (botão direito): golpe vindo da frente perde 70% do dano; golpe
+    // sem direção (área, chão) perde 40%; fogo e lava não podem ser defendidos.
+    if (this.isGuarding() && source !== "unblockable") {
+      let reduction = 0.4;
+
+      if (source) {
+        const dx = source.x - this.player.body.x;
+        const dy = source.y - this.player.body.y;
+        const length = Math.hypot(dx, dy) || 1;
+        const front = (dx / length) * this.facingX + (dy / length) * this.facingY;
+
+        reduction = front >= 0 ? 0.7 : 0;
+      }
+
+      if (reduction > 0) {
+        amount = Math.max(1, Math.round(amount * (1 - reduction)));
+        audio.play("block");
+        createImpactEffect(this, this.player.body.x + this.facingX * 22, this.player.body.y - 8 + this.facingY * 22, 0xd8f2ff, 7, 18);
+      }
+    }
 
     const { container } = this.player;
 
@@ -2030,9 +2067,14 @@ export abstract class AreaScene extends Phaser.Scene {
     } else {
       this.updatePlayerMovement();
 
-      if (this.justPressed(this.rollKey, "roll")) {
+      const rollPressed = this.justPressed(this.rollKey, "roll");
+      const altRollPressed = Phaser.Input.Keyboard.JustDown(this.altRollKey);
+      const pointer = this.input.activePointer;
+      const mouseAttack = this.aimActive && !pointer.wasTouch && pointer.leftButtonDown() && !pointer.rightButtonDown();
+
+      if (rollPressed || altRollPressed) {
         this.startRoll();
-      } else if (this.justPressed(this.attackKey, "attack")) {
+      } else if (!this.isGuarding() && (this.justPressed(this.attackKey, "attack") || mouseAttack)) {
         this.attack();
       } else if (this.justPressed(this.potionKey, "potion")) {
         this.drinkPotion();
@@ -2046,6 +2088,7 @@ export abstract class AreaScene extends Phaser.Scene {
 
     // O mato se mexe quando o herói passa por dentro dele.
     brushScenery(this, this.player.body.x, this.player.body.y);
+    this.drawGuard();
 
     this.updatePotionPickups();
     this.updateItemPickups();
@@ -2097,13 +2140,24 @@ export abstract class AreaScene extends Phaser.Scene {
 
     const moving = x !== 0 || y !== 0;
 
-    if (moving) {
+    if (this.aimActive) {
+      // Como no PoE2: andar é com WASD, mas o herói olha e golpeia para o mouse.
+      this.updateAim();
+      const { facingX, facingY } = this;
+
+      if (Math.abs(facingX) >= Math.abs(facingY)) {
+        updatePlayerDirection(this.player, Math.sign(facingX), 0);
+      } else {
+        updatePlayerDirection(this.player, 0, Math.sign(facingY));
+      }
+    } else if (moving) {
       this.facingX = x;
       this.facingY = y;
       updatePlayerDirection(this.player, x, y);
     }
 
-    const speed = getHeroStats().speed * this.getPlayerSpeedMultiplier();
+    // Defendendo, o herói anda mais devagar.
+    const speed = getHeroStats().speed * this.getPlayerSpeedMultiplier() * (this.isGuarding() ? 0.5 : 1);
     const body = this.getPhysicsBody(this.player);
     const traction = this.getPlayerTraction();
 
@@ -2129,9 +2183,60 @@ export abstract class AreaScene extends Phaser.Scene {
     animatePlayerWalk(this.player, moving, this.time.now);
   }
 
+  /** Botão direito do mouse segurado: o herói ergue o escudo (não rolando, nem no toque). */
+  private isGuarding(): boolean {
+    const pointer = this.input.activePointer;
+
+    return this.aimActive && !pointer.wasTouch && pointer.rightButtonDown() && !this.isRolling() && !this.gameOver;
+  }
+
+  /** Arco azul na frente do herói enquanto ele defende. */
+  private drawGuard(): void {
+    const guarding = this.isGuarding();
+
+    if (!guarding) {
+      this.guardGraphics?.clear();
+      return;
+    }
+
+    this.guardGraphics ??= this.add.graphics();
+
+    const g = this.guardGraphics;
+    const angle = Math.atan2(this.facingY, this.facingX);
+    const { x, y } = this.player.body;
+    const pulse = 0.5 + Math.sin(this.time.now / 90) * 0.12;
+
+    g.clear().setDepth(y + 60);
+    g.lineStyle(PIXEL_SCALE, 0xbfe6ff, pulse + 0.3);
+    g.beginPath();
+    g.arc(x, y - 8, 30, angle - 1.0, angle + 1.0, false);
+    g.strokePath();
+    g.lineStyle(PIXEL_SCALE, 0x6aa8e8, pulse);
+    g.beginPath();
+    g.arc(x, y - 8, 25, angle - 0.8, angle + 0.8, false);
+    g.strokePath();
+  }
+
+  /** Aponta a direção do herói para o cursor do mouse (em coordenadas do mundo). */
+  private updateAim(): void {
+    const pointer = this.input.activePointer;
+
+    pointer.updateWorldPoint(this.cameras.main);
+
+    const dx = pointer.worldX - this.player.body.x;
+    const dy = pointer.worldY - (this.player.body.y - 8);
+    const length = Math.hypot(dx, dy);
+
+    // Com o cursor em cima do herói, mantém a última direção.
+    if (length > 6) {
+      this.facingX = dx / length;
+      this.facingY = dy / length;
+    }
+  }
+
   /** Persegue o herói e ataca quando ele está ao alcance. */
   // ---------------------------------------------------------------------------
-  // Rolamento (Shift)
+  // Rolamento (Espaço)
   // ---------------------------------------------------------------------------
 
   /**
@@ -2152,7 +2257,7 @@ export abstract class AreaScene extends Phaser.Scene {
       createImpactEffect(this, x, y + 8, BURN_COLOR, 5, 16);
     }
 
-    this.damagePlayer(damage);
+    this.damagePlayer(damage, "unblockable");
 
     // Depois do dano, para a dica não ser trocada pela mensagem de dano.
     if (!this.burnHintShown) {
@@ -2180,7 +2285,14 @@ export abstract class AreaScene extends Phaser.Scene {
     this.lastRollAt = now;
     audio.play("roll");
     this.rollingUntil = now + PLAYER_STATS.rollDuration;
-    this.rollDirection = { x: this.facingX, y: this.facingY };
+    // Como no PoE2: rola para onde as teclas WASD apontam; sem tecla, para o mouse.
+    const keys = this.readMoveKeys();
+    const keyLength = Math.hypot(keys.x, keys.y);
+
+    this.rollDirection =
+      keyLength > 0
+        ? { x: keys.x / keyLength, y: keys.y / keyLength }
+        : { x: this.facingX, y: this.facingY };
 
     const { container, body } = this.player;
 
@@ -2288,7 +2400,7 @@ export abstract class AreaScene extends Phaser.Scene {
       ease: "Quad.Out",
     });
 
-    this.damagePlayer(stats.damage);
+    this.damagePlayer(stats.damage, enemy.sprite.body);
   }
 
   /**
@@ -2360,7 +2472,7 @@ export abstract class AreaScene extends Phaser.Scene {
     this.cameras.main.shake(180, 0.008);
 
     if (this.distanceToPlayer(x, y) <= radius) {
-      this.damagePlayer(enemy.definition.stats.damage);
+      this.damagePlayer(enemy.definition.stats.damage, { x, y });
     }
 
     // A explosão também fere os outros inimigos (dá para usar a favor).
@@ -2484,7 +2596,7 @@ export abstract class AreaScene extends Phaser.Scene {
       shield.strikeArc;
 
     if (inFront && this.distanceToPlayer(x, y) <= stats.attackReach + 22) {
-      this.damagePlayer(stats.damage);
+      this.damagePlayer(stats.damage, { x, y });
     }
   }
 
