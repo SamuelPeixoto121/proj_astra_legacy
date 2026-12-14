@@ -1823,6 +1823,38 @@
       }
     }
   },
+  "ember": {
+    "file": "sprites/ember.png",
+    "frameWidth": 26,
+    "frameHeight": 28,
+    "columns": 4,
+    "anims": {
+      "idle": {
+        "row": 0,
+        "frames": 4,
+        "fps": 5,
+        "loop": true
+      },
+      "walk": {
+        "row": 1,
+        "frames": 4,
+        "fps": 9,
+        "loop": true
+      },
+      "fuse": {
+        "row": 2,
+        "frames": 4,
+        "fps": 12,
+        "loop": false
+      },
+      "hurt": {
+        "row": 3,
+        "frames": 2,
+        "fps": 10,
+        "loop": false
+      }
+    }
+  },
   "ice-knight": {
     "file": "sprites/ice-knight.png",
     "frameWidth": 32,

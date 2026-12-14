@@ -15,6 +15,7 @@ import {
   ARMOR_LOOKS, WEAPON_LOOKS, heroAnims, spiderAnims, kaelAnims, elderAnims,
   type Anim,
 } from "./animations.ts";
+import { emberAnims } from "./ember.ts";
 import * as props from "./props.ts";
 import * as frost from "./frost.ts";
 import { iceKnightAnims } from "./knight.ts";
@@ -100,6 +101,7 @@ for (const armor of Object.keys(ARMOR_LOOKS)) {
 
 for (const look of ["gray", "snow", "dark", "wild"]) saveAnimSheet(look === "gray" ? "wolf" : `wolf-${look}`, wolfAnims(look));
 saveAnimSheet("spider", spiderAnims());
+saveAnimSheet("ember", emberAnims());
 saveAnimSheet("ice-knight", iceKnightAnims());
 saveAnimSheet("frost-colossus", colossusAnims());
 saveAnimSheet("ice-spike", iceSpikeAnims());

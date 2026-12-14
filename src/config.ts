@@ -238,6 +238,37 @@ export const WOLF_STATS = {
   wanderSpeed: 40,
 } as const;
 
+// Golpe com aviso (lobo e aranha). O inimigo para, pisca em vermelho e mostra
+// uma linha no chão (windup, ms); depois dá uma investida rápida (lungeSpeed
+// por lungeTime) que só machuca uma vez; em seguida fica parado e vulnerável
+// (recover, ms). Defender (botão direito) corta o dano; rolar desvia.
+// - startRange: distância para começar o aviso;
+// - circleDistance/circleTime: o lobo rodeia o herói antes de atacar;
+// - retreatTime: a aranha recua depois de morder (bate e foge).
+export const WOLF_MELEE = {
+  windup: 520,
+  lungeTime: 280,
+  lungeSpeed: 520,
+  recover: 700,
+  startRange: 185,
+  circleDistance: 150,
+  circleTimeMin: 900,
+  circleTimeMax: 1800,
+  retreatTime: 0,
+} as const;
+
+export const SPIDER_MELEE = {
+  windup: 340,
+  lungeTime: 190,
+  lungeSpeed: 330,
+  recover: 450,
+  startRange: 95,
+  circleDistance: 0,
+  circleTimeMin: 0,
+  circleTimeMax: 0,
+  retreatTime: 650,
+} as const;
+
 export const SPIDER_STATS = {
   maxHealth: 30,
   xp: 5,

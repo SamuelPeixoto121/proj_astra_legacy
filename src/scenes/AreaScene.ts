@@ -36,6 +36,7 @@ import {
   drawEnemyHealthBar,
   type Enemy,
   type ExplosiveAttack,
+  type MeleeAttack,
   type RangedAttack,
   type ShieldDefense,
 } from "../systems/enemies";
@@ -1456,6 +1457,15 @@ export abstract class AreaScene extends Phaser.Scene {
     } else {
       this.hitStop(HIT_STOP.hit);
 
+      // Levou golpe no meio do aviso: o ataque é cortado e ele fica atordoado.
+      if (enemy.definition.melee && enemy.meleeState === "windup") {
+        this.clearMeleeWarning(enemy);
+        enemy.meleeState = "recover";
+        enemy.meleeUntil = this.time.now + enemy.definition.melee.recover * 0.8;
+        enemy.strikeAt = 0;
+        enemy.lastAttackAt = this.time.now;
+      }
+
       // Reação ao golpe, se o desenho tiver a animação de dano.
       const pixel = getPixelSprite(enemy.sprite.container);
 
@@ -1743,6 +1753,7 @@ export abstract class AreaScene extends Phaser.Scene {
     this.disableCharacter(enemy.sprite);
     this.tweens.killTweensOf(enemy.sprite.container);
     enemy.healthBar.destroy();
+    enemy.warn?.destroy();
 
     // Quem tem animação de morte cai antes de sumir (só quando é derrotado em jogo).
     const { container } = enemy.sprite;
@@ -2339,6 +2350,14 @@ export abstract class AreaScene extends Phaser.Scene {
     }
 
     if (this.distanceToPlayer(x, y) >= stats.sightRange) {
+      if (enemy.definition.melee && enemy.meleeState !== "approach") {
+        // Perdeu o herói de vista: cancela o golpe e volta a passear.
+        this.clearMeleeWarning(enemy);
+        enemy.meleeState = "approach";
+        enemy.strikeAt = 0;
+        getPixelSprite(enemy.sprite.container)?.clearTint();
+      }
+
       this.wander(enemy);
       this.animateEnemy(enemy);
       return;
@@ -2361,6 +2380,12 @@ export abstract class AreaScene extends Phaser.Scene {
 
     if (explosive) {
       this.updateExplosiveEnemy(enemy, explosive);
+      this.animateEnemy(enemy);
+      return;
+    }
+
+    if (enemy.definition.melee) {
+      this.updateMeleeEnemy(enemy, enemy.definition.melee);
       this.animateEnemy(enemy);
       return;
     }
@@ -2404,6 +2429,185 @@ export abstract class AreaScene extends Phaser.Scene {
   }
 
   /**
+   * Golpe com aviso: aproxima (o lobo rodeia), PARA e pisca em vermelho com uma
+   * linha no chão (dá tempo de rolar ou defender), investe numa direção
+   * travada, e fica parado e vulnerável antes de recomeçar.
+   */
+  private updateMeleeEnemy(enemy: Enemy, melee: MeleeAttack): void {
+    const { stats } = enemy.definition;
+    const now = this.time.now;
+    const body = this.getPhysicsBody(enemy.sprite);
+    const { x, y } = enemy.sprite.body;
+    const dx = this.player.body.x - x;
+    const dy = this.player.body.y - y;
+    const distance = Math.hypot(dx, dy) || 1;
+    const toX = dx / distance;
+    const toY = dy / distance;
+    const pixel = getPixelSprite(enemy.sprite.container);
+
+    this.syncCharacter(enemy.sprite, 10);
+
+    switch (enemy.meleeState) {
+      case "approach":
+      case "circle": {
+        enemy.facingAngle = Math.atan2(dy, dx);
+        const ready = now - enemy.lastAttackAt >= stats.attackCooldown;
+
+        // Rodeia o herói a distância, esperando a hora de atacar.
+        if (melee.circleDistance > 0 && enemy.meleeState === "approach" && distance <= melee.circleDistance * 1.15) {
+          enemy.meleeState = "circle";
+          enemy.meleeUntil = now + Phaser.Math.Between(melee.circleTimeMin, melee.circleTimeMax);
+          enemy.circleSign = Math.random() < 0.5 ? 1 : -1;
+        }
+
+        const wantsToAttack =
+          ready &&
+          distance <= melee.startRange &&
+          (enemy.meleeState === "approach" || now >= enemy.meleeUntil);
+
+        if (wantsToAttack && !this.playerUntouchable()) {
+          enemy.meleeState = "windup";
+          enemy.meleeUntil = now + melee.windup;
+          enemy.strikeAt = enemy.meleeUntil;
+          enemy.strikeHit = false;
+          enemy.strikeDirX = toX;
+          enemy.strikeDirY = toY;
+          body.setVelocity(0, 0);
+
+          if (pixel) playPixelAnim(pixel, "idle");
+          break;
+        }
+
+        if (enemy.meleeState === "circle") {
+          // Tangente + correção para manter a distância do anel.
+          const tx = -toY * enemy.circleSign;
+          const ty = toX * enemy.circleSign;
+          const radial = Phaser.Math.Clamp((distance - melee.circleDistance) / 60, -1, 1);
+          const speed = stats.speed * 0.85;
+
+          body.setVelocity((tx * 0.9 + toX * radial * 0.8) * speed, (ty * 0.9 + toY * radial * 0.8) * speed);
+
+          if (now >= enemy.meleeUntil && !ready) {
+            enemy.meleeUntil = now + 400;
+          }
+        } else if (distance > stats.stopDistance && distance < stats.sightRange) {
+          body.setVelocity(toX * stats.speed, toY * stats.speed);
+        } else {
+          body.setVelocity(0, 0);
+        }
+        break;
+      }
+
+      case "windup": {
+        body.setVelocity(0, 0);
+
+        // Acompanha o herói no começo do aviso e trava a direção no fim.
+        const left = enemy.meleeUntil - now;
+
+        if (left > melee.windup * 0.4) {
+          enemy.strikeDirX = toX;
+          enemy.strikeDirY = toY;
+        }
+
+        enemy.facingAngle = Math.atan2(enemy.strikeDirY, enemy.strikeDirX);
+        this.drawMeleeWarning(enemy, melee, 1 - left / melee.windup);
+
+        if (now >= enemy.meleeUntil) {
+          this.clearMeleeWarning(enemy);
+          enemy.meleeState = "lunge";
+          enemy.meleeUntil = now + melee.lungeTime;
+          enemy.strikeAt = enemy.meleeUntil;
+
+          if (pixel) playPixelAnim(pixel, "attack");
+          audio.play("swing");
+        }
+        break;
+      }
+
+      case "lunge": {
+        body.setVelocity(enemy.strikeDirX * melee.lungeSpeed, enemy.strikeDirY * melee.lungeSpeed);
+
+        if (!enemy.strikeHit && distance <= stats.attackReach) {
+          enemy.strikeHit = true;
+          this.damagePlayer(stats.damage, enemy.sprite.body);
+        }
+
+        if (now >= enemy.meleeUntil) {
+          body.setVelocity(0, 0);
+          enemy.meleeState = "recover";
+          enemy.meleeUntil = now + melee.recover;
+          enemy.strikeAt = 0;
+          enemy.lastAttackAt = now;
+        }
+        break;
+      }
+
+      case "recover": {
+        body.setVelocity(0, 0);
+
+        if (now >= enemy.meleeUntil) {
+          enemy.meleeState = melee.retreatTime > 0 ? "retreat" : "approach";
+          enemy.meleeUntil = now + melee.retreatTime;
+        }
+        break;
+      }
+
+      case "retreat": {
+        // Bate e foge: afasta-se do herói por um instante.
+        body.setVelocity(-toX * stats.speed * 0.9, -toY * stats.speed * 0.9);
+        enemy.facingAngle = Math.atan2(dy, dx);
+
+        if (now >= enemy.meleeUntil) {
+          enemy.meleeState = "approach";
+        }
+        break;
+      }
+    }
+
+    if (enemy.meleeState !== "windup") {
+      this.clearMeleeWarning(enemy);
+    }
+
+    // Preparo do golpe: o inimigo pisca em vermelho (mais forte perto do fim).
+    if (pixel) {
+      if (enemy.meleeState === "windup") {
+        const progress = 1 - (enemy.meleeUntil - now) / melee.windup;
+        const flash = Math.floor(now / 70) % 2 === 0;
+
+        pixel.setTint(flash || progress > 0.7 ? 0xff6a5a : 0xffc0b0);
+      } else {
+        pixel.clearTint();
+      }
+    }
+  }
+
+  /** Linha vermelha no chão mostrando por onde vai a investida. */
+  private drawMeleeWarning(enemy: Enemy, melee: MeleeAttack, progress: number): void {
+    const warn = (enemy.warn ??= this.add.graphics());
+    const { x, y } = enemy.sprite.body;
+    const length = (melee.lungeSpeed * melee.lungeTime) / 1000 + 20;
+    const width = 26;
+    const dx = enemy.strikeDirX;
+    const dy = enemy.strikeDirY;
+
+    warn.clear().setDepth(5);
+    warn.fillStyle(0xff3a2a, 0.12 + progress * 0.28);
+    warn.beginPath();
+    warn.moveTo(x - dy * width * 0.5, y + 8 + dx * width * 0.5);
+    warn.lineTo(x + dx * length - dy * width * 0.5, y + 8 + dy * length + dx * width * 0.5);
+    warn.lineTo(x + dx * length + dy * width * 0.5, y + 8 + dy * length - dx * width * 0.5);
+    warn.lineTo(x + dy * width * 0.5, y + 8 - dx * width * 0.5);
+    warn.closePath();
+    warn.fillPath();
+    warn.lineStyle(2, 0xff6a5a, 0.35 + progress * 0.5);
+    warn.strokePath();
+  }
+
+  private clearMeleeWarning(enemy: Enemy): void {
+    enemy.warn?.clear();
+  }
+
+  /**
    * Inimigo que explode: corre até o herói e, perto dele, para e acende o
    * pavio (pisca, cresce e mostra o círculo da explosão no chão).
    */
@@ -2425,6 +2629,12 @@ export abstract class AreaScene extends Phaser.Scene {
 
     enemy.fuseEndsAt = this.time.now + explosive.fuseTime;
     this.getPhysicsBody(enemy.sprite).setVelocity(0, 0);
+
+    const emberPixel = getPixelSprite(enemy.sprite.container);
+
+    if (emberPixel && this.anims.exists(`${emberPixel.texture.key}:fuse`)) {
+      playPixelAnim(emberPixel, "fuse");
+    }
 
     createSlamWarning(this, x, y, explosive.radius, explosive.fuseTime);
     audio.play("fuse");

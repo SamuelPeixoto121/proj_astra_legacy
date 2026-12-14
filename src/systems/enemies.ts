@@ -16,9 +16,11 @@ import {
   ICE_KNIGHT_SHIELD,
   ICE_KNIGHT_STATS,
   SPECTRE_STATS,
+  SPIDER_MELEE,
   SPIDER_STATS,
   WISP_RANGED,
   WISP_STATS,
+  WOLF_MELEE,
   WOLF_STATS,
 } from "../config";
 import type { EnemyKind } from "../types";
@@ -63,6 +65,22 @@ export interface ShieldDefense {
   strikeArc: number;
 }
 
+/** Dados de quem golpeia de perto com aviso e investida (ver WOLF_MELEE em config.ts). */
+export interface MeleeAttack {
+  windup: number;
+  lungeTime: number;
+  lungeSpeed: number;
+  recover: number;
+  startRange: number;
+  circleDistance: number;
+  circleTimeMin: number;
+  circleTimeMax: number;
+  retreatTime: number;
+}
+
+/** Fases do golpe com aviso. */
+export type MeleeState = "approach" | "circle" | "windup" | "lunge" | "recover" | "retreat";
+
 /** Dados de quem explode perto do herói (ver EMBER_EXPLOSIVE em config.ts). */
 export interface ExplosiveAttack {
   fuseTime: number;
@@ -82,6 +100,8 @@ interface EnemyDefinition {
   flying: boolean;
   /** Presente só em inimigos que atiram de longe. */
   ranged?: RangedAttack;
+  /** Presente só em inimigos que avisam, investem e param (lobo, aranha). */
+  melee?: MeleeAttack;
   /** Presente só em inimigos com escudo (bloqueiam golpes de frente). */
   shield?: ShieldDefense;
   /**
@@ -108,6 +128,7 @@ export const ENEMY_TYPES: Record<EnemyKind, EnemyDefinition> = {
     create: createWolf,
     facesRight: true,
     flying: false,
+    melee: WOLF_MELEE,
     colors: {
       impact: 0xffb56b,
       damageText: "#fff0c2",
@@ -121,6 +142,7 @@ export const ENEMY_TYPES: Record<EnemyKind, EnemyDefinition> = {
     create: createSpider,
     facesRight: false,
     flying: false,
+    melee: SPIDER_MELEE,
     colors: {
       impact: 0xc9ff9a,
       damageText: "#e6ffd0",
@@ -217,6 +239,17 @@ export interface Enemy {
   guardDownUntil: number;
   /** Inimigos que explodem: quando explode (ms); 0 = pavio apagado. */
   fuseEndsAt: number;
+  /** Golpe com aviso: fase atual e quando ela termina (ms). */
+  meleeState: MeleeState;
+  meleeUntil: number;
+  /** Direção da investida (vetor unitário) e se ela já acertou o herói. */
+  strikeDirX: number;
+  strikeDirY: number;
+  strikeHit: boolean;
+  /** Lado para onde rodeia o herói (1 ou -1). */
+  circleSign: number;
+  /** Linha de aviso desenhada no chão durante o preparo do golpe. */
+  warn?: Phaser.GameObjects.Graphics;
 }
 
 export function spawnEnemy(
@@ -252,6 +285,12 @@ export function spawnEnemy(
     strikeAt: 0,
     guardDownUntil: 0,
     fuseEndsAt: 0,
+    meleeState: "approach",
+    meleeUntil: 0,
+    strikeDirX: 0,
+    strikeDirY: 1,
+    strikeHit: false,
+    circleSign: Math.random() < 0.5 ? 1 : -1,
   };
 }
 
