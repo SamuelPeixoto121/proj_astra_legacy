@@ -64,10 +64,12 @@ import {
 } from "../world/astralFragment";
 import {
   createDragonKnight,
+  playDragonKnightAnim,
   playDragonKnightHurt,
   setDragonKnightAwake,
   setDragonKnightPose,
   setDragonKnightRage,
+  spawnDragonKnightEmber,
   type DragonKnightPose,
   type DragonKnightSprite,
 } from "../characters/dragonKnight";
@@ -148,6 +150,8 @@ export class GraveyardScene extends AreaScene {
   /** Espectros chamados pelo Cavaleiro durante a luta. */
   private summoned: Enemy[] = [];
   private lastSpinAt = 0;
+  private nextEmberAt = 0;
+  private nextDustAt = 0;
   /** Para onde o Cavaleiro olha (radianos; 0 = direita). */
   private knightFacing = 0;
   private comboIndex = 0;
@@ -450,6 +454,9 @@ export class GraveyardScene extends AreaScene {
           y: torch.y,
           radius: TORCH_STATS.lightRadius,
         })),
+      ...(this.knightState !== "dormant" && this.knightState !== "defeated"
+        ? [{ x: this.knight.sprite.body.x, y: this.knight.sprite.body.y - 20, radius: this.enraged ? 130 : 95 }]
+        : []),
       ...(this.arenaLit
         ? [{ x: arena.x, y: arena.y, radius: ARENA_LIGHT_RADIUS }]
         : []),
@@ -484,13 +491,49 @@ export class GraveyardScene extends AreaScene {
   }
 
   private setPose(pose: DragonKnightPose): void {
-    setDragonKnightPose(this.knightSprite, this.knightFacing, pose);
+    // A espada balança de leve parada; o corpo muda de animação conforme a pose.
+    const wobble = pose === "idle" ? Math.sin(this.time.now / 380) * 0.07 : 0;
+
+    setDragonKnightPose(this.knightSprite, this.knightFacing, pose, wobble);
+
+    if (this.knightState === "dormant" || this.knightState === "defeated") {
+      return;
+    }
+
+    if (pose === "raised") {
+      playDragonKnightAnim(this.knightSprite, "windup");
+    } else if (pose === "guard") {
+      playDragonKnightAnim(this.knightSprite, "guard");
+    } else if (this.knightState === "stalking") {
+      const body = this.getPhysicsBody(this.knight.sprite);
+      const moving = Math.hypot(body.velocity.x, body.velocity.y) > 8;
+
+      playDragonKnightAnim(this.knightSprite, moving ? "walk" : "idle");
+
+      // Poeira nos pés enquanto anda.
+      if (moving && this.time.now >= this.nextDustAt) {
+        this.nextDustAt = this.time.now + 260;
+        createImpactEffect(this, this.knight.sprite.body.x, this.knight.sprite.body.y + 18, 0x6a6478, 3, 14);
+      }
+    } else {
+      playDragonKnightAnim(this.knightSprite, "idle");
+    }
   }
 
   private updateKnight(): void {
     const { x, y } = this.knight.sprite.body;
     const now = this.time.now;
     const stats = DRAGON_KNIGHT_STATS;
+
+    // Brasas subindo da armadura enquanto a luta rola (mais na fúria).
+    if (
+      this.knightState !== "dormant" &&
+      this.knightState !== "defeated" &&
+      now >= this.nextEmberAt
+    ) {
+      this.nextEmberAt = now + (this.enraged ? 90 : 190);
+      spawnDragonKnightEmber(this, this.knightSprite, this.enraged);
+    }
 
     switch (this.knightState) {
       case "dormant":
@@ -576,6 +619,13 @@ export class GraveyardScene extends AreaScene {
     this.cameras.main.flash(400, 255, 120, 90);
 
     setDragonKnightAwake(this.knightSprite, true);
+
+    // Levanta do sono: cresce de uma pose agachada, com um tremor no chão.
+    const { container } = this.knight.sprite;
+
+    container.setScale(0.9);
+    this.tweens.add({ targets: container, scale: 1, duration: 600, ease: "Back.Out" });
+    createShockwave(this, container.x, container.y, 120);
     this.knight.nameText.setText(this.t(TEXTS.bosses.dragonKnight.name));
     this.startBossFight(this.knight);
 
@@ -661,6 +711,16 @@ export class GraveyardScene extends AreaScene {
     );
     this.syncCharacter(this.knight.sprite, 20);
     this.setPose("idle");
+    playDragonKnightAnim(this.knightSprite, "strike");
+
+    // O corpo estica para a frente e volta (peso do golpe).
+    this.tweens.add({
+      targets: this.knight.sprite.container,
+      scaleY: 0.9,
+      duration: 70,
+      yoyo: true,
+      ease: "Quad.Out",
+    });
 
     const { x, y } = this.knight.sprite.body;
 
@@ -912,6 +972,8 @@ export class GraveyardScene extends AreaScene {
     }
 
     this.lastComboAt = this.time.now;
+    playDragonKnightAnim(this.knightSprite, "strike");
+
     this.time.delayedCall(340, () => {
       if (this.knightState === "spinning") {
         this.recover(stats.spinRecover, true);

@@ -50,10 +50,24 @@ const metal = (nx: number, ny: number): string => {
 };
 
 /** bob: respiração (0-1); sway: balanço da capa (0-3); awake: olhos e gema acesos. */
-function pose(look: Look, bob: number, sway: number, awake: boolean, hurt = false): PixelCanvas {
+interface Extra { hurt?: boolean; crouch?: number; lean?: number; lift?: 0 | 1 | -1 }
+
+/** Empurra as linhas de cima (tronco e elmo) `dx` pixels de lado: o corpo se inclina. */
+function leanUpper(c: PixelCanvas, dx: number, splitY: number): void {
+  if (dx === 0) return;
+  const rows: (string | null)[][] = [];
+  for (let y = 0; y < splitY; y++) {
+    rows.push(Array.from({ length: c.width }, (_, x) => c.get(x, y)));
+    for (let x = 0; x < c.width; x++) c.data[y * c.width + x] = null;
+  }
+  rows.forEach((row, y) => row.forEach((col, x) => c.set(x + dx, y, col)));
+}
+
+function pose(look: Look, bob: number, sway: number, awake: boolean, extra: Extra = {}): PixelCanvas {
+  const { hurt = false, crouch = 0, lean = 0, lift = 0 } = extra;
   const c = new PixelCanvas(W, H);
   const cx = 18;
-  const y0 = 6 - bob;
+  const y0 = 6 - bob + crouch;
   const glow = awake ? look.eye : OFF;
 
   // Capa rasgada atrás.
@@ -70,13 +84,14 @@ function pose(look: Look, bob: number, sway: number, awake: boolean, hurt = fals
   }
 
   // Pernas e botas.
-  for (const lx of [11, 20]) {
-    rect(c, lx, 37, 6, 6, DARK);
-    rect(c, lx, 37, 1, 6, MID);
-    rect(c, lx + 1, 39, 4, 1, LIGHT); // joelheira
-    rect(c, lx - 1, 42, 8, 3, DARK);
-    rect(c, lx, 42, 6, 1, MID);
-  }
+  [11, 20].forEach((lx, i) => {
+    const up = lift === 0 ? 0 : (i === 0 ? lift : -lift) > 0 ? 2 : 0; // a perna que dá o passo sobe
+    rect(c, lx, 37 - up, 6, 6, DARK);
+    rect(c, lx, 37 - up, 1, 6, MID);
+    rect(c, lx + 1, 39 - up, 4, 1, LIGHT); // joelheira
+    rect(c, lx - 1, 42 - up, 8, 3, DARK);
+    rect(c, lx, 42 - up, 6, 1, MID);
+  });
 
   // Saiote de placas.
   rect(c, 10, y0 + 31, 16, 5, DARK);
@@ -144,6 +159,7 @@ function pose(look: Look, bob: number, sway: number, awake: boolean, hurt = fals
     c.set(hx + side * 4, y0 - 4, look.accent);
   }
 
+  leanUpper(c, lean, 36);
   outline(c);
   return c;
 }
@@ -158,7 +174,11 @@ function anims(look: Look): Anim[] {
   return [
     { name: "dormant", fps: 2, frames: [pose(look, 0, 0, false)] },
     { name: "idle", fps: 3, frames: [pose(look, 0, 0, true), pose(look, 1, 1, true), pose(look, 1, 2, true), pose(look, 0, 3, true)] },
-    { name: "hurt", fps: 10, frames: [flashWhite(pose(look, 0, 0, true)), pose(look, 0, 1, true, true)] },
+    { name: "walk", fps: 7, frames: [pose(look, 0, 0, true, { lift: 1 }), pose(look, 1, 1, true), pose(look, 0, 2, true, { lift: -1 }), pose(look, 1, 3, true)] },
+    { name: "windup", fps: 8, frames: [pose(look, 0, 0, true, { crouch: 1, lean: -1 }), pose(look, 0, 1, true, { crouch: 2, lean: -2 })] },
+    { name: "strike", fps: 14, frames: [pose(look, 0, 0, true, { crouch: 2, lean: 2 }), pose(look, 0, 1, true, { crouch: 1, lean: 1 })] },
+    { name: "guard", fps: 6, frames: [pose(look, 0, 0, true, { crouch: 2 }), pose(look, 0, 1, true, { crouch: 3 })] },
+    { name: "hurt", fps: 10, frames: [flashWhite(pose(look, 0, 0, true)), pose(look, 0, 1, true, { hurt: true })] },
   ];
 }
 

@@ -2487,8 +2487,32 @@
         "fps": 3,
         "loop": true
       },
-      "hurt": {
+      "walk": {
         "row": 2,
+        "frames": 4,
+        "fps": 7,
+        "loop": true
+      },
+      "windup": {
+        "row": 3,
+        "frames": 2,
+        "fps": 8,
+        "loop": false
+      },
+      "strike": {
+        "row": 4,
+        "frames": 2,
+        "fps": 14,
+        "loop": false
+      },
+      "guard": {
+        "row": 5,
+        "frames": 2,
+        "fps": 6,
+        "loop": true
+      },
+      "hurt": {
+        "row": 6,
         "frames": 2,
         "fps": 10,
         "loop": false
@@ -2513,8 +2537,32 @@
         "fps": 3,
         "loop": true
       },
-      "hurt": {
+      "walk": {
         "row": 2,
+        "frames": 4,
+        "fps": 7,
+        "loop": true
+      },
+      "windup": {
+        "row": 3,
+        "frames": 2,
+        "fps": 8,
+        "loop": false
+      },
+      "strike": {
+        "row": 4,
+        "frames": 2,
+        "fps": 14,
+        "loop": false
+      },
+      "guard": {
+        "row": 5,
+        "frames": 2,
+        "fps": 6,
+        "loop": true
+      },
+      "hurt": {
+        "row": 6,
         "frames": 2,
         "fps": 10,
         "loop": false

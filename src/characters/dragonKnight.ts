@@ -6,7 +6,7 @@
 // A espada é um desenho num "braço" que gira para onde ele olha. Na guarda,
 // a espada fica atravessada e uma aura branca aparece.
 
-import type Phaser from "phaser";
+import Phaser from "phaser";
 import type { CharacterSprite } from "./types";
 import { addPixelSprite, playPixelAnim, PIXEL_SCALE } from "../sprites/pixelSprites";
 
@@ -105,6 +105,7 @@ export function setDragonKnightPose(
   sprite: DragonKnightSprite,
   angle: number,
   pose: DragonKnightPose,
+  wobble = 0,
 ): void {
   const offsets: Record<DragonKnightPose, number> = {
     idle: 0.5,
@@ -112,7 +113,44 @@ export function setDragonKnightPose(
     guard: Math.PI / 2,
   };
 
-  sprite.swordArm.setRotation(angle + offsets[pose]);
+  sprite.swordArm.setRotation(angle + offsets[pose] + wobble);
   sprite.bladeGlow.setFillStyle(0xffffff, pose === "raised" ? 0.7 : 0);
   sprite.guardAura.setVisible(pose === "guard");
+}
+
+/** Toca uma animação do corpo (sem reiniciar se já estiver tocando). */
+export function playDragonKnightAnim(
+  sprite: DragonKnightSprite,
+  name: "idle" | "walk" | "windup" | "strike" | "guard",
+): void {
+  playPixelAnim(sprite.art, name);
+}
+
+/**
+ * Vida em volta do Cavaleiro: brasas que sobem da armadura (mais e mais claras
+ * quando está furioso) e um brilho vermelho nos olhos que pulsa. `state` diz se
+ * ele está desperto e furioso; a cena chama de novo a cada 160 ms.
+ */
+export function spawnDragonKnightEmber(
+  scene: Phaser.Scene,
+  sprite: DragonKnightSprite,
+  rage: boolean,
+): void {
+  const { container } = sprite;
+  const x = container.x + Phaser.Math.Between(-22, 22);
+  const y = container.y - Phaser.Math.Between(20, 70);
+  const colors = rage ? [0xfff0c0, 0xffb347, 0xff6a2a] : [0xff6a4a, 0xc9421a, 0x9a2a2a];
+  const ember = scene.add
+    .rectangle(x, y, PIXEL_SCALE, PIXEL_SCALE, Phaser.Utils.Array.GetRandom(colors))
+    .setDepth(container.depth + 2);
+
+  scene.tweens.add({
+    targets: ember,
+    y: y - Phaser.Math.Between(30, rage ? 90 : 60),
+    x: x + Phaser.Math.Between(-12, 12),
+    alpha: 0,
+    duration: Phaser.Math.Between(700, 1200),
+    ease: "Sine.Out",
+    onComplete: () => ember.destroy(),
+  });
 }
