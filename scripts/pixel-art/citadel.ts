@@ -481,3 +481,127 @@ export function lampFrame(frame: number, frames: number): PixelCanvas {
   outline(c, OUT);
   return c;
 }
+
+// ---------------------------------------------------------------- história no cenário
+const PAPER = ["#6a5a40", "#9a8660", "#cdbb8a", "#e8dcae"] as const;
+const INK = "#3a2a1c";
+
+/** Linhas de texto rabiscado (só tracinhos) dentro de um papel. */
+function scribbles(c: PixelCanvas, x: number, y: number, w: number, lines: number, seed: number, step = 2): void {
+  for (let l = 0; l < lines; l++) { let cx = x; const lw = w - Math.floor(hash(l, seed, 3) * 4); while (cx < x + lw) { const run = 1 + Math.floor(hash(cx, l + seed, 4) * 3); for (let k = 0; k < run && cx < x + lw; k++, cx++) c.set(cx, y + l * step, INK); cx++; } }
+}
+
+/** Coisas para ler: 0 = pergaminho espetado numa estaca, 1 = livro aberto no chão, 2 = placa de pedra, 3 = desenho de giz num muro. */
+export function note(kind: number): PixelCanvas {
+  if (kind === 0) {
+    const c = new PixelCanvas(16, 30);
+    rect(c, 7, 6, 3, 23, WOOD[2]); rect(c, 7, 6, 1, 23, WOOD[3]); rect(c, 9, 6, 1, 23, WOOD[0]); rect(c, 5, 26, 7, 3, STONE[1]); rect(c, 5, 26, 7, 1, STONE[3]);
+    rect(c, 2, 1, 12, 14, PAPER[2]); rect(c, 2, 1, 12, 1, PAPER[3]); rect(c, 2, 14, 12, 1, PAPER[0]); rect(c, 13, 1, 1, 14, PAPER[1]);
+    for (const [x, y] of [[2, 1], [3, 1], [13, 14], [12, 14], [2, 14]] as const) erase(c, x, y); // pontas queimadas
+    scribbles(c, 4, 4, 8, 4, 1, 2); rect(c, 7, 0, 2, 2, "#8a2a2a"); // lacre
+    c.set(11, 13, EMBER.mid); c.set(12, 12, EMBER.dark);
+    outline(c, OUT); return c;
+  }
+  if (kind === 1) {
+    const c = new PixelCanvas(22, 14);
+    rect(c, 1, 3, 20, 9, WOOD[1]); rect(c, 1, 3, 20, 1, WOOD[2]); // capa
+    for (let x = 0; x < 10; x++) { const y = 2 + Math.round(Math.sin(x / 9 * Math.PI) * -1.2); rect(c, 2 + x, y, 1, 9, x < 9 ? PAPER[2] : PAPER[1]); rect(c, 19 - x, y, 1, 9, x < 9 ? PAPER[3] : PAPER[1]); }
+    rect(c, 10, 2, 2, 9, PAPER[0]); scribbles(c, 3, 4, 6, 4, 6, 2); scribbles(c, 13, 4, 6, 4, 9, 2);
+    rect(c, 17, 10, 4, 2, "#2a1c14"); c.set(18, 10, EMBER.mid); c.set(20, 9, EMBER.dark); // canto queimado
+    rect(c, 6, 11, 1, 3, "#8a2a2a"); // fita
+    outline(c, OUT); return c;
+  }
+  if (kind === 2) {
+    const c = new PixelCanvas(20, 32);
+    rect(c, 3, 26, 14, 5, STONE[2]); rect(c, 3, 26, 14, 1, STONE[3]); rect(c, 3, 30, 14, 1, STONE[0]); rect(c, 5, 24, 10, 2, STONE[1]);
+    for (let y = 2; y < 25; y++) for (let x = 4; x < 16; x++) c.set(x, y, x < 6 ? STONE[3] : x > 13 ? STONE[0] : y % 8 === 0 ? STONE[1] : STONE[2]);
+    for (let x = 4; x < 16; x++) c.set(x, 2, STONE[3]);
+    for (let x = 6; x < 14; x++) if (hash(x, 5, 2) < 0.45) erase(c, x, 2);
+    for (let l = 0; l < 5; l++) rect(c, 7, 7 + l * 3, 6 - (l % 2) * 2, 1, GOLD.mid);
+    c.set(10, 5, GOLD.light); c.set(9, 4, GOLD.mid); c.set(11, 4, GOLD.mid);
+    for (let k = 0; k < 8; k++) c.set(5 + Math.floor(hash(k, 1, 5) * 10), 5 + Math.floor(hash(k, 2, 5) * 19), SOOT);
+    outline(c, OUT); return c;
+  }
+  const c = new PixelCanvas(30, 26); // desenho de giz num pedaço de muro
+  bricks(c, 1, 4, 28, 20, 77, 0.3);
+  for (let x = 1; x < 29; x++) if (hash(x, 8, 2) < 0.5) erase(c, x, 4 + Math.floor(hash(x, 3, 2) * 3));
+  rect(c, 0, 23, 30, 2, STONE[1]);
+  const chalk = "#e8e2d0", warm = "#e8c070";
+  rect(c, 5, 12, 8, 6, chalk); rect(c, 6, 13, 6, 4, "#3d332e"); line(c, 4, 12, 9, 8, chalk); line(c, 14, 12, 9, 8, chalk); rect(c, 8, 15, 2, 3, chalk); // casinha
+  c.set(19, 9, warm); c.set(18, 10, warm); c.set(19, 10, warm); c.set(20, 10, warm); c.set(19, 11, warm); // estrela
+  rect(c, 17, 16, 7, 3, "#d86a4a"); c.set(24, 15, "#d86a4a"); c.set(25, 14, "#d86a4a"); line(c, 17, 16, 15, 14, "#d86a4a"); c.set(22, 17, chalk); line(c, 20, 19, 21, 20, "#d86a4a"); // dragãozinho
+  line(c, 23, 15, 22, 13, "#d86a4a"); c.set(25, 17, chalk);
+  outline(c, OUT); return c;
+}
+
+/** Restos de quem defendeu a cidade: 0 = soldado caído, 1 = espada e escudo cravados, 2 = elmo e escudo rachado. */
+export function remains(kind: number): PixelCanvas {
+  const BONE = ["#6e6454", "#a2967f", "#cdc1aa", "#e6dcc8"], IRON = ["#16131a", "#2e2a36", "#4a4556", "#6a6478"];
+  if (kind === 0) {
+    const c = new PixelCanvas(36, 16);
+    rect(c, 6, 5, 16, 8, IRON[1]); rect(c, 6, 5, 16, 1, IRON[3]); rect(c, 6, 12, 16, 1, IRON[0]); rect(c, 12, 5, 1, 8, IRON[0]); rect(c, 17, 5, 1, 8, IRON[0]); // peitoral
+    disc(c, 4, 8, 3.4, 3, IRON[2]); disc(c, 4, 8, 2.2, 2, IRON[1]); rect(c, 3, 7, 2, 1, SOOT); // elmo
+    for (let k = 0; k < 4; k++) { rect(c, 22 + k * 3, 6 + (k % 2) * 2, 3, 1, BONE[2 - (k % 2)]); } // ossos
+    rect(c, 22, 10, 10, 1, BONE[1]); rect(c, 30, 9, 2, 3, BONE[3]);
+    disc(c, 27, 5, 4, 3, IRON[2]); disc(c, 27, 5, 2.8, 2, IRON[1]); c.set(27, 5, GOLD.mid); // escudo
+    line(c, 3, 13, 20, 14, "#8a8a98"); line(c, 3, 14, 20, 15, IRON[1]); // espada
+    for (let k = 0; k < 5; k++) c.set(7 + Math.floor(hash(k, 1, 8) * 14), 6 + Math.floor(hash(k, 2, 8) * 6), SOOT);
+    outline(c, OUT); return c;
+  }
+  if (kind === 1) {
+    const c = new PixelCanvas(18, 30);
+    rect(c, 8, 4, 2, 24, "#8a8a98"); rect(c, 8, 4, 1, 24, "#b0b0c0"); rect(c, 4, 10, 10, 2, IRON[2]); rect(c, 4, 10, 10, 1, IRON[3]); rect(c, 7, 2, 4, 3, WOOD[2]); // espada e guarda
+    disc(c, 9, 3, 4, 3.4, IRON[2]); disc(c, 9, 4, 3, 2.4, IRON[1]); rect(c, 6, 4, 6, 1, SOOT); // elmo no cabo
+    for (let y = 16; y < 28; y++) for (let x = 2; x < 8; x++) { const half = 3 - Math.floor((y - 16) / 4); if (Math.abs(x - 5) <= half + 1) c.set(x, y, x < 4 ? IRON[3] : IRON[1]); } // escudo encostado
+    c.set(4, 20, GOLD.mid); c.set(5, 21, GOLD.dim);
+    rect(c, 5, 27, 9, 2, STONE[1]); rect(c, 6, 26, 3, 1, STONE[2]); rect(c, 12, 26, 2, 1, STONE[2]);
+    outline(c, OUT); return c;
+  }
+  const c = new PixelCanvas(26, 14);
+  disc(c, 8, 8, 6.5, 4.5, IRON[1]); disc(c, 8, 7, 5.6, 3.6, IRON[2]); rect(c, 4, 7, 9, 2, SOOT); rect(c, 6, 4, 5, 1, IRON[3]); // elmo caído
+  disc(c, 19, 8, 6, 4.4, IRON[1]); disc(c, 19, 8, 4.6, 3.4, IRON[2]); line(c, 15, 4, 24, 12, SOOT); line(c, 16, 4, 25, 12, IRON[0]); c.set(19, 8, GOLD.mid); // escudo rachado
+  for (let k = 0; k < 6; k++) c.set(3 + Math.floor(hash(k, 3, 8) * 20), 10 + Math.floor(hash(k, 4, 8) * 3), BONE[1 + (k % 3)]);
+  outline(c, OUT); return c;
+}
+
+/** Estandarte de Astra rasgado num mastro: 3 quadros para ele balançar com o calor. */
+export function bannerFrame(frame: number): PixelCanvas {
+  const c = new PixelCanvas(18, 52), sway = [0, 1, 2, 1][frame % 4];
+  rect(c, 3, 2, 2, 48, WOOD[2]); rect(c, 3, 2, 1, 48, WOOD[3]); rect(c, 4, 2, 1, 48, WOOD[0]); rect(c, 1, 48, 6, 3, STONE[1]); rect(c, 1, 48, 6, 1, STONE[3]); rect(c, 2, 1, 4, 2, GOLD.mid); // mastro
+  rect(c, 3, 3, 12, 2, WOOD[2]); // barra
+  for (let y = 0; y < 24; y++) {
+    const w = 10 - (y > 16 ? Math.floor((y - 16) / 2) : 0), off = Math.round(Math.sin(y / 5 + frame * 1.6) * 0.8 * (y / 24)) + (y > 14 ? sway : 0);
+    for (let x = 0; x < w; x++) { const tear = y > 15 && (x + y) % 4 === 0 && hash(x, y, 9) < 0.7; if (tear) continue; c.set(5 + x + off, 5 + y, x === 0 ? BANNER[2] : x === w - 1 ? BANNER[0] : y < 2 ? BANNER[2] : BANNER[1]); }
+  }
+  const cx = 10 + sway, cy = 13; c.set(cx, cy - 3, GOLD.mid); c.set(cx - 1, cy - 2, GOLD.dim); c.set(cx + 1, cy - 2, GOLD.dim); for (let i = -3; i <= 3; i++) c.set(cx + i, cy, i === 0 ? GOLD.light : GOLD.mid); c.set(cx, cy + 1, GOLD.mid); c.set(cx, cy + 2, GOLD.dim); // estrela dourada
+  for (let k = 0; k < 6; k++) c.set(5 + Math.floor(hash(k, 1, 6) * 9), 6 + Math.floor(hash(k, 2, 6) * 12), SOOT); // fuligem
+  outline(c, OUT); return c;
+}
+
+/** Estátua de um guardião caída no chão, com a cabeça rolando para longe. */
+export function fallenStatue(): PixelCanvas {
+  const c = new PixelCanvas(56, 24);
+  // corpo deitado na diagonal
+  for (let i = 0; i < 28; i++) { const x = 6 + i, y = 8 + Math.floor(i * 0.18); rect(c, x, y, 1, 8, i < 3 ? STONE[3] : i % 7 === 0 ? STONE[0] : STONE[2]); c.set(x, y, STONE[3]); c.set(x, y + 7, STONE[0]); }
+  rect(c, 4, 6, 5, 11, STONE[3]); rect(c, 4, 6, 5, 1, STONE[3]); rect(c, 8, 6, 1, 11, STONE[1]); // ombro
+  rect(c, 14, 7, 1, 8, STONE[0]); rect(c, 21, 8, 1, 8, STONE[0]); // costuras
+  disc(c, 22, 17, 6, 3.4, STONE[1]); disc(c, 22, 16, 5, 2.8, STONE[2]); c.set(22, 16, GOLD.dim); // escudo
+  rect(c, 32, 11, 4, 5, STONE[2]); rect(c, 32, 11, 4, 1, STONE[3]); // pescoço quebrado... pedaço
+  // pedestal quebrado
+  rect(c, 36, 8, 14, 9, STONE[2]); rect(c, 36, 8, 14, 1, STONE[3]); rect(c, 36, 16, 14, 1, STONE[0]); rect(c, 42, 8, 1, 9, STONE[0]);
+  for (let k = 0; k < 5; k++) rect(c, 38 + Math.floor(hash(k, 1, 4) * 12), 3 + Math.floor(hash(k, 2, 4) * 4), 3, 2, STONE[1 + (k % 2)]); // lascas
+  // cabeça longe
+  disc(c, 50, 19, 3.6, 3, STONE[2]); rect(c, 47, 17, 5, 1, STONE[3]); rect(c, 48, 19, 4, 1, SOOT); c.set(48, 20, STONE[0]); c.set(51, 20, STONE[0]);
+  for (let k = 0; k < 6; k++) c.set(6 + Math.floor(hash(k, 3, 4) * 26), 9 + Math.floor(hash(k, 4, 4) * 6), SOOT);
+  outline(c, OUT); return c;
+}
+
+/** Barricada queimada: estacas, tábuas e uma roda de carroça. */
+export function barricade(): PixelCanvas {
+  const c = new PixelCanvas(40, 28), r = seededRandom(31);
+  for (let i = 0; i < 6; i++) { const x = 3 + i * 6, h = 14 + Math.floor(r() * 8), lean = (i % 2 ? 1 : -1) * 2; for (let y = 0; y < h; y++) { const px = x + Math.round((lean * y) / h); c.set(px, 24 - y, WOOD[2]); c.set(px + 1, 24 - y, y > h - 4 ? WOOD[3] : WOOD[0]); } c.set(x + Math.round(lean), 24 - h, WOOD[3]); c.set(x + Math.round(lean) + 1, 24 - h - 1, SOOT); } // estacas
+  for (let k = 0; k < 2; k++) { const y = 14 + k * 5; for (let x = 2; x < 38; x++) { c.set(x, y + Math.round(Math.sin(x / 6 + k) * 1), WOOD[2]); c.set(x, y + 1 + Math.round(Math.sin(x / 6 + k)), WOOD[0]); } } // tábuas
+  disc(c, 31, 19, 6, 6, WOOD[3]); disc(c, 31, 19, 4.4, 4.4, "#1a1210"); for (let a = 0; a < 6; a++) { const t = a * 1.05; line(c, 31, 19, Math.round(31 + Math.cos(t) * 5), Math.round(19 + Math.sin(t) * 5), WOOD[3]); } // roda
+  rect(c, 1, 24, 38, 2, SOOT); for (let k = 0; k < 7; k++) c.set(3 + Math.floor(r() * 34), 17 + Math.floor(r() * 8), r() < 0.5 ? EMBER.mid : EMBER.dark);
+  outline(c, OUT); return c;
+}

@@ -31,9 +31,21 @@ import { type ReactiveKind, registerReactive } from "./reactiveScenery";
 import { registerOccluder } from "./seeThrough";
 import { createAshfall, createHeatVignette } from "./weather";
 
+/** Algo para ler no cenário (placa, bilhete, diário). A cena abre o texto com a tecla E. */
+export interface CitadelNote {
+  /** Chave do texto em TEXTS.citadelStory.notes. */
+  key: string;
+  x: number;
+  y: number;
+  /** Altura (px) acima do chão onde aparece a dica "E • Ler". */
+  hintHeight: number;
+}
+
 export interface CitadelWorld {
   /** Obstáculos (casas, escombros, muralhas, castelo), para as colisões. */
   obstacles: Phaser.GameObjects.Rectangle[];
+  /** Escritos deixados na cidade (a cena abre o texto ao apertar E perto). */
+  notes: CitadelNote[];
   /** Placa com o nome da área; a cena preenche o texto conforme o idioma. */
   sign: Phaser.GameObjects.Text;
 }
@@ -85,13 +97,15 @@ export function createCitadelWorld(scene: Phaser.Scene): CitadelWorld {
   drawFires(scene);
   drawCastleLight(scene);
 
-  const lamps = createLamps(scene);
+  const story = createStoryNotes(scene);
+  const lamps = createLamps(scene, story.spots);
   const obstacles = [
     ...createCastle(scene),
     ...createCityWalls(scene),
     createFountain(scene),
+    ...story.obstacles,
     ...lamps.obstacles,
-    ...createScenery(scene, lamps.spots),
+    ...createScenery(scene, [...story.spots, ...lamps.spots]),
   ];
 
   const sign = createSign(scene);
@@ -99,7 +113,7 @@ export function createCitadelWorld(scene: Phaser.Scene): CitadelWorld {
   createAshfall(scene);
   createHeatVignette(scene);
 
-  return { obstacles, sign };
+  return { obstacles, notes: story.notes, sign };
 }
 
 // ---------------------------------------------------------------------------
@@ -267,7 +281,10 @@ function drawCastleLight(scene: Phaser.Scene): void {
  * Lanternas de rua acesas, nas bordas das ruas. Devolve os pontos usados,
  * para o resto do cenário não ficar em cima.
  */
-function createLamps(scene: Phaser.Scene): {
+function createLamps(
+  scene: Phaser.Scene,
+  reserved: readonly { x: number; y: number }[],
+): {
   obstacles: Phaser.GameObjects.Rectangle[];
   spots: { x: number; y: number }[];
 } {
@@ -302,6 +319,7 @@ function createLamps(scene: Phaser.Scene): {
           !CITADEL_FIRES.some((fire) => isInEllipse(x, y, fire, 60)) &&
           Math.hypot(x - CITADEL_SHRINE_POSITION.x, y - CITADEL_SHRINE_POSITION.y) > 80 &&
           Math.hypot(x - CITADEL_RETURN_PORTAL_POSITION.x, y - CITADEL_RETURN_PORTAL_POSITION.y) > 90 &&
+          !reserved.some((spot) => Math.hypot(x - spot.x, y - spot.y) < 70) &&
           !spots.some((spot) => Math.hypot(x - spot.x, y - spot.y) < 150);
 
         if (!clear) {
@@ -423,15 +441,96 @@ function createFountain(scene: Phaser.Scene): Phaser.GameObjects.Rectangle {
 }
 
 // ---------------------------------------------------------------------------
+// História no cenário: placas, bilhetes e diários que o herói pode ler
+// ---------------------------------------------------------------------------
+
+/** Os escritos da cidade e o desenho que cada um usa (folha "citadel-notes"). */
+const STORY_NOTES = [
+  { key: "welcome", x: 885, y: 1475, frame: 2, hint: 112, solid: { w: 40, h: 16 } },
+  { key: "fountain", x: 690, y: 1058, frame: 2, hint: 112, solid: { w: 40, h: 16 } },
+  { key: "chapel", x: 312, y: 1035, frame: 1, hint: 46, solid: null },
+  { key: "forge", x: 1345, y: 855, frame: 0, hint: 100, solid: { w: 14, h: 12 } },
+  { key: "soldier", x: 520, y: 712, frame: 0, hint: 100, solid: { w: 14, h: 12 } },
+  { key: "captain", x: 735, y: 478, frame: 0, hint: 100, solid: { w: 14, h: 12 } },
+  { key: "child", x: 1190, y: 700, frame: 3, hint: 82, solid: { w: 84, h: 26 } },
+] as const;
+
+/** Estátua do guardião caída (também se lê): fica ao lado do pátio. */
+const FALLEN_STATUE = { key: "statue", x: 1015, y: 525 } as const;
+
+function createStoryNotes(scene: Phaser.Scene): {
+  obstacles: Phaser.GameObjects.Rectangle[];
+  notes: CitadelNote[];
+  spots: { x: number; y: number }[];
+} {
+  ensureGlowTexture(scene);
+
+  const obstacles: Phaser.GameObjects.Rectangle[] = [];
+  const notes: CitadelNote[] = [];
+  const spots: { x: number; y: number }[] = [];
+
+  /** Um brilhinho dourado que sobe e desce em cima do que dá para ler. */
+  const addMote = (x: number, y: number): void => {
+    const glow = scene.add
+      .image(x, y, "citadel-glow")
+      .setScale(0.5)
+      .setTint(0xffd76a)
+      .setAlpha(0.35)
+      .setDepth(2456)
+      .setBlendMode(Phaser.BlendModes.ADD);
+    const spark = scene.add.rectangle(x, y, PIXEL_SCALE * 2, PIXEL_SCALE * 2, 0xfff0b0).setAngle(45).setDepth(2457);
+
+    scene.tweens.add({
+      targets: [glow, spark],
+      y: y - 8,
+      duration: 900,
+      yoyo: true,
+      repeat: -1,
+      ease: "Sine.InOut",
+    });
+    scene.tweens.add({ targets: glow, alpha: 0.18, duration: 700, yoyo: true, repeat: -1, ease: "Sine.InOut" });
+  };
+
+  for (const entry of STORY_NOTES) {
+    addShadow(scene, entry.x + 2, entry.y - 2, 40, 0.4);
+    registerOccluder(scene, addProp(scene, "citadel-notes", entry.frame, entry.x, entry.y));
+    addMote(entry.x, entry.y - entry.hint - 14);
+    notes.push({ key: entry.key, x: entry.x, y: entry.y - 4, hintHeight: entry.hint + 26 });
+    spots.push({ x: entry.x, y: entry.y });
+
+    if (entry.solid) {
+      obstacles.push(createStaticObstacle(scene, entry.x, entry.y - entry.solid.h / 2, entry.solid.w, entry.solid.h));
+    }
+  }
+
+  // Estátua caída: a cabeça rolou para longe.
+  const { x, y } = FALLEN_STATUE;
+
+  addShadow(scene, x, y - 2, 150, 0.4);
+  addProp(scene, "citadel-fallen-statue", 0, x, y);
+  addMote(x, y - 80);
+  notes.push({ key: FALLEN_STATUE.key, x, y: y - 6, hintHeight: 90 });
+  spots.push({ x, y });
+  obstacles.push(createStaticObstacle(scene, x - 10, y - 20, 130, 34));
+
+  // Soldado caído ao lado da carta, para ela fazer sentido.
+  addProp(scene, "citadel-remains", 0, 478, 722);
+  obstacles.push(createStaticObstacle(scene, 478, 714, 88, 22));
+  spots.push({ x: 478, y: 722 });
+
+  return { obstacles, notes, spots };
+}
+
+// ---------------------------------------------------------------------------
 // Casas, muros, escombros e objetos
 // ---------------------------------------------------------------------------
 
 function createScenery(
   scene: Phaser.Scene,
-  lampSpots: readonly { x: number; y: number }[],
+  reserved: readonly { x: number; y: number }[],
 ): Phaser.GameObjects.Rectangle[] {
   const obstacles: Phaser.GameObjects.Rectangle[] = [];
-  const taken: { x: number; y: number; w: number; h: number }[] = lampSpots.map((spot) => ({ x: spot.x, y: spot.y, w: 36, h: 24 }));
+  const taken: { x: number; y: number; w: number; h: number }[] = reserved.map((spot) => ({ x: spot.x, y: spot.y, w: 60, h: 36 }));
   const random = createSeededRandom(5381);
 
   /** Pontos que precisam ficar livres: fogo, santuário, portal, inimigos, chafariz. */
@@ -593,6 +692,61 @@ function createScenery(
     }
 
     pieces++;
+  }
+
+  // 2b) Estandartes rasgados, restos de soldados e barricadas queimadas: a defesa da cidade.
+  const decor: { kind: "banner" | "remains" | "barricade"; count: number }[] = [
+    { kind: "banner", count: 9 },
+    { kind: "remains", count: 7 },
+    { kind: "barricade", count: 3 },
+  ];
+
+  for (const item of decor) {
+    let placed = 0;
+
+    for (let attempt = 0; attempt < 500 && placed < item.count; attempt++) {
+      const x = Math.round(80 + random(CITADEL_WIDTH - 160));
+      const y = Math.round(CASTLE_HEIGHT + 90 + random(CITADEL_HEIGHT - CASTLE_HEIGHT - 130));
+      const d = distanceToStreets(x, y);
+
+      if (d < 6 || d > (item.kind === "remains" ? 90 : 55)) continue;
+
+      if (item.kind === "banner") {
+        if (!fits(x, y, 36, 24, true, 40)) continue;
+
+        place(x, y, 36, 24);
+        addShadow(scene, x + 3, y - 2, 30);
+
+        const banner = scene.add
+          .sprite(x, y, "citadel-banner", 0)
+          .setOrigin(0.5, 1)
+          .setScale(PIXEL_SCALE)
+          .setDepth(y + FEET_DEPTH_OFFSET);
+
+        banner.play({ key: animKey("citadel-banner", "idle"), startFrame: placed % 4 });
+        registerOccluder(scene, banner);
+        obstacles.push(createStaticObstacle(scene, x, y - 5, 14, 10));
+      } else if (item.kind === "remains") {
+        const kind = Math.floor(random(3));
+        const w = [100, 50, 76][kind];
+
+        if (!fits(x, y, w, 36, true, 20)) continue;
+
+        place(x, y, w, 36);
+        addShadow(scene, x + 2, y - 2, w * 0.8, 0.35);
+        registerOccluder(scene, addProp(scene, "citadel-remains", kind, x, y, "rubble"));
+        obstacles.push(createStaticObstacle(scene, x, y - (kind === 1 ? 16 : 8), kind === 1 ? 26 : w - 20, kind === 1 ? 20 : 20));
+      } else {
+        if (!fits(x, y, 112, 56, true, 30)) continue;
+
+        place(x, y, 112, 56);
+        addShadow(scene, x + 3, y - 2, 120, 0.4);
+        registerOccluder(scene, addProp(scene, "citadel-barricade", 0, x, y, "rubble"));
+        obstacles.push(createStaticObstacle(scene, x, y - 14, 100, 26));
+      }
+
+      placed++;
+    }
   }
 
   // 3) Escombros espalhados (com uma colisão leve) 

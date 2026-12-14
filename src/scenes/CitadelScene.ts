@@ -24,7 +24,7 @@ import {
 import { TEXTS } from "../i18n/texts";
 import { progress, reachedStage, saveProgress } from "../systems/progress";
 import { spawnEnemy } from "../systems/enemies";
-import { createCitadelWorld, isOnCitadelFire } from "../world/citadel";
+import { createCitadelWorld, isOnCitadelFire, type CitadelNote } from "../world/citadel";
 import { PORTAL_COLORS, createPortal, openPortal } from "../world/portal";
 import {
   scheduleIgnisShadow,
@@ -44,6 +44,8 @@ export class CitadelScene extends AreaScene {
   private sign!: Phaser.GameObjects.Text;
   private ignisShadow!: IgnisShadowSchedule;
   private shadowHintShown = false;
+  private notes: CitadelNote[] = [];
+  private noteHintShown = false;
 
   constructor() {
     super(AREA_SCENE_KEYS.citadel);
@@ -54,9 +56,11 @@ export class CitadelScene extends AreaScene {
   // ---------------------------------------------------------------------------
 
   protected createWorld(): Phaser.GameObjects.Rectangle[] {
-    const { obstacles, sign } = createCitadelWorld(this);
+    const { obstacles, sign, notes } = createCitadelWorld(this);
 
     this.sign = sign;
+    this.notes = notes;
+    this.noteHintShown = false;
     this.shadowHintShown = false;
     // Depois que Ignis é derrotado, a sombra dele não passa mais.
     this.ignisShadow = scheduleIgnisShadow(this, () => !reachedStage("complete"));
@@ -133,12 +137,41 @@ export class CitadelScene extends AreaScene {
     return "stone";
   }
 
+  /** Perto de um escrito (placa, bilhete, diário): "E • Ler" abre o texto. */
+  private updateNotes(): void {
+    const near = this.notes.find((note) => this.distanceToPlayer(note.x, note.y) < 75);
+
+    if (!near) {
+      if (this.noteHintShown) {
+        this.hideInteractionHint();
+        this.noteHintShown = false;
+      }
+
+      return;
+    }
+
+    this.noteHintShown = true;
+    this.showInteractionHint(this.t(TEXTS.citadelStory.read), near.x, near.y - near.hintHeight);
+
+    if (this.justPressedInteract()) {
+      const text = TEXTS.citadelStory.notes[near.key as keyof typeof TEXTS.citadelStory.notes];
+
+      this.noteHintShown = false;
+      this.openDialogue(() => ({
+        name: this.t(TEXTS.citadelStory.noteName),
+        lines: this.t(text),
+      }));
+    }
+  }
+
   protected updateArea(): void {
     const { x, y } = this.player.body;
 
     if (isOnCitadelFire(x, y)) {
       this.burnPlayer(CITADEL_FIRE_DAMAGE, TEXTS.chapter6.fire);
     }
+
+    this.updateNotes();
 
     // A mensagem aparece só na primeira passagem de cada visita.
     if (this.ignisShadow.update() && !this.shadowHintShown) {

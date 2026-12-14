@@ -212,6 +212,94 @@ export const TEXTS = {
     },
   },
 
+  // História da Cidadela em Ruínas: o que os moradores deixaram para trás.
+  citadelStory: {
+    read: { pt: "E  •  Ler", en: "E  •  Read" },
+    noteName: { pt: "Escrito deixado para trás", en: "Writing left behind" },
+    notes: {
+      welcome: {
+        pt: [
+          "Placa de pedra, rachada pelo calor: 'ASTRA, CAPITAL DA LUZ. Aqui o Fragmento Central brilhava sobre o pátio do castelo, e nenhuma noite era escura.'",
+          "Alguém riscou por baixo, com carvão: 'Agora é sempre noite.'",
+        ],
+        en: [
+          "Stone plaque, cracked by the heat: 'ASTRA, CAPITAL OF LIGHT. Here the Central Fragment shone over the castle courtyard, and no night was ever dark.'",
+          "Someone scratched underneath, in charcoal: 'Now it is always night.'",
+        ],
+      },
+      fountain: {
+        pt: [
+          "Placa da fonte: 'FONTE DA PRIMEIRA LUZ. Quem bebe aqui sempre lembra o caminho de casa.'",
+          "A bacia está seca e cheia de cinzas. No fundo, marcas de mãos, como se alguém tivesse tentado apagar o fogo com a pouca água que restava.",
+        ],
+        en: [
+          "Fountain plaque: 'FOUNTAIN OF THE FIRST LIGHT. Whoever drinks here always remembers the way home.'",
+          "The basin is dry and full of ash. At the bottom, handprints, as if someone had tried to put out the fire with the little water that was left.",
+        ],
+      },
+      chapel: {
+        pt: [
+          "Diário da sacerdotisa: 'Na noite em que o céu rachou, o dragão pousou no pátio. Ignis não queria o trono. Queria o Fragmento, e o partiu com uma garra só.'",
+          "'Os pedaços voaram para longe: cinco luzes cruzando o céu, uma para cada canto do reino. Quem os encontrar vai sentir o chamado deles. Rezo para que alguém escute.'",
+        ],
+        en: [
+          "Priestess's diary: 'The night the sky cracked, the dragon landed in the courtyard. Ignis did not want the throne. He wanted the Fragment, and he broke it with a single claw.'",
+          "'The pieces flew far away: five lights crossing the sky, one for each corner of the kingdom. Whoever finds them will feel their call. I pray someone is listening.'",
+        ],
+      },
+      forge: {
+        pt: [
+          "Anotação do ferreiro: 'Forjei duzentos escudos em três dias. O fogo do dragão derrete aço, mas um escudo bem erguido ainda segura o golpe. Digam isso aos novatos.'",
+          "'E fogo no chão queima quem pisa nele. Rolar por cima salva a pele. Aprendi isso tarde demais.'",
+        ],
+        en: [
+          "Blacksmith's note: 'I forged two hundred shields in three days. Dragonfire melts steel, but a well-raised shield still stops the blow. Tell the rookies.'",
+          "'And fire on the ground burns whoever steps on it. Rolling across saves your skin. I learned that too late.'",
+        ],
+      },
+      soldier: {
+        pt: [
+          "Carta de um soldado da Guarda Real: 'Mãe, a muralha caiu. A ordem é segurar a rua até a última família sair pelo portal do sul. Prometo voltar para o jantar.'",
+          "Não há resposta. O escudo ao lado está queimado, mas a espada continua inteira, como se esperasse alguém.",
+        ],
+        en: [
+          "Letter from a Royal Guard soldier: 'Mother, the wall has fallen. Our orders are to hold the street until the last family leaves through the southern gate. I promise to be home for dinner.'",
+          "There is no reply. The shield beside it is scorched, but the sword is whole, as if waiting for someone.",
+        ],
+      },
+      captain: {
+        pt: [
+          "Ordem do Capitão da Guarda: 'Ninguém entra no castelo. O dragão está no Salão do Tesouro, onde guardamos o ouro dos reis. Ele não quer o ouro, quer o que o ouro cobre.'",
+          "'Quando ele desce do teto, a sombra chega primeiro. Quem fica parado morre. Quem rola, vive.'",
+        ],
+        en: [
+          "Order from the Captain of the Guard: 'No one enters the castle. The dragon is in the Treasure Hall, where we keep the kings' gold. He does not want the gold, he wants what the gold covers.'",
+          "'When he drops from the ceiling, his shadow arrives first. Whoever stands still dies. Whoever rolls, lives.'",
+        ],
+      },
+      statue: {
+        pt: [
+          "Estátua do Guardião de Astra, caída. Na base, gravado: 'Defenderei a luz enquanto houver pedra para me erguer e alguém para me lembrar.'",
+          "A cabeça rolou para longe. Ninguém a colocou de volta.",
+        ],
+        en: [
+          "Statue of the Guardian of Astra, fallen. Carved on the base: 'I will defend the light as long as there is stone to raise me and someone to remember me.'",
+          "The head rolled far away. No one put it back.",
+        ],
+      },
+      child: {
+        pt: [
+          "Desenho de giz num pedaço de muro: uma casa, uma estrela e um dragãozinho sorrindo.",
+          "Embaixo, em letras tortas: 'Papai disse que a luz volta. — Lia'",
+        ],
+        en: [
+          "Chalk drawing on a piece of wall: a house, a star and a little smiling dragon.",
+          "Underneath, in crooked letters: 'Dad said the light comes back. — Lia'",
+        ],
+      },
+    },
+  },
+
   // Mensagens das áreas do Capítulo 5.
   chapter5: {
     portalHome: {

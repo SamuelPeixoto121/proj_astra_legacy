@@ -3483,6 +3483,48 @@
       }
     }
   },
+  "citadel-notes": {
+    "file": "sprites/citadel-notes.png",
+    "frameWidth": 30,
+    "frameHeight": 32,
+    "columns": 4,
+    "anims": {}
+  },
+  "citadel-remains": {
+    "file": "sprites/citadel-remains.png",
+    "frameWidth": 36,
+    "frameHeight": 30,
+    "columns": 3,
+    "anims": {}
+  },
+  "citadel-banner": {
+    "file": "sprites/citadel-banner.png",
+    "frameWidth": 18,
+    "frameHeight": 52,
+    "columns": 4,
+    "anims": {
+      "idle": {
+        "row": 0,
+        "frames": 4,
+        "fps": 3,
+        "loop": true
+      }
+    }
+  },
+  "citadel-fallen-statue": {
+    "file": "sprites/citadel-fallen-statue.png",
+    "frameWidth": 56,
+    "frameHeight": 24,
+    "columns": 1,
+    "anims": {}
+  },
+  "citadel-barricade": {
+    "file": "sprites/citadel-barricade.png",
+    "frameWidth": 40,
+    "frameHeight": 28,
+    "columns": 1,
+    "anims": {}
+  },
   "graveyard-torch-unlit": {
     "file": "sprites/graveyard-torch-unlit.png",
     "frameWidth": 16,
