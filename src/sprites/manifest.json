@@ -3132,6 +3132,55 @@
     "columns": 1,
     "anims": {}
   },
+  "graveyard-ground": {
+    "file": "sprites/graveyard-ground.png",
+    "frameWidth": 600,
+    "frameHeight": 400,
+    "columns": 1,
+    "anims": {}
+  },
+  "graveyard-tombs": {
+    "file": "sprites/graveyard-tombs.png",
+    "frameWidth": 20,
+    "frameHeight": 24,
+    "columns": 5,
+    "anims": {}
+  },
+  "graveyard-bones": {
+    "file": "sprites/graveyard-bones.png",
+    "frameWidth": 26,
+    "frameHeight": 14,
+    "columns": 3,
+    "anims": {}
+  },
+  "graveyard-trees": {
+    "file": "sprites/graveyard-trees.png",
+    "frameWidth": 36,
+    "frameHeight": 40,
+    "columns": 4,
+    "anims": {}
+  },
+  "graveyard-pillars": {
+    "file": "sprites/graveyard-pillars.png",
+    "frameWidth": 18,
+    "frameHeight": 36,
+    "columns": 2,
+    "anims": {}
+  },
+  "graveyard-blooms": {
+    "file": "sprites/graveyard-blooms.png",
+    "frameWidth": 16,
+    "frameHeight": 14,
+    "columns": 3,
+    "anims": {}
+  },
+  "graveyard-dragon": {
+    "file": "sprites/graveyard-dragon.png",
+    "frameWidth": 164,
+    "frameHeight": 70,
+    "columns": 1,
+    "anims": {}
+  },
   "swamp-ground": {
     "file": "sprites/swamp-ground.png",
     "frameWidth": 534,

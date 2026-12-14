@@ -3,7 +3,7 @@
 // túmulos espalhados e uma névoa roxa passando por cima de tudo.
 // A escuridão e as tochas ficam em darkness.ts e torch.ts.
 
-import type Phaser from "phaser";
+import Phaser from "phaser";
 import {
   GRAVEYARD_ARENA,
   GRAVEYARD_HEIGHT,
@@ -11,10 +11,11 @@ import {
   GRAVEYARD_SHRINE_POSITION,
   GRAVEYARD_TORCHES,
   GRAVEYARD_WIDTH,
-  TILE_SIZE,
 } from "../config";
+import { FEET_DEPTH_OFFSET, PIXEL_SCALE } from "../sprites/pixelSprites";
 import { createSeededRandom, distanceToLine, isInEllipse } from "./geometry";
-import { addTriangle } from "../utils/shapes";
+import { type ReactiveKind, registerReactive } from "./reactiveScenery";
+import { registerOccluder } from "./seeThrough";
 
 export interface GraveyardWorld {
   /** Obstáculos (ossos, crânios e túmulos), usados pela cena nas colisões. */
@@ -23,9 +24,6 @@ export interface GraveyardWorld {
   sign: Phaser.GameObjects.Text;
 }
 
-const BONE = 0xcfc6b4;
-const BONE_DARK = 0x8f8676;
-
 /** Esqueletos de dragão gigantes (posição do crânio e para onde olha). */
 const DRAGON_SKELETONS = [
   { x: 1400, y: 330, facing: -1 },
@@ -33,15 +31,22 @@ const DRAGON_SKELETONS = [
   { x: 260, y: 1000, facing: 1 },
 ] as const;
 
+/** Onde o crânio fica no desenho do esqueleto (ver scripts/pixel-art/graveyard.ts). */
+const DRAGON_ORIGIN = { x: 132 / 164, y: 42 / 70 } as const;
+
 export function createGraveyardWorld(scene: Phaser.Scene): GraveyardWorld {
-  drawGround(scene);
-  drawPath(scene);
+  // O chão do mapa inteiro é uma imagem só (folha "graveyard-ground").
+  scene.add
+    .image(0, 0, "graveyard-ground", 0)
+    .setOrigin(0)
+    .setScale(PIXEL_SCALE)
+    .setDepth(-1000);
 
   const obstacles = [
     ...DRAGON_SKELETONS.map((skeleton) =>
       createDragonSkeleton(scene, skeleton.x, skeleton.y, skeleton.facing),
     ),
-    ...createScatteredObstacles(scene),
+    ...createScenery(scene),
   ];
 
   const sign = createSign(scene);
@@ -52,65 +57,7 @@ export function createGraveyardWorld(scene: Phaser.Scene): GraveyardWorld {
 }
 
 // ---------------------------------------------------------------------------
-// Chão e trilha
-// ---------------------------------------------------------------------------
-
-function drawGround(scene: Phaser.Scene): void {
-  const graphics = scene.add.graphics();
-
-  graphics.fillStyle(0x15141a, 1);
-  graphics.fillRect(0, 0, GRAVEYARD_WIDTH, GRAVEYARD_HEIGHT);
-
-  const colors = [0x1d1b23, 0x1a1820, 0x201e27, 0x18171d];
-
-  for (let y = 0; y < GRAVEYARD_HEIGHT; y += TILE_SIZE) {
-    for (let x = 0; x < GRAVEYARD_WIDTH; x += TILE_SIZE) {
-      const variation = (x * 3 + y * 7) % 4;
-
-      graphics.fillStyle(colors[variation], 0.95);
-      graphics.fillRect(x + 2, y + 2, TILE_SIZE - 4, TILE_SIZE - 4);
-
-      // Capim morto e pedrinhas.
-      if ((x * 5 + y) % 7 === 0) {
-        graphics.lineStyle(2, 0x4a4552, 0.7);
-        graphics.lineBetween(x + 22, y + 46, x + 18, y + 30);
-        graphics.lineBetween(x + 26, y + 46, x + 30, y + 32);
-      }
-    }
-  }
-}
-
-function drawPath(scene: Phaser.Scene): void {
-  const graphics = scene.add.graphics();
-
-  const drawTrail = (width: number, color: number): void => {
-    graphics.lineStyle(width, color, 1);
-    graphics.beginPath();
-    graphics.moveTo(GRAVEYARD_PATH[0].x, GRAVEYARD_PATH[0].y);
-
-    for (const point of GRAVEYARD_PATH.slice(1)) {
-      graphics.lineTo(point.x, point.y);
-    }
-
-    graphics.strokePath();
-  };
-
-  drawTrail(84, 0x26232c);
-  drawTrail(64, 0x2f2b36);
-
-  // Arena do guardião: um círculo de pedras antigas com runas apagadas.
-  const { x, y, rx, ry } = GRAVEYARD_ARENA;
-
-  graphics.fillStyle(0x24212b, 1);
-  graphics.fillEllipse(x, y, rx * 2 + 30, ry * 2 + 24);
-  graphics.fillStyle(0x2c2934, 1);
-  graphics.fillEllipse(x, y, rx * 2, ry * 2);
-  graphics.lineStyle(3, 0x6a4f8a, 0.45);
-  graphics.strokeEllipse(x, y, rx * 1.4, ry * 1.4);
-}
-
-// ---------------------------------------------------------------------------
-// Ossos, crânios e túmulos
+// Cenário
 // ---------------------------------------------------------------------------
 
 function createStaticObstacle(
@@ -126,9 +73,49 @@ function createStaticObstacle(
   return obstacle;
 }
 
+function addShadow(scene: Phaser.Scene, x: number, y: number, width: number, alpha = 0.5): void {
+  scene.add.ellipse(x, y, width, width * 0.3, 0x000000, alpha).setDepth(1);
+}
+
+function addProp(
+  scene: Phaser.Scene,
+  sheet: string,
+  frame: number,
+  x: number,
+  y: number,
+  kind?: ReactiveKind,
+): Phaser.GameObjects.Image {
+  const image = scene.add
+    .image(x, y, sheet, frame)
+    .setOrigin(0.5, 1)
+    .setScale(PIXEL_SCALE)
+    .setDepth(y + FEET_DEPTH_OFFSET);
+
+  if (kind) registerReactive(scene, image, kind);
+
+  return image;
+}
+
+/** Brilho roxo que pulsa em cima de um sprite (flores espectrais). */
+function addGlow(scene: Phaser.Scene, x: number, y: number, size: number): void {
+  const glow = scene.add
+    .ellipse(x, y, size, size * 0.7, 0x8a6fd8, 0.2)
+    .setDepth(y + FEET_DEPTH_OFFSET - 1)
+    .setBlendMode(Phaser.BlendModes.ADD);
+
+  scene.tweens.add({
+    targets: glow,
+    alpha: { from: 0.08, to: 0.3 },
+    duration: 1100 + Math.random() * 1000,
+    yoyo: true,
+    repeat: -1,
+    ease: "Sine.InOut",
+  });
+}
+
 /**
- * Esqueleto de dragão gigante: crânio com chifres, coluna e costelas
- * curvas. Só o crânio bloqueia a passagem; dá para andar entre as costelas.
+ * Esqueleto de dragão gigante (sprite de pixel art). Só o crânio bloqueia a
+ * passagem; dá para andar entre as costelas.
  */
 function createDragonSkeleton(
   scene: Phaser.Scene,
@@ -136,129 +123,77 @@ function createDragonSkeleton(
   y: number,
   facing: number,
 ): Phaser.GameObjects.Rectangle {
-  const skeleton = scene.add.container(x, y);
-  const parts: Phaser.GameObjects.GameObject[] = [];
+  scene.add
+    .image(x, y, "graveyard-dragon", 0)
+    .setOrigin(DRAGON_ORIGIN.x, DRAGON_ORIGIN.y)
+    // Escala negativa espelha o desenho em volta do crânio.
+    .setScale(PIXEL_SCALE * facing, PIXEL_SCALE)
+    .setDepth(y + 20);
 
-  // Coluna: vértebras indo para trás do crânio.
-  for (let i = 0; i < 9; i++) {
-    const vx = -facing * (60 + i * 26);
-    const vy = 10 + Math.sin(i * 0.6) * 10;
-
-    parts.push(scene.add.ellipse(vx, vy, 18 - i, 12 - i * 0.6, BONE_DARK));
-  }
-
-  // Costelas: arcos dos dois lados da coluna.
-  for (let i = 0; i < 5; i++) {
-    const rx = -facing * (90 + i * 30);
-    const size = 46 - i * 5;
-
-    for (const side of [-1, 1]) {
-      parts.push(
-        scene.add
-          .rectangle(rx, 10 + side * (size / 2), 6, size, BONE)
-          .setAngle(side * 18 * facing),
-      );
-    }
-  }
-
-  // Crânio: cabeça, focinho, olhos vazios e chifres.
-  parts.push(
-    scene.add.ellipse(0, 0, 70, 52, BONE),
-    scene.add.ellipse(facing * 46, 8, 60, 30, BONE),
-    scene.add.ellipse(facing * 6, -6, 16, 12, 0x0a090c),
-    scene.add.ellipse(facing * 62, 4, 8, 5, 0x0a090c),
-    addTriangle(scene, [-facing * 18, -18, -facing * 4, -22, -facing * 44, -58], BONE_DARK),
-    addTriangle(scene, [-facing * 26, -10, -facing * 12, -16, -facing * 58, -40], BONE_DARK),
-    // Dentes.
-    addTriangle(scene, [facing * 30, 20, facing * 38, 20, facing * 34, 32], BONE),
-    addTriangle(scene, [facing * 48, 20, facing * 56, 20, facing * 52, 31], BONE),
-  );
-
-  skeleton.add(parts);
-  skeleton.setDepth(y + 20);
+  addShadow(scene, x - facing * 150, y + 40, 300, 0.28);
 
   return createStaticObstacle(scene, x + facing * 20, y + 8, 100, 36);
 }
 
-function createTombstone(
-  scene: Phaser.Scene,
-  x: number,
-  y: number,
-  size: number,
-): Phaser.GameObjects.Rectangle {
-  const tomb = scene.add.container(x, y);
-
-  tomb.add([
-    scene.add.ellipse(2, 16, 34, 9, 0x000000, 0.5), // sombra
-    scene.add.rectangle(0, 0, 22, 30, 0x4a4652),
-    scene.add.circle(0, -15, 11, 0x4a4652),
-    scene.add.rectangle(0, -4, 12, 3, 0x2e2b34), // cruz gravada
-    scene.add.rectangle(0, -6, 3, 14, 0x2e2b34),
-  ]);
-
-  tomb.setScale(size);
-  tomb.setDepth(y + 10);
-
-  return createStaticObstacle(scene, x, y + 4 * size, 24 * size, 16 * size);
-}
-
-/** Ossos soltos (fêmur com as pontas arredondadas). */
-function createBone(
-  scene: Phaser.Scene,
-  x: number,
-  y: number,
-  size: number,
-): Phaser.GameObjects.Rectangle {
-  const bone = scene.add.container(x, y);
-  const angle = (x * 7 + y) % 60 - 30;
-
-  bone.add([
-    scene.add.rectangle(0, 0, 40, 7, BONE),
-    scene.add.circle(-20, -3, 5, BONE),
-    scene.add.circle(-20, 3, 5, BONE),
-    scene.add.circle(20, -3, 5, BONE),
-    scene.add.circle(20, 3, 5, BONE),
-  ]);
-
-  bone.setScale(size).setAngle(angle).setDepth(y + 5);
-
-  return createStaticObstacle(scene, x, y, 30 * size, 12 * size);
-}
-
-function createScatteredObstacles(
-  scene: Phaser.Scene,
-): Phaser.GameObjects.Rectangle[] {
+function createScenery(scene: Phaser.Scene): Phaser.GameObjects.Rectangle[] {
   const obstacles: Phaser.GameObjects.Rectangle[] = [];
+  const taken: { x: number; y: number; r: number }[] = [];
   const random = createSeededRandom(6271);
 
-  for (let i = 0; i < 110; i++) {
-    const x = 40 + random(GRAVEYARD_WIDTH - 80);
-    const y = 40 + random(GRAVEYARD_HEIGHT - 80);
-    const size = 0.8 + random(0.5);
-    const isTomb = random(1) < 0.6;
+  const isFree = (x: number, y: number, r: number): boolean =>
+    distanceToLine(x, y, GRAVEYARD_PATH) >= 95 + r * 0.2 && // trilha livre
+    !isInEllipse(x, y, GRAVEYARD_ARENA, 60) && // arena livre
+    !GRAVEYARD_TORCHES.some((torch) => Math.hypot(x - torch.x, y - torch.y) < 70 + r * 0.3) &&
+    Math.hypot(x - GRAVEYARD_SHRINE_POSITION.x, y - GRAVEYARD_SHRINE_POSITION.y) >= 90 + r * 0.3 &&
+    !DRAGON_SKELETONS.some((skeleton) => Math.hypot(x - skeleton.x, y - skeleton.y) < 300) &&
+    !taken.some((t) => Math.hypot(x - t.x, y - t.y) < t.r + r);
 
-    const blocked =
-      distanceToLine(x, y, GRAVEYARD_PATH) < 95 || // trilha livre
-      isInEllipse(x, y, GRAVEYARD_ARENA, 60) || // arena livre
-      GRAVEYARD_TORCHES.some(
-        (torch) => Math.hypot(x - torch.x, y - torch.y) < 70,
-      ) ||
-      Math.hypot(
-        x - GRAVEYARD_SHRINE_POSITION.x,
-        y - GRAVEYARD_SHRINE_POSITION.y,
-      ) < 90 ||
-      DRAGON_SKELETONS.some(
-        (skeleton) => Math.hypot(x - skeleton.x, y - skeleton.y) < 300,
-      );
+  const place = (count: number, r: number, build: (x: number, y: number, i: number) => void): void => {
+    for (let i = 0; i < count; i++) {
+      for (let attempt = 0; attempt < 40; attempt++) {
+        const x = 40 + random(GRAVEYARD_WIDTH - 80);
+        const y = 70 + random(GRAVEYARD_HEIGHT - 100);
 
-    if (!blocked) {
-      obstacles.push(
-        isTomb
-          ? createTombstone(scene, x, y, size)
-          : createBone(scene, x, y, size),
-      );
+        if (isFree(x, y, r)) {
+          taken.push({ x, y, r });
+          build(x, y, i);
+          break;
+        }
+      }
     }
-  }
+  };
+
+  // Pilares quebrados, de uma construção antiga.
+  place(8, 56, (x, y, i) => {
+    addShadow(scene, x + 3, y - 2, 56);
+    registerOccluder(scene, addProp(scene, "graveyard-pillars", i % 2, x, y, "column"));
+    obstacles.push(createStaticObstacle(scene, x, y - 7, 38, 14));
+  });
+
+  // Árvores mortas.
+  place(14, 60, (x, y, i) => {
+    addShadow(scene, x + 3, y - 1, 50);
+    registerOccluder(scene, addProp(scene, "graveyard-trees", i % 4, x, y, "deadTree"));
+    obstacles.push(createStaticObstacle(scene, x, y - 6, 18, 12));
+  });
+
+  // Túmulos.
+  place(46, 44, (x, y, i) => {
+    addShadow(scene, x + 2, y - 2, 44);
+    addProp(scene, "graveyard-tombs", i % 5, x, y, "rock");
+    obstacles.push(createStaticObstacle(scene, x, y - 6, 28, 12));
+  });
+
+  // Ossos (com colisão leve) e flores espectrais (sem colisão).
+  place(26, 36, (x, y, i) => {
+    addProp(scene, "graveyard-bones", i % 3, x, y, "rubble");
+    obstacles.push(createStaticObstacle(scene, x, y - 4, 40, 10));
+  });
+
+  place(18, 34, (x, y, i) => {
+    addProp(scene, "graveyard-blooms", i % 3, x, y, "mushrooms");
+    addGlow(scene, x, y - 12, 56);
+  });
 
   return obstacles;
 }
