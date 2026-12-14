@@ -22,7 +22,6 @@ import { FEET_DEPTH_OFFSET, PIXEL_SCALE } from "../sprites/pixelSprites";
 import { createSeededRandom } from "./geometry";
 import { type ReactiveKind, registerReactive } from "./reactiveScenery";
 import { registerOccluder } from "./seeThrough";
-import { createAshfall } from "./weather";
 import { inCrater, lavaAt, nearestOnLine, rawLavaAt } from "./volcanoLayout";
 
 export interface VolcanoWorld {
@@ -61,7 +60,8 @@ export function createVolcanoWorld(scene: Phaser.Scene): VolcanoWorld {
   const sign = createSign(scene);
   const lavaLights = createLavaLife(scene);
 
-  createAshfall(scene);
+  createAsh(scene);
+
 
   return { obstacles, sign, lavaLights };
 }
@@ -203,10 +203,6 @@ function createScenery(scene: Phaser.Scene): Phaser.GameObjects.Rectangle[] {
   });
   place(8, 34, (x, y, i) => {
     addProp(scene, "volcano-bones", i % 2, x, y);
-  });
-  place(16, 30, (x, y, i) => {
-    addProp(scene, "volcano-fungus", i % 3, x, y, "mushrooms");
-    addGlow(scene, x, y - 8, 0xff7a2a, 40);
   });
   place(7, 50, (x, y) => {
     addProp(scene, "volcano-vent", 0, x, y);
@@ -361,6 +357,64 @@ function createLavaLife(scene: Phaser.Scene): { x: number; y: number; radius: nu
   });
 
   return lights;
+}
+
+/**
+ * Cinza caindo em quadradinhos de pixel (cinza e cinza-arroxeado, sem brasas
+ * laranja), com rajadas de vento que empurram tudo para o lado de tempos em tempos.
+ */
+function createAsh(scene: Phaser.Scene): void {
+  const key = "volcano-ash-pixel";
+
+  if (!scene.textures.exists(key)) {
+    const g = scene.make.graphics({ x: 0, y: 0 }, false);
+
+    g.fillStyle(0xffffff, 1);
+    g.fillRect(0, 0, PIXEL_SCALE, PIXEL_SCALE);
+    g.generateTexture(key, PIXEL_SCALE, PIXEL_SCALE);
+    g.destroy();
+  }
+
+  // A cinza vive no mundo (não na tela): cai de cima do mapa até embaixo, e a
+  // câmera passa por ela, como a neve e a chuva das outras fases.
+  const ash = scene.add
+    .particles(0, 0, key, {
+      x: { min: -40, max: VOLCANO_WIDTH + 40 },
+      y: -10,
+      lifespan: 32000,
+      speedY: { min: 32, max: 62 },
+      speedX: { min: -24, max: 14 },
+      scale: { min: 1, max: 2.2 },
+      alpha: { start: 0.95, end: 0.35 },
+      tint: [0xc2b6c0, 0xa89ca8, 0xd6cad2, 0x8e8290],
+      frequency: 38,
+      quantity: 1,
+    })
+    .setDepth(2640);
+
+  // Já começa com o mapa cheio de cinza (sem esperar ela cair).
+  ash.fastForward(30000);
+
+  // Rajadas de vento: a cinza acelera para o lado e depois se acalma.
+  scene.time.addEvent({
+    delay: 6000,
+    loop: true,
+    callback: () => {
+      const gust = 90 + Math.random() * 90;
+
+      scene.tweens.addCounter({
+        from: 0,
+        to: 1,
+        duration: 2600,
+        yoyo: true,
+        onUpdate: (tween) => {
+          const k = tween.getValue() ?? 0;
+
+          ash.setConfig({ speedX: { min: -22 - gust * k, max: 14 - gust * 0.4 * k } });
+        },
+      });
+    },
+  });
 }
 
 function createSign(scene: Phaser.Scene): Phaser.GameObjects.Text {

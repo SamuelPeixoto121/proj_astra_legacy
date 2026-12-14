@@ -80,7 +80,6 @@ export function volcanoGround(): PixelCanvas {
     else if (edge[i]) c.set(x, y, ASHBROWN.edge);
   }
   for (let n = 0; n < 900; n++) { const x = Math.floor(rnd() * W), y = Math.floor(rnd() * H), i = y * W + x; if (trail[i] && !lava[i]) { c.set(x, y, rnd() < 0.5 ? ASHBROWN.dark : ASHBROWN.pebble); if (rnd() < 0.3) c.set(x + 1, y, ASHBROWN.dark); } } // pedrinhas e pegadas
-  for (let n = 0; n < 160; n++) { const x = Math.floor(rnd() * W), y = Math.floor(rnd() * H), i = y * W + x; if ((trail[i] || edge[i]) && !lava[i]) { c.set(x, y, EMBER.mid); c.set(x, y + 1, "#12090f"); } } // brasinhas caídas na trilha
 
   // cratera do chefe
   const cr = { x: VOLCANO_CRATER.x / S, y: VOLCANO_CRATER.y / S, rx: VOLCANO_CRATER.rx / S, ry: VOLCANO_CRATER.ry / S };
