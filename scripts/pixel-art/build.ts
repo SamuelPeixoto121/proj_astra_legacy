@@ -219,6 +219,8 @@ saveFrameSheet("citadel-statue", [citadel.statue()]);
 saveFrameSheet("citadel-props", [0, 1, 2, 3].map((i) => citadel.prop(i)));
 saveFrameSheet("citadel-castle", [citadel.castleFacade()]);
 saveFrameSheet("citadel-wall", [citadel.cityWall()]);
+saveAnimSheet("citadel-fire", [{ name: "burn", fps: 9, frames: [0, 1, 2, 3, 4, 5].map((i) => citadel.fireFrame(i, 6)) }]);
+saveAnimSheet("citadel-lamp", [{ name: "burn", fps: 7, frames: [0, 1, 2, 3].map((i) => citadel.lampFrame(i, 4)) }]);
 saveFrameSheet("graveyard-torch-unlit", [graveyard.graveTorchUnlit()]);
 saveAnimSheet("graveyard-torch", [{ name: "burn", fps: 7, frames: [0, 1, 2, 3].map(graveyard.graveTorchLit) }]);
 saveFrameSheet("swamp-ground", [swamp.swampGround()]);

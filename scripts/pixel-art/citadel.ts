@@ -432,3 +432,52 @@ export function cityWall(): PixelCanvas {
   for (let n = 0; n < 40; n++) { const y = Math.floor(hash(n, 1, 5) * H), l = 3 + Math.floor(hash(n, 2, 5) * 5); for (let k = 0; k < l; k++) c.set(2 + (k % 2) + Math.floor(hash(n, 3, 5) * 6), y + k, SOOT); } // rachaduras
   return c;
 }
+
+// ---------------------------------------------------------------- fogo e lanternas
+/** Tamanho do desenho de uma fogueira de escombros (a base fica na última linha). */
+export const CITADEL_FIRE_SIZE = { width: 36, height: 40 } as const;
+
+/** Um quadro da fogueira: brasas no chão e várias línguas de fogo balançando. */
+export function fireFrame(frame: number, frames: number): PixelCanvas {
+  const { width: W, height: H } = CITADEL_FIRE_SIZE, c = new PixelCanvas(W, H), base = H - 5, ph = (frame / frames) * Math.PI * 2;
+  // brasas e carvão no chão
+  disc(c, W / 2, base, 16, 4.5, "#1c1210"); disc(c, W / 2, base - 0.5, 14, 3.6, EMBER.dark);
+  for (let k = 0; k < 22; k++) { const x = 5 + Math.floor(hash(k, 1, 7) * 26), y = base - 3 + Math.floor(hash(k, 2, 7) * 6); const r = hash(k, 3, 7 + frame % 3); c.set(x, y, r < 0.15 ? EMBER.hot : r < 0.5 ? EMBER.light : r < 0.8 ? EMBER.mid : SOOT); }
+  // vigas e pedras queimadas no meio do fogo
+  line(c, 9, base + 1, 24, base - 3, WOOD[2]); line(c, 9, base + 2, 24, base - 2, WOOD[0]); line(c, 13, base - 2, 27, base + 1, WOOD[1]);
+  rect(c, 6, base - 1, 4, 3, STONE[1]); rect(c, 26, base - 1, 4, 3, STONE[2]); rect(c, 26, base - 1, 4, 1, STONE[3]);
+  // línguas de fogo: cada uma é uma gota que sobe e sacode de lado
+  const tongues = [{ x: 18, h: 29, w: 11, s: 0 }, { x: 11, h: 20, w: 8, s: 1.7 }, { x: 25, h: 22, w: 8, s: 3.1 }, { x: 15, h: 14, w: 6, s: 4.4 }, { x: 22, h: 13, w: 6, s: 2.3 }];
+  for (const t of tongues) {
+    const h = Math.round(t.h * (0.82 + 0.18 * Math.sin(ph + t.s)));
+    for (let r = 0; r < h; r++) {
+      const p = r / h, half = (t.w / 2) * (1 - Math.pow(p, 1.25)), sway = Math.sin(ph + t.s + r * 0.28) * 2.1 * p, y = base - 1 - r;
+      const layers: [number, number, string][] = [[1, 1, "#b8310f"], [0.78, 0.86, EMBER.mid], [0.55, 0.7, EMBER.light], [0.3, 0.5, EMBER.hot]];
+      for (const [wf, hf, col] of layers) { if (p > hf) continue; const hw = half * wf; for (let x = Math.round(t.x + sway - hw); x <= Math.round(t.x + sway + hw); x++) { if (c.get(x, y) && wf === 1 && c.get(x, y) !== "#b8310f" && hash(x, y, 4) < 0.5) continue; c.set(x, y, col); } }
+    }
+  }
+  // fagulhas subindo
+  for (let k = 0; k < 4; k++) { const t = ((frame / frames) + k * 0.25) % 1, x = 10 + Math.floor(hash(k, 5, 9) * 16) + Math.round(Math.sin(t * 6 + k) * 2), y = Math.round(base - 14 - t * 20); if (y > 0) c.set(x, y, t < 0.5 ? EMBER.hot : EMBER.light); }
+  return c;
+}
+
+/** Lanterna de rua: poste de ferro com a chama balançando dentro da lanterna. */
+export const CITADEL_LAMP_SIZE = { width: 16, height: 44 } as const;
+export function lampFrame(frame: number, frames: number): PixelCanvas {
+  const { width: W, height: H } = CITADEL_LAMP_SIZE, c = new PixelCanvas(W, H), cx = 8, ph = (frame / frames) * Math.PI * 2;
+  const IRON = ["#16131a", "#26222d", "#3c3748", "#5a5468"];
+  // base de pedra e poste
+  rect(c, 4, H - 5, 8, 4, STONE[1]); rect(c, 4, H - 5, 8, 1, STONE[3]); rect(c, 3, H - 2, 10, 2, STONE[0]);
+  for (let y = 14; y < H - 5; y++) { c.set(cx - 1, y, IRON[3]); c.set(cx, y, IRON[2]); c.set(cx + 1, y, IRON[0]); }
+  rect(c, cx - 2, H - 9, 5, 2, IRON[2]); rect(c, cx - 2, 18, 5, 1, IRON[2]);
+  // lanterna: armação, vidro com a chama e telhadinho
+  rect(c, 3, 3, 10, 12, IRON[1]); rect(c, 4, 4, 8, 10, "#2a1208"); rect(c, 3, 3, 10, 1, IRON[3]); rect(c, 3, 14, 10, 1, IRON[0]);
+  rect(c, 7, 4, 1, 10, IRON[2]); rect(c, 3, 3, 1, 12, IRON[2]);
+  const fh = 6 + Math.round(Math.sin(ph) * 1), sway = Math.round(Math.sin(ph * 2) * 1);
+  for (let r = 0; r < fh; r++) { const half = Math.max(0, 2 - Math.floor(r / 2)); for (let x = -half; x <= half; x++) c.set(cx + sway + x - (r > 3 ? 0 : 0), 13 - r, r < 2 ? EMBER.mid : r < 4 ? EMBER.light : EMBER.hot); }
+  rect(c, 6, 13, 5, 1, EMBER.mid); c.set(cx + sway, 13 - fh + 1, "#fff0b0");
+  for (let x = 2; x < 14; x++) { c.set(x, 2, IRON[2]); if (x > 3 && x < 12) c.set(x, 1, IRON[1]); }
+  c.set(cx, 0, IRON[3]); c.set(cx - 1, 1, IRON[3]);
+  outline(c, OUT);
+  return c;
+}

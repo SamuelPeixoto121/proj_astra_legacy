@@ -3455,6 +3455,34 @@
     "columns": 1,
     "anims": {}
   },
+  "citadel-fire": {
+    "file": "sprites/citadel-fire.png",
+    "frameWidth": 36,
+    "frameHeight": 40,
+    "columns": 6,
+    "anims": {
+      "burn": {
+        "row": 0,
+        "frames": 6,
+        "fps": 9,
+        "loop": true
+      }
+    }
+  },
+  "citadel-lamp": {
+    "file": "sprites/citadel-lamp.png",
+    "frameWidth": 16,
+    "frameHeight": 44,
+    "columns": 4,
+    "anims": {
+      "burn": {
+        "row": 0,
+        "frames": 4,
+        "fps": 7,
+        "loop": true
+      }
+    }
+  },
   "graveyard-torch-unlit": {
     "file": "sprites/graveyard-torch-unlit.png",
     "frameWidth": 16,

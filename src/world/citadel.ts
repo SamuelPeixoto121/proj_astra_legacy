@@ -25,12 +25,11 @@ import {
   CITADEL_WIDTH,
   CITADEL_YARDS,
 } from "../config";
-import { FEET_DEPTH_OFFSET, PIXEL_SCALE } from "../sprites/pixelSprites";
+import { FEET_DEPTH_OFFSET, PIXEL_SCALE, animKey } from "../sprites/pixelSprites";
 import { createSeededRandom, distanceToLine, isInEllipse } from "./geometry";
 import { type ReactiveKind, registerReactive } from "./reactiveScenery";
 import { registerOccluder } from "./seeThrough";
 import { createAshfall, createHeatVignette } from "./weather";
-import { addTriangle } from "../utils/shapes";
 
 export interface CitadelWorld {
   /** Obstáculos (casas, escombros, muralhas, castelo), para as colisões. */
@@ -84,12 +83,15 @@ export function createCitadelWorld(scene: Phaser.Scene): CitadelWorld {
     .setDepth(-1000);
 
   drawFires(scene);
+  drawCastleLight(scene);
 
+  const lamps = createLamps(scene);
   const obstacles = [
     ...createCastle(scene),
     ...createCityWalls(scene),
     createFountain(scene),
-    ...createScenery(scene),
+    ...lamps.obstacles,
+    ...createScenery(scene, lamps.spots),
   ];
 
   const sign = createSign(scene);
@@ -104,30 +106,227 @@ export function createCitadelWorld(scene: Phaser.Scene): CitadelWorld {
 // Fogo (o chão queimado já está no desenho do chão)
 // ---------------------------------------------------------------------------
 
-/** Chamas nos escombros: tremulam em cima do chão queimado. */
-function drawFires(scene: Phaser.Scene): void {
-  for (const fire of CITADEL_FIRES) {
-    const flames = scene.add.container(fire.x, fire.y).setDepth(fire.y + 5);
-
-    for (let i = 0; i < 5; i++) {
-      const fx = (i - 2) * fire.rx * 0.35;
-      const fy = ((i * 7) % 3 - 1) * fire.ry * 0.3;
-      const height = 18 + ((i * 5) % 3) * 6;
-
-      flames.add([
-        addTriangle(scene, [fx - 8, fy + 4, fx + 8, fy + 4, fx, fy - height], 0xff6a2a),
-        addTriangle(scene, [fx - 4, fy + 4, fx + 4, fy + 4, fx, fy - height * 0.6], 0xffc15a),
-      ]);
-    }
-
-    scene.tweens.add({
-      targets: flames,
-      scaleY: { from: 0.85, to: 1.15 },
-      duration: 240 + (fire.x % 5) * 30,
-      yoyo: true,
-      repeat: -1,
-    });
+/** Brilho redondo e macio (poucos degraus de transparência), usado para toda a luz do fogo. */
+function ensureGlowTexture(scene: Phaser.Scene): void {
+  if (scene.textures.exists("citadel-glow")) {
+    return;
   }
+
+  const size = 64;
+  const canvas = scene.textures.createCanvas("citadel-glow", size, size);
+
+  if (!canvas) {
+    return;
+  }
+
+  const ctx = canvas.getContext();
+  const mid = (size - 1) / 2;
+
+  for (let py = 0; py < size; py++) {
+    for (let px = 0; px < size; px++) {
+      const noise = (((px * 7 + py * 13) % 5) - 2) * 0.012;
+      const dist = Math.hypot(px - mid, py - mid) / mid + noise;
+
+      if (dist >= 1) {
+        continue;
+      }
+
+      const alpha = Math.round(Math.pow(1 - dist, 1.7) * 10) / 10;
+
+      if (alpha > 0) {
+        ctx.fillStyle = `rgba(255,255,255,${alpha})`;
+        ctx.fillRect(px, py, 1, 1);
+      }
+    }
+  }
+
+  canvas.refresh();
+}
+
+/** Luz que pulsa de leve, como o fogo. Fica acima de tudo, por isso ilumina também o cenário. */
+function addFireLight(
+  scene: Phaser.Scene,
+  x: number,
+  y: number,
+  size: number,
+  color: number,
+  alpha: [number, number],
+  duration = 420,
+): Phaser.GameObjects.Image {
+  const light = scene.add
+    .image(x, y, "citadel-glow")
+    .setScale(size / 64)
+    .setTint(color)
+    .setAlpha(alpha[0])
+    .setDepth(2450)
+    .setBlendMode(Phaser.BlendModes.ADD);
+
+  scene.tweens.add({
+    targets: light,
+    alpha: { from: alpha[0], to: alpha[1] },
+    scale: { from: (size / 64) * 0.94, to: (size / 64) * 1.06 },
+    duration: duration + Math.random() * 260,
+    delay: Math.random() * 400,
+    yoyo: true,
+    repeat: -1,
+    ease: "Sine.InOut",
+  });
+
+  return light;
+}
+
+/** Fogo nos escombros: chamas em pixel art, luz laranja, brasas subindo e fumaça. */
+function drawFires(scene: Phaser.Scene): void {
+  ensureGlowTexture(scene);
+
+  CITADEL_FIRES.forEach((fire, index) => {
+    const flames = scene.add
+      .sprite(fire.x, fire.y + 12, "citadel-fire", 0)
+      .setOrigin(0.5, 36 / 40)
+      .setScale(PIXEL_SCALE)
+      .setFlipX(index % 2 === 0)
+      .setDepth(fire.y + 12);
+
+    flames.play({ key: animKey("citadel-fire", "burn"), startFrame: index % 6 });
+
+    // A luz: um halo largo e laranja e um miolo amarelo, bem mais forte no centro.
+    addFireLight(scene, fire.x, fire.y - 10, fire.rx * 5.2, 0xff7a2a, [0.2, 0.32]);
+    addFireLight(scene, fire.x, fire.y - 24, fire.rx * 2.4, 0xffc15a, [0.16, 0.28], 300);
+
+    // Brasas que sobem e somem.
+    scene.time.addEvent({
+      delay: 150,
+      loop: true,
+      callback: () => {
+        const startX = fire.x + (Math.random() - 0.5) * fire.rx * 1.3;
+        const ember = scene.add
+          .rectangle(startX, fire.y - 10, PIXEL_SCALE, PIXEL_SCALE, Math.random() < 0.3 ? 0xffe9a0 : 0xff8a2a)
+          .setDepth(2455);
+
+        scene.tweens.add({
+          targets: ember,
+          x: startX + (Math.random() - 0.4) * 50,
+          y: fire.y - 60 - Math.random() * 90,
+          alpha: 0,
+          duration: 900 + Math.random() * 900,
+          ease: "Sine.Out",
+          onComplete: () => ember.destroy(),
+        });
+      },
+    });
+
+    // Fumaça escura subindo devagar.
+    scene.time.addEvent({
+      delay: 650,
+      loop: true,
+      startAt: (index * 130) % 650,
+      callback: () => {
+        const smoke = scene.add
+          .image(fire.x + (Math.random() - 0.5) * 24, fire.y - 40, "citadel-glow")
+          .setTint(0x1a1412)
+          .setScale(0.5)
+          .setAlpha(0.32)
+          .setDepth(2452);
+
+        scene.tweens.add({
+          targets: smoke,
+          x: smoke.x + 20 + Math.random() * 30,
+          y: fire.y - 150 - Math.random() * 50,
+          scale: 1.5 + Math.random() * 0.5,
+          alpha: 0,
+          duration: 2200 + Math.random() * 800,
+          ease: "Sine.Out",
+          onComplete: () => smoke.destroy(),
+        });
+      },
+    });
+  });
+}
+
+/** Luz do portão, das janelas das torres e das rachaduras do pátio (a cidade ainda arde por baixo). */
+function drawCastleLight(scene: Phaser.Scene): void {
+  ensureGlowTexture(scene);
+
+  addFireLight(scene, CITADEL_WIDTH / 2, 100, 300, 0xff6a2a, [0.2, 0.34], 520);
+
+  for (const towerX of [CITADEL_WIDTH / 2 - 261, CITADEL_WIDTH / 2 + 261]) {
+    addFireLight(scene, towerX, 48, 120, 0xff7a2a, [0.14, 0.26], 380);
+  }
+
+  for (const [x, y] of [
+    [700, 270],
+    [840, 285],
+    [900, 335],
+    [745, 380],
+  ] as const) {
+    addFireLight(scene, x, y, 150, 0xff6a2a, [0.06, 0.16], 900);
+  }
+}
+
+/**
+ * Lanternas de rua acesas, nas bordas das ruas. Devolve os pontos usados,
+ * para o resto do cenário não ficar em cima.
+ */
+function createLamps(scene: Phaser.Scene): {
+  obstacles: Phaser.GameObjects.Rectangle[];
+  spots: { x: number; y: number }[];
+} {
+  const obstacles: Phaser.GameObjects.Rectangle[] = [];
+  const spots: { x: number; y: number }[] = [];
+  let side = 1;
+
+  for (const street of STREETS) {
+    const gap = street.radius > CITADEL_ALLEY_RADIUS ? 230 : 280;
+    let walked = gap * 0.5;
+
+    for (let i = 0; i < street.points.length - 1; i++) {
+      const a = street.points[i];
+      const b = street.points[i + 1];
+      const length = Math.hypot(b.x - a.x, b.y - a.y) || 1;
+      const nx = -(b.y - a.y) / length;
+      const ny = (b.x - a.x) / length;
+
+      for (let d = walked; d < length; d += gap) {
+        const x = Math.round(a.x + ((b.x - a.x) * d) / length + nx * side * (street.radius + 10));
+        const y = Math.round(a.y + ((b.y - a.y) * d) / length + ny * side * (street.radius + 10));
+
+        side = -side;
+
+        const clear =
+          x > 90 &&
+          x < CITADEL_WIDTH - 90 &&
+          y > CASTLE_HEIGHT + 90 &&
+          y < CITADEL_HEIGHT - 60 &&
+          !isInEllipse(x, y, CITADEL_COURTYARD, 30) &&
+          distanceToStreets(x, y) > 0 &&
+          !CITADEL_FIRES.some((fire) => isInEllipse(x, y, fire, 60)) &&
+          Math.hypot(x - CITADEL_SHRINE_POSITION.x, y - CITADEL_SHRINE_POSITION.y) > 80 &&
+          Math.hypot(x - CITADEL_RETURN_PORTAL_POSITION.x, y - CITADEL_RETURN_PORTAL_POSITION.y) > 90 &&
+          !spots.some((spot) => Math.hypot(x - spot.x, y - spot.y) < 150);
+
+        if (!clear) {
+          continue;
+        }
+
+        spots.push({ x, y });
+        addShadow(scene, x + 3, y - 2, 34);
+
+        const lamp = scene.add
+          .sprite(x, y, "citadel-lamp", 0)
+          .setOrigin(0.5, 1)
+          .setScale(PIXEL_SCALE)
+          .setDepth(y + FEET_DEPTH_OFFSET);
+
+        lamp.play({ key: animKey("citadel-lamp", "burn"), startFrame: spots.length % 4 });
+        addFireLight(scene, x, y - 98, 190, 0xff9a3a, [0.14, 0.24], 360);
+        obstacles.push(createStaticObstacle(scene, x, y - 6, 16, 12));
+      }
+
+      walked = (walked + length) % gap;
+    }
+  }
+
+  return { obstacles, spots };
 }
 
 // ---------------------------------------------------------------------------
@@ -227,9 +426,12 @@ function createFountain(scene: Phaser.Scene): Phaser.GameObjects.Rectangle {
 // Casas, muros, escombros e objetos
 // ---------------------------------------------------------------------------
 
-function createScenery(scene: Phaser.Scene): Phaser.GameObjects.Rectangle[] {
+function createScenery(
+  scene: Phaser.Scene,
+  lampSpots: readonly { x: number; y: number }[],
+): Phaser.GameObjects.Rectangle[] {
   const obstacles: Phaser.GameObjects.Rectangle[] = [];
-  const taken: { x: number; y: number; w: number; h: number }[] = [];
+  const taken: { x: number; y: number; w: number; h: number }[] = lampSpots.map((spot) => ({ x: spot.x, y: spot.y, w: 36, h: 24 }));
   const random = createSeededRandom(5381);
 
   /** Pontos que precisam ficar livres: fogo, santuário, portal, inimigos, chafariz. */
@@ -393,7 +595,7 @@ function createScenery(scene: Phaser.Scene): Phaser.GameObjects.Rectangle[] {
     pieces++;
   }
 
-  // 3) Escombros espalhados (com uma colisão leve) e lanternas caídas no chão.
+  // 3) Escombros espalhados (com uma colisão leve) 
   let heaps = 0;
 
   for (let attempt = 0; attempt < 700 && heaps < 70; attempt++) {
@@ -409,22 +611,6 @@ function createScenery(scene: Phaser.Scene): Phaser.GameObjects.Rectangle[] {
 
     registerOccluder(scene, addProp(scene, "citadel-rubble", kind, x, y, "rubble"));
     obstacles.push(createStaticObstacle(scene, x, y - 7, 48, 12));
-  }
-
-  // 4) Lanternas de rua caídas, só enfeite (sem colisão).
-  let lamps = 0;
-
-  for (let attempt = 0; attempt < 200; attempt++) {
-    const x = Math.round(90 + random(CITADEL_WIDTH - 180));
-    const y = Math.round(CASTLE_HEIGHT + 90 + random(CITADEL_HEIGHT - CASTLE_HEIGHT - 130));
-    const d = distanceToStreets(x, y);
-
-    if (d < 8 || d > 70 || !fits(x, y, 50, 24, true, 4)) continue;
-
-    place(x, y, 50, 24);
-    addProp(scene, "citadel-props", 3, x, y);
-
-    if (++lamps >= 6) break;
   }
 
   return obstacles;
