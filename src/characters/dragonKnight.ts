@@ -3,7 +3,8 @@
 // vermelhos, elmo com chifres de dragão, ombreiras em forma de asa e capa
 // rasgada. Adormecido, os olhos e a gema ficam apagados. Furioso, troca para
 // a folha "dragon-knight-rage" (olhos e gema em brasa, rachaduras vermelhas).
-// A espada é um desenho num "braço" que gira para onde ele olha. Na guarda,
+// A espada é um desenho no braço dele, que gira em volta do ombro para onde ele olha;
+// o outro braço também se mexe (balança ao andar, aponta ao preparar o golpe). Na guarda,
 // a espada fica atravessada e uma aura branca aparece.
 
 import Phaser from "phaser";
@@ -13,13 +14,20 @@ import { addPixelSprite, playPixelAnim, PIXEL_SCALE } from "../sprites/pixelSpri
 export interface DragonKnightSprite extends CharacterSprite {
   /** O corpo em pixel art (para trocar de animação e de folha). */
   art: Phaser.GameObjects.Sprite;
-  /** Espada (gira conforme a direção e a pose). */
+  /** Braço da espada: gira em volta do ombro e leva a espada na mão. */
   swordArm: Phaser.GameObjects.Container;
+  /** Outro braço: balança ao andar, estende ao preparar o golpe e se cruza na guarda. */
+  offArm: Phaser.GameObjects.Container;
   /** Brilho da lâmina (acende antes de cada golpe). */
   bladeGlow: Phaser.GameObjects.Rectangle;
   /** Aura da guarda (aparece quando ele está aparando). */
   guardAura: Phaser.GameObjects.Arc;
 }
+
+/** Posição dos ombros (a partir do centro do corpo) onde os braços giram. */
+const SHOULDER = { x: 33, y: -50 };
+/** Onde a espada fica no braço (o cabo cobre a mão). */
+const SWORD_X = 24;
 
 /** Pose da espada: parada, erguida (preparando o golpe) ou em guarda. */
 export type DragonKnightPose = "idle" | "raised" | "guard";
@@ -55,19 +63,31 @@ export function createDragonKnight(
 
   playPixelAnim(art, "dormant");
 
-  // Espada num container que gira (0 rad = apontando para a direita).
-  const swordArm = scene.add.container(0, -30);
-  const bladeGlow = scene.add.rectangle(44, 0, 66, 16, 0xffffff, 0);
+  // Braços: cada um gira em volta do ombro (0 rad = apontando para a direita).
+  const offArm = scene.add.container(-SHOULDER.x, SHOULDER.y);
+
+  offArm.add(
+    scene.add.sprite(0, 0, "dragon-knight-arm", 0).setOrigin(0, 0.5).setScale(PIXEL_SCALE),
+  );
+  offArm.setRotation(Math.PI / 2 + 0.2);
+  offArm.setData("target", Math.PI / 2 + 0.2);
+
+  const swordArm = scene.add.container(SHOULDER.x, SHOULDER.y);
+  const bladeGlow = scene.add.rectangle(SWORD_X + 44, 0, 66, 16, 0xffffff, 0);
   const sword = scene.add
-    .sprite(-4, 0, "dragon-knight-sword", 0)
+    .sprite(SWORD_X, 0, "dragon-knight-sword", 0)
     .setOrigin(0, 0.5)
     .setScale(PIXEL_SCALE);
 
-  swordArm.add([bladeGlow, sword]);
-  container.add(swordArm);
+  swordArm.add([
+    bladeGlow,
+    scene.add.sprite(0, 0, "dragon-knight-arm", 0).setOrigin(0, 0.5).setScale(PIXEL_SCALE),
+    sword,
+  ]);
+  container.add([offArm, swordArm]);
   container.setDepth(y + 20);
 
-  return { container, body, art, swordArm, bladeGlow, guardAura };
+  return { container, body, art, swordArm, offArm, bladeGlow, guardAura };
 }
 
 /** Acorda (ou adormece) o Cavaleiro: olhos e gema acendem. */
@@ -115,6 +135,30 @@ export function setDragonKnightPose(
 
   stopSwordSwing(sprite);
   sprite.swordArm.setRotation(angle + offsets[pose] + wobble);
+
+  // O braço da espada fica do lado para onde ele olha; o outro, no lado oposto.
+  // (só troca de lado quando ele vira de verdade, para a espada não ficar pulando)
+  const previous = (sprite.swordArm.getData("side") as number | undefined) ?? 1;
+  const cosine = Math.cos(angle);
+  const side = Math.abs(cosine) < 0.35 ? previous : cosine >= 0 ? 1 : -1;
+
+  sprite.swordArm.setData("side", side);
+
+  sprite.swordArm.x = side * SHOULDER.x;
+
+  // Na guarda a espada fica de pé na frente do corpo, inclinada para o centro.
+  if (pose === "guard") {
+    sprite.swordArm.setRotation(-Math.PI / 2 - side * 0.3);
+  }
+
+  sprite.offArm.x = -side * SHOULDER.x;
+
+  // Para onde o outro braço vai: pendurado, apontando para o alvo ou cruzado na guarda.
+  const hang = Math.PI / 2 - side * 0.2;
+  const target =
+    pose === "raised" ? angle - side * 0.2 : pose === "guard" ? (side > 0 ? -0.35 : Math.PI + 0.35) : hang;
+
+  sprite.offArm.setData("target", target);
   sprite.bladeGlow.setFillStyle(0xffffff, pose === "raised" ? 0.7 : 0);
   sprite.guardAura.setVisible(pose === "guard");
 }
@@ -154,6 +198,21 @@ export function spawnDragonKnightEmber(
     ease: "Sine.Out",
     onComplete: () => ember.destroy(),
   });
+}
+
+/**
+ * Move o outro braço (a cada quadro): vai suave até o ângulo da pose e, se o
+ * Cavaleiro está andando, balança como num passo.
+ */
+export function tickDragonKnightArms(
+  sprite: DragonKnightSprite,
+  now: number,
+  walking: boolean,
+): void {
+  const arm = sprite.offArm;
+  const target = (arm.getData("target") as number) + (walking ? Math.sin(now / 130) * 0.3 : Math.sin(now / 700) * 0.04);
+
+  arm.setRotation(arm.rotation + Phaser.Math.Angle.Wrap(target - arm.rotation) * 0.25);
 }
 
 function stopSwordSwing(sprite: DragonKnightSprite): void {
@@ -198,8 +257,8 @@ export function swingDragonKnightSword(
         const { container } = sprite;
         const ghost = scene.add
           .sprite(
-            container.x - 4 * Math.cos(rotation),
-            container.y + arm.y - 4 * Math.sin(rotation),
+            container.x + arm.x + SWORD_X * Math.cos(rotation),
+            container.y + arm.y + SWORD_X * Math.sin(rotation),
             "dragon-knight-sword",
             0,
           )

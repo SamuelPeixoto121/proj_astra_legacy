@@ -2576,6 +2576,13 @@
     "columns": 1,
     "anims": {}
   },
+  "dragon-knight-arm": {
+    "file": "sprites/dragon-knight-arm.png",
+    "frameWidth": 11,
+    "frameHeight": 8,
+    "columns": 1,
+    "anims": {}
+  },
   "herald": {
     "file": "sprites/herald.png",
     "frameWidth": 36,

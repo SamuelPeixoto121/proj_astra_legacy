@@ -98,15 +98,6 @@ function pose(look: Look, bob: number, sway: number, awake: boolean, extra: Extr
   for (let x = 10; x < 26; x += 4) rect(c, x, y0 + 31, 1, 5, MID);
   rect(c, 10, y0 + 31, 16, 1, look.accentDark);
 
-  // Braços (manoplas).
-  for (const ax of [5, 27]) {
-    rect(c, ax, y0 + 17, 4, 12, MID);
-    rect(c, ax, y0 + 17, 1, 12, LIGHT);
-    rect(c, ax, y0 + 25, 4, 1, DARK);
-    rect(c, ax - 1, y0 + 29, 6, 4, DARK); // punho
-    rect(c, ax, y0 + 29, 4, 1, LIGHT);
-  }
-
   // Tronco.
   rect(c, 9, y0 + 13, 18, 18, MID);
   rect(c, 11, y0 + 14, 14, 11, LIGHT);
@@ -199,6 +190,17 @@ export function dragonKnightSword(): PixelCanvas {
   rect(c, 8, my + 2, 15, 1, "#8a90a0");
   rect(c, 9, my, 13, 1, "#aab0bc"); // sulco
   for (let i = 0; i < 3; i++) rect(c, 23 + i, my - 1 + (i > 1 ? 1 : 0), 1, 3 - (i > 1 ? 2 : 0), "#e4e8f0"); // ponta
+  outline(c);
+  return c;
+}
+
+/** Braço de manopla apontando para a direita; gira em volta do ombro (esquerda). */
+export function dragonKnightArm(): PixelCanvas {
+  const c = new PixelCanvas(11, 8);
+  rect(c, 0, 2, 4, 4, MID); rect(c, 0, 2, 4, 1, LIGHT); // braço
+  rect(c, 3, 1, 2, 6, DARK); rect(c, 3, 1, 2, 1, LIGHT); // cotoveleira
+  rect(c, 5, 2, 3, 4, MID); rect(c, 5, 2, 3, 1, LIGHT); // antebraço
+  rect(c, 7, 1, 3, 6, DARK); rect(c, 7, 1, 3, 1, LIGHT); rect(c, 9, 3, 1, 2, MID); // punho
   outline(c);
   return c;
 }

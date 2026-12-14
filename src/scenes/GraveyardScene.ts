@@ -71,6 +71,7 @@ import {
   setDragonKnightRage,
   spawnDragonKnightEmber,
   swingDragonKnightSword,
+  tickDragonKnightArms,
   type DragonKnightPose,
   type DragonKnightSprite,
 } from "../characters/dragonKnight";
@@ -525,6 +526,15 @@ export class GraveyardScene extends AreaScene {
     const { x, y } = this.knight.sprite.body;
     const now = this.time.now;
     const stats = DRAGON_KNIGHT_STATS;
+
+    // O outro braço acompanha o corpo (balança ao andar).
+    const knightBody = this.getPhysicsBody(this.knight.sprite);
+
+    tickDragonKnightArms(
+      this.knightSprite,
+      now,
+      this.knightState === "stalking" && Math.hypot(knightBody.velocity.x, knightBody.velocity.y) > 8,
+    );
 
     // Brasas subindo da armadura enquanto a luta rola (mais na fúria).
     if (
