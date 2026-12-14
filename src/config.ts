@@ -558,7 +558,7 @@ export const CHECKPOINTS = {
   graveyardArena: { area: "graveyard", x: 300, y: 470 },
   villageGate: { area: "forest", x: 1000, y: 990 },
   citadelEntrance: { area: "citadel", x: 800, y: 1460 },
-  citadelShrine: { area: "citadel", x: 895, y: 1070 },
+  citadelShrine: { area: "citadel", x: 945, y: 1085 },
   citadelGate: { area: "citadel", x: 800, y: 190 },
   hoardEntrance: { area: "hoard", x: 700, y: 960 },
 } as const satisfies Record<string, { area: AreaId; x: number; y: number }>;
@@ -989,12 +989,52 @@ export const ASTRAL_GATE_POSITION = { x: 1000, y: 1060 } as const;
 // fica o dragão. Fogo nos escombros queima ao pisar (rolar é seguro).
 export const CITADEL_PATH = [
   { x: 800, y: 1600 },
-  { x: 800, y: 1350 },
-  { x: 600, y: 1150 },
-  { x: 900, y: 950 },
-  { x: 700, y: 700 },
-  { x: 800, y: 450 },
+  { x: 800, y: 1440 },
+  { x: 700, y: 1310 },
+  { x: 640, y: 1190 },
+  { x: 720, y: 1080 },
+  { x: 800, y: 990 },
+  { x: 900, y: 900 },
+  { x: 1000, y: 780 },
+  { x: 930, y: 640 },
+  { x: 820, y: 520 },
   { x: 800, y: 300 },
+] as const;
+
+/** Beco do oeste: sai da avenida, passa pela capela e volta perto do pátio. */
+export const CITADEL_ALLEY_WEST = [
+  { x: 660, y: 1210 },
+  { x: 470, y: 1240 },
+  { x: 330, y: 1130 },
+  { x: 270, y: 980 },
+  { x: 340, y: 820 },
+  { x: 480, y: 660 },
+  { x: 650, y: 560 },
+  { x: 810, y: 510 },
+] as const;
+
+/** Beco do leste: sai da praça, passa pela forja e volta à avenida. */
+export const CITADEL_ALLEY_EAST = [
+  { x: 880, y: 1010 },
+  { x: 1120, y: 1050 },
+  { x: 1290, y: 960 },
+  { x: 1330, y: 800 },
+  { x: 1280, y: 660 },
+  { x: 1120, y: 600 },
+  { x: 930, y: 640 },
+] as const;
+
+/** Largura (raio) da avenida e dos becos. */
+export const CITADEL_STREET_RADIUS = 50;
+export const CITADEL_ALLEY_RADIUS = 34;
+
+/** Praça do chafariz, no meio da cidade. */
+export const CITADEL_PLAZA = { x: 800, y: 990, rx: 175, ry: 100 } as const;
+
+/** Pátios abertos nas curvas dos becos (capela e forja). */
+export const CITADEL_YARDS = [
+  { x: 285, y: 990, rx: 95, ry: 70 },
+  { x: 1320, y: 820, rx: 95, ry: 70 },
 ] as const;
 
 /** Pátio do castelo (arena de Ignis): elipse sem casas nem escombros. */
@@ -1002,34 +1042,37 @@ export const CITADEL_COURTYARD = { x: 800, y: 300, rx: 360, ry: 190 } as const;
 
 /** Fogo nos escombros (elipses): queima ao pisar. */
 export const CITADEL_FIRES = [
-  { x: 560, y: 1300, rx: 70, ry: 40 },
-  { x: 1060, y: 1160, rx: 80, ry: 45 },
-  { x: 760, y: 1060, rx: 55, ry: 32 },
-  { x: 430, y: 900, rx: 70, ry: 40 },
-  { x: 1120, y: 790, rx: 80, ry: 40 },
-  { x: 760, y: 820, rx: 60, ry: 35 },
-  { x: 540, y: 560, rx: 70, ry: 40 },
-  { x: 1070, y: 540, rx: 70, ry: 40 },
+  { x: 745, y: 1385, rx: 45, ry: 28 },
+  { x: 560, y: 1262, rx: 50, ry: 30 },
+  { x: 1000, y: 1015, rx: 55, ry: 30 },
+  { x: 330, y: 1005, rx: 50, ry: 30 },
+  { x: 1300, y: 905, rx: 55, ry: 32 },
+  { x: 1000, y: 835, rx: 50, ry: 30 },
+  { x: 540, y: 700, rx: 55, ry: 32 },
+  { x: 900, y: 590, rx: 55, ry: 30 },
 ] as const;
 
 /** Dano de pisar no fogo dos escombros (a cada invencibilidade). */
 export const CITADEL_FIRE_DAMAGE = 8;
 
 export const CITADEL_RETURN_PORTAL_POSITION = { x: 800, y: 1540 } as const;
-export const CITADEL_SHRINE_POSITION = { x: 840, y: 1060 } as const;
+export const CITADEL_SHRINE_POSITION = { x: 890, y: 1050 } as const;
+
+/** Chafariz quebrado da praça. */
+export const CITADEL_FOUNTAIN = { x: 715, y: 965 } as const;
 
 // Inimigos da Cidadela (os servos de Ignis que ainda guardam as ruínas).
 export const CITADEL_EMBER_SPAWNS = [
-  { x: 430, y: 1130 },
-  { x: 960, y: 1080 },
-  { x: 600, y: 790 },
-  { x: 1000, y: 640 },
+  { x: 650, y: 1230 },
+  { x: 1110, y: 1040 },
+  { x: 340, y: 1050 },
+  { x: 940, y: 720 },
 ] as const;
 
 export const CITADEL_WISP_SPAWNS = [
-  { x: 400, y: 1120 },
-  { x: 1200, y: 920 },
-  { x: 430, y: 640 },
+  { x: 1290, y: 830 },
+  { x: 300, y: 900 },
+  { x: 1040, y: 640 },
 ] as const;
 
 /** Portão do castelo (no topo do pátio): entrada do Salão do Tesouro. */
@@ -1135,8 +1178,8 @@ export const IGNIS_PHASES = {
 export const IGNIS_DESCENT = { shadowTime: 1600, flightTime: 1800 } as const;
 
 export const CITADEL_WOLF_SPAWNS = [
-  { x: 1180, y: 1240 },
-  { x: 900, y: 720 },
+  { x: 1190, y: 1010 },
+  { x: 480, y: 670 },
 ] as const;
 
 export const GRAVEYARD_SPECTRE_SPAWNS = [

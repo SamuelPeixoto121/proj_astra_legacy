@@ -3385,6 +3385,76 @@
     "columns": 1,
     "anims": {}
   },
+  "citadel-ground": {
+    "file": "sprites/citadel-ground.png",
+    "frameWidth": 534,
+    "frameHeight": 534,
+    "columns": 1,
+    "anims": {}
+  },
+  "citadel-houses": {
+    "file": "sprites/citadel-houses.png",
+    "frameWidth": 54,
+    "frameHeight": 48,
+    "columns": 4,
+    "anims": {}
+  },
+  "citadel-walls": {
+    "file": "sprites/citadel-walls.png",
+    "frameWidth": 38,
+    "frameHeight": 26,
+    "columns": 4,
+    "anims": {}
+  },
+  "citadel-rubble": {
+    "file": "sprites/citadel-rubble.png",
+    "frameWidth": 26,
+    "frameHeight": 14,
+    "columns": 4,
+    "anims": {}
+  },
+  "citadel-pillars": {
+    "file": "sprites/citadel-pillars.png",
+    "frameWidth": 20,
+    "frameHeight": 38,
+    "columns": 2,
+    "anims": {}
+  },
+  "citadel-fountain": {
+    "file": "sprites/citadel-fountain.png",
+    "frameWidth": 60,
+    "frameHeight": 44,
+    "columns": 1,
+    "anims": {}
+  },
+  "citadel-statue": {
+    "file": "sprites/citadel-statue.png",
+    "frameWidth": 20,
+    "frameHeight": 42,
+    "columns": 1,
+    "anims": {}
+  },
+  "citadel-props": {
+    "file": "sprites/citadel-props.png",
+    "frameWidth": 36,
+    "frameHeight": 22,
+    "columns": 4,
+    "anims": {}
+  },
+  "citadel-castle": {
+    "file": "sprites/citadel-castle.png",
+    "frameWidth": 534,
+    "frameHeight": 37,
+    "columns": 1,
+    "anims": {}
+  },
+  "citadel-wall": {
+    "file": "sprites/citadel-wall.png",
+    "frameWidth": 14,
+    "frameHeight": 534,
+    "columns": 1,
+    "anims": {}
+  },
   "graveyard-torch-unlit": {
     "file": "sprites/graveyard-torch-unlit.png",
     "frameWidth": 16,

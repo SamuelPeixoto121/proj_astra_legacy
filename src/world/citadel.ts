@@ -1,21 +1,34 @@
 // Cenário da Cidadela em Ruínas: a antiga capital de Astra, queimada por
-// Ignis. Ruas de pedra sobem do portal (embaixo) até o pátio do castelo (em
-// cima), onde o símbolo de Astra está apagado no chão. Casas desabadas e
-// queimadas, muralhas nas laterais, a fachada do castelo no alto, fogo nos
-// escombros (queima ao pisar), cinzas caindo e calor nas bordas da tela.
+// Ignis. Uma avenida torta sobe do portal (embaixo) até o pátio do castelo (em
+// cima); dois becos saem dela e passam pela capela e pela forja; no meio fica a
+// praça do chafariz quebrado. Casas queimadas, muros, escombros e estátuas
+// sem cabeça ladeiam as ruas, e o fogo nos escombros queima ao pisar.
+// O chão do mapa inteiro e todo o cenário são pixel art (scripts/pixel-art/citadel.ts).
 
 import Phaser from "phaser";
 import {
+  CITADEL_ALLEY_EAST,
+  CITADEL_ALLEY_RADIUS,
+  CITADEL_ALLEY_WEST,
   CITADEL_COURTYARD,
+  CITADEL_EMBER_SPAWNS,
   CITADEL_FIRES,
+  CITADEL_FOUNTAIN,
   CITADEL_HEIGHT,
   CITADEL_PATH,
+  CITADEL_PLAZA,
   CITADEL_RETURN_PORTAL_POSITION,
   CITADEL_SHRINE_POSITION,
+  CITADEL_STREET_RADIUS,
+  CITADEL_WISP_SPAWNS,
+  CITADEL_WOLF_SPAWNS,
   CITADEL_WIDTH,
-  TILE_SIZE,
+  CITADEL_YARDS,
 } from "../config";
+import { FEET_DEPTH_OFFSET, PIXEL_SCALE } from "../sprites/pixelSprites";
 import { createSeededRandom, distanceToLine, isInEllipse } from "./geometry";
+import { type ReactiveKind, registerReactive } from "./reactiveScenery";
+import { registerOccluder } from "./seeThrough";
 import { createAshfall, createHeatVignette } from "./weather";
 import { addTriangle } from "../utils/shapes";
 
@@ -26,27 +39,57 @@ export interface CitadelWorld {
   sign: Phaser.GameObjects.Text;
 }
 
-const STONE_DARK = 0x2e2a28;
-const STONE = 0x48413c;
-const STONE_LIGHT = 0x5e554e;
-const CHAR = 0x161210;
-const BANNER = 0x7a1c1c;
-
 /** Altura da faixa do castelo no topo do mapa (não dá para andar ali). */
-const CASTLE_HEIGHT = 110;
+const CASTLE_HEIGHT = 111;
 /** Largura das muralhas nas laterais. */
-const WALL_WIDTH = 40;
+const WALL_WIDTH = 42;
+
+/** Ruas do mapa: avenida e os dois becos (centro e raio de cada uma). */
+const STREETS = [
+  { points: CITADEL_PATH, radius: CITADEL_STREET_RADIUS },
+  { points: CITADEL_ALLEY_WEST, radius: CITADEL_ALLEY_RADIUS },
+  { points: CITADEL_ALLEY_EAST, radius: CITADEL_ALLEY_RADIUS },
+] as const;
+
+/** Tamanho dos desenhos das casas (ver scripts/pixel-art/citadel.ts) e do corpo que bloqueia. */
+const HOUSES = [
+  { wallWidth: 30, bodyHeight: 28 }, // casinha
+  { wallWidth: 28, bodyHeight: 36 }, // sobrado
+  { wallWidth: 40, bodyHeight: 22 }, // parede em L
+  { wallWidth: 46, bodyHeight: 28 }, // armazém
+] as const;
+
+/** true se o ponto está sobre o fogo dos escombros. */
+export function isOnCitadelFire(x: number, y: number): boolean {
+  return CITADEL_FIRES.some((fire) => isInEllipse(x, y, fire));
+}
+
+/** Distância do ponto até a rua mais próxima, já descontando a largura dela (negativa = em cima da rua). */
+function distanceToStreets(x: number, y: number): number {
+  let best = Infinity;
+
+  for (const street of STREETS) {
+    best = Math.min(best, distanceToLine(x, y, street.points) - street.radius);
+  }
+
+  return best;
+}
 
 export function createCitadelWorld(scene: Phaser.Scene): CitadelWorld {
-  drawGround(scene);
-  drawStreets(scene);
-  drawCourtyard(scene);
+  // O chão do mapa inteiro é uma imagem só (folha "citadel-ground").
+  scene.add
+    .image(0, 0, "citadel-ground", 0)
+    .setOrigin(0)
+    .setScale(PIXEL_SCALE)
+    .setDepth(-1000);
+
   drawFires(scene);
 
   const obstacles = [
     ...createCastle(scene),
     ...createCityWalls(scene),
-    ...createRuins(scene),
+    createFountain(scene),
+    ...createScenery(scene),
   ];
 
   const sign = createSign(scene);
@@ -57,110 +100,13 @@ export function createCitadelWorld(scene: Phaser.Scene): CitadelWorld {
   return { obstacles, sign };
 }
 
-/** true se o ponto está sobre o fogo dos escombros. */
-export function isOnCitadelFire(x: number, y: number): boolean {
-  return CITADEL_FIRES.some((fire) => isInEllipse(x, y, fire));
-}
-
 // ---------------------------------------------------------------------------
-// Chão, ruas e pátio
+// Fogo (o chão queimado já está no desenho do chão)
 // ---------------------------------------------------------------------------
 
-function drawGround(scene: Phaser.Scene): void {
-  const graphics = scene.add.graphics();
-
-  graphics.fillStyle(0x25201d, 1);
-  graphics.fillRect(0, 0, CITADEL_WIDTH, CITADEL_HEIGHT);
-
-  const colors = [0x302a26, 0x2c2622, 0x342d29, 0x29231f];
-
-  for (let y = 0; y < CITADEL_HEIGHT; y += TILE_SIZE) {
-    for (let x = 0; x < CITADEL_WIDTH; x += TILE_SIZE) {
-      const variation = (x * 3 + y * 7) % 4;
-
-      graphics.fillStyle(colors[variation], 0.95);
-      graphics.fillRect(x + 2, y + 2, TILE_SIZE - 4, TILE_SIZE - 4);
-
-      // Marcas de queimado no chão.
-      if ((x * 5 + y) % 9 === 0) {
-        graphics.fillStyle(CHAR, 0.6);
-        graphics.fillEllipse(x + 32, y + 36, 34, 14);
-      }
-    }
-  }
-}
-
-function drawStreets(scene: Phaser.Scene): void {
-  const graphics = scene.add.graphics();
-
-  const drawStreet = (width: number, color: number): void => {
-    graphics.lineStyle(width, color, 1);
-    graphics.beginPath();
-    graphics.moveTo(CITADEL_PATH[0].x, CITADEL_PATH[0].y);
-
-    for (const point of CITADEL_PATH.slice(1)) {
-      graphics.lineTo(point.x, point.y);
-    }
-
-    graphics.strokePath();
-  };
-
-  // Rua calçada: borda escura e pedras mais claras no meio.
-  drawStreet(104, 0x3a332e);
-  drawStreet(86, 0x544b44);
-  drawStreet(4, 0x6e645b);
-}
-
-function drawCourtyard(scene: Phaser.Scene): void {
-  const graphics = scene.add.graphics();
-  const { x, y, rx, ry } = CITADEL_COURTYARD;
-
-  graphics.fillStyle(0x3a332e, 1);
-  graphics.fillEllipse(x, y, rx * 2 + 30, ry * 2 + 24);
-  graphics.fillStyle(0x4e4640, 1);
-  graphics.fillEllipse(x, y, rx * 2, ry * 2);
-
-  // O símbolo de Astra (estrela de oito pontas), apagado e rachado: foi aqui
-  // que Ignis destruiu o Fragmento Central.
-  graphics.lineStyle(3, 0xb89a5a, 0.35);
-  graphics.strokeEllipse(x, y, rx * 1.1, ry * 1.1);
-
-  for (let i = 0; i < 8; i++) {
-    const angle = (Math.PI * 2 * i) / 8;
-
-    graphics.lineBetween(
-      x,
-      y,
-      x + Math.cos(angle) * rx * 0.55,
-      y + Math.sin(angle) * ry * 0.55,
-    );
-  }
-
-  // Rachaduras por cima do símbolo.
-  graphics.lineStyle(2, CHAR, 0.8);
-  graphics.lineBetween(x - 120, y - 40, x - 20, y + 10);
-  graphics.lineBetween(x - 20, y + 10, x + 60, y - 30);
-  graphics.lineBetween(x + 30, y + 60, x + 140, y + 20);
-}
-
-/** Fogo nos escombros: base queimada, chamas tremulando e brilho. */
+/** Chamas nos escombros: tremulam em cima do chão queimado. */
 function drawFires(scene: Phaser.Scene): void {
   for (const fire of CITADEL_FIRES) {
-    // Base: escombros queimados e brasas, com bordas suaves.
-    scene.add
-      .ellipse(fire.x, fire.y, fire.rx * 2.3, fire.ry * 2.3, CHAR, 0.45)
-      .setDepth(fire.y - 21);
-    scene.add
-      .ellipse(fire.x, fire.y, fire.rx * 2, fire.ry * 2, 0x3a1a12, 0.85)
-      .setDepth(fire.y - 20);
-    scene.add
-      .ellipse(fire.x, fire.y, fire.rx * 1.6, fire.ry * 1.4, 0xff5a1f, 0.35)
-      .setDepth(fire.y - 19);
-    scene.add
-      .ellipse(fire.x, fire.y, fire.rx * 0.9, fire.ry * 0.7, 0xffb347, 0.35)
-      .setDepth(fire.y - 18);
-
-    // Algumas chamas espalhadas pela área do fogo.
     const flames = scene.add.container(fire.x, fire.y).setDepth(fire.y + 5);
 
     for (let i = 0; i < 5; i++) {
@@ -185,7 +131,7 @@ function drawFires(scene: Phaser.Scene): void {
 }
 
 // ---------------------------------------------------------------------------
-// Castelo, muralhas e ruínas
+// Castelo, muralhas e chafariz
 // ---------------------------------------------------------------------------
 
 function createStaticObstacle(
@@ -201,65 +147,59 @@ function createStaticObstacle(
   return obstacle;
 }
 
-/** Fachada do castelo no topo: muralha com ameias, torres, portão e bandeiras. */
+function addShadow(scene: Phaser.Scene, x: number, y: number, width: number, alpha = 0.5): void {
+  scene.add.ellipse(x, y, width, width * 0.3, 0x000000, alpha).setDepth(1);
+}
+
+function addProp(
+  scene: Phaser.Scene,
+  sheet: string,
+  frame: number,
+  x: number,
+  y: number,
+  kind?: ReactiveKind,
+): Phaser.GameObjects.Image {
+  const image = scene.add
+    .image(x, y, sheet, frame)
+    .setOrigin(0.5, 1)
+    .setScale(PIXEL_SCALE)
+    .setDepth(y + FEET_DEPTH_OFFSET);
+
+  if (kind) registerReactive(scene, image, kind);
+
+  return image;
+}
+
+/** Fachada do castelo no topo: muralha com ameias, torres, bandeiras e o portão. */
 function createCastle(scene: Phaser.Scene): Phaser.GameObjects.Rectangle[] {
-  const castle = scene.add.container(0, 0).setDepth(CASTLE_HEIGHT);
-  const centerX = CITADEL_WIDTH / 2;
-
-  castle.add(
-    scene.add.rectangle(centerX, CASTLE_HEIGHT / 2, CITADEL_WIDTH, CASTLE_HEIGHT, STONE_DARK),
-  );
-  castle.add(
-    scene.add.rectangle(centerX, CASTLE_HEIGHT - 8, CITADEL_WIDTH, 16, STONE),
-  );
-
-  // Ameias (algumas quebradas).
-  for (let x = 20; x < CITADEL_WIDTH; x += 48) {
-    if ((x / 48) % 5 !== 3) {
-      castle.add(scene.add.rectangle(x, 8, 26, 16, STONE));
-    }
-  }
-
-  // Torres dos lados do portão.
-  for (const towerX of [centerX - 260, centerX + 260]) {
-    castle.add([
-      scene.add.rectangle(towerX, CASTLE_HEIGHT / 2 - 10, 90, CASTLE_HEIGHT + 20, STONE),
-      scene.add.rectangle(towerX, CASTLE_HEIGHT / 2 - 10, 70, CASTLE_HEIGHT, STONE_LIGHT),
-      scene.add.rectangle(towerX, 40, 14, 24, CHAR), // janela queimada
-      // Bandeira rasgada.
-      scene.add.rectangle(towerX, 74, 26, 34, BANNER),
-      addTriangle(scene, [towerX - 13, 91, towerX - 1, 91, towerX - 7, 102], BANNER),
-      addTriangle(scene, [towerX + 1, 91, towerX + 13, 91, towerX + 7, 98], BANNER),
-    ]);
-  }
-
-  // Portão principal (arco escuro, fechado).
-  castle.add([
-    scene.add.rectangle(centerX, CASTLE_HEIGHT - 30, 120, 70, STONE),
-    scene.add.rectangle(centerX, CASTLE_HEIGHT - 26, 90, 62, 0x0e0b0a),
-    scene.add.circle(centerX, CASTLE_HEIGHT - 57, 45, 0x0e0b0a),
-  ]);
+  scene.add
+    .image(0, 0, "citadel-castle", 0)
+    .setOrigin(0)
+    .setScale(PIXEL_SCALE)
+    .setDepth(CASTLE_HEIGHT);
 
   return [
-    createStaticObstacle(scene, centerX, CASTLE_HEIGHT / 2, CITADEL_WIDTH, CASTLE_HEIGHT),
+    createStaticObstacle(scene, CITADEL_WIDTH / 2, CASTLE_HEIGHT / 2, CITADEL_WIDTH, CASTLE_HEIGHT),
   ];
 }
 
-/** Muralhas da cidade nas laterais do mapa. */
+/** Muralhas da cidade nas laterais do mapa (a da direita é a da esquerda espelhada). */
 function createCityWalls(scene: Phaser.Scene): Phaser.GameObjects.Rectangle[] {
   const obstacles: Phaser.GameObjects.Rectangle[] = [];
 
+  scene.add
+    .image(0, 0, "citadel-wall", 0)
+    .setOrigin(0)
+    .setScale(PIXEL_SCALE)
+    .setDepth(CITADEL_HEIGHT);
+  scene.add
+    .image(CITADEL_WIDTH, 0, "citadel-wall", 0)
+    .setOrigin(1, 0)
+    .setScale(PIXEL_SCALE)
+    .setFlipX(true)
+    .setDepth(CITADEL_HEIGHT);
+
   for (const wallX of [WALL_WIDTH / 2, CITADEL_WIDTH - WALL_WIDTH / 2]) {
-    const wall = scene.add.container(0, 0).setDepth(CITADEL_HEIGHT);
-
-    wall.add(
-      scene.add.rectangle(wallX, CITADEL_HEIGHT / 2, WALL_WIDTH, CITADEL_HEIGHT, STONE_DARK),
-    );
-
-    for (let y = CASTLE_HEIGHT + 20; y < CITADEL_HEIGHT; y += 60) {
-      wall.add(scene.add.rectangle(wallX, y, WALL_WIDTH - 10, 26, STONE));
-    }
-
     obstacles.push(
       createStaticObstacle(scene, wallX, CITADEL_HEIGHT / 2, WALL_WIDTH, CITADEL_HEIGHT),
     );
@@ -268,107 +208,223 @@ function createCityWalls(scene: Phaser.Scene): Phaser.GameObjects.Rectangle[] {
   return obstacles;
 }
 
-/** Casa desabada: paredes de pedra, telhado caído e marcas de fogo. */
-function createRuinedHouse(
-  scene: Phaser.Scene,
-  x: number,
-  y: number,
-  width: number,
-  height: number,
-): Phaser.GameObjects.Rectangle {
-  const house = scene.add.container(x, y);
-  const halfW = width / 2;
-  const halfH = height / 2;
+/** Chafariz quebrado no meio da praça. */
+function createFountain(scene: Phaser.Scene): Phaser.GameObjects.Rectangle {
+  const { x, y } = CITADEL_FOUNTAIN;
+  // O centro da bacia (pixel 30, 23 do desenho de 60x44) fica em (x, y + 9).
+  const image = scene.add
+    .image(x, y + 9, "citadel-fountain", 0)
+    .setOrigin(0.5, 23 / 44)
+    .setScale(PIXEL_SCALE)
+    .setDepth(y + 9 + 40);
 
-  house.add([
-    scene.add.ellipse(6, halfH + 4, width + 10, 16, 0x000000, 0.45), // sombra
-    scene.add.rectangle(0, 0, width, height, STONE), // paredes
-    scene.add.rectangle(0, 2, width - 12, height - 14, 0x1d1917), // interior
-    // Telhado desabado: duas metades tortas.
-    addTriangle(scene, [-halfW, -halfH + 6, 0, -halfH + 6, -halfW * 0.4, -halfH - 22], 0x3a2420),
-    addTriangle(scene, [halfW * 0.1, -halfH + 10, halfW, -halfH + 4, halfW * 0.7, -halfH - 12], 0x3a2420),
-    // Pedaços de parede quebrada e escombros.
-    scene.add.rectangle(-halfW + 8, halfH - 10, 14, 20, STONE_LIGHT),
-    scene.add.ellipse(halfW * 0.4, halfH - 6, 26, 12, STONE_LIGHT),
-    scene.add.ellipse(-halfW * 0.2, 0, 22, 14, CHAR, 0.8), // queimado
-  ]);
+  registerOccluder(scene, image);
 
-  house.setDepth(y + halfH);
-
-  return createStaticObstacle(scene, x, y + 4, width, height - 8);
+  return createStaticObstacle(scene, x, y + 14, 150, 52);
 }
 
-/** Pilha de escombros ou coluna quebrada. */
-function createRubble(
-  scene: Phaser.Scene,
-  x: number,
-  y: number,
-  isPillar: boolean,
-): Phaser.GameObjects.Rectangle {
-  const rubble = scene.add.container(x, y);
+// ---------------------------------------------------------------------------
+// Casas, muros, escombros e objetos
+// ---------------------------------------------------------------------------
 
-  if (isPillar) {
-    rubble.add([
-      scene.add.ellipse(3, 16, 30, 9, 0x000000, 0.45),
-      scene.add.rectangle(0, 0, 18, 34, STONE_LIGHT),
-      scene.add.rectangle(0, -17, 24, 6, STONE),
-      addTriangle(scene, [-9, -20, 9, -20, 4, -30], STONE_LIGHT), // topo quebrado
-    ]);
-  } else {
-    rubble.add([
-      scene.add.ellipse(3, 10, 46, 12, 0x000000, 0.45),
-      scene.add.ellipse(-8, 2, 26, 16, STONE),
-      scene.add.ellipse(8, 4, 22, 13, STONE_LIGHT),
-      scene.add.ellipse(0, -4, 16, 10, STONE),
-    ]);
-  }
-
-  rubble.setDepth(y + 12);
-
-  return isPillar
-    ? createStaticObstacle(scene, x, y + 8, 18, 14)
-    : createStaticObstacle(scene, x, y + 2, 38, 16);
-}
-
-function createRuins(scene: Phaser.Scene): Phaser.GameObjects.Rectangle[] {
+function createScenery(scene: Phaser.Scene): Phaser.GameObjects.Rectangle[] {
   const obstacles: Phaser.GameObjects.Rectangle[] = [];
+  const taken: { x: number; y: number; w: number; h: number }[] = [];
   const random = createSeededRandom(5381);
 
-  for (let i = 0; i < 260; i++) {
-    const x = WALL_WIDTH + 50 + random(CITADEL_WIDTH - WALL_WIDTH * 2 - 100);
-    const y = CASTLE_HEIGHT + 60 + random(CITADEL_HEIGHT - CASTLE_HEIGHT - 100);
-    const kind = random(1);
-    const width = 80 + random(40);
-    const height = 56 + random(26);
-    const isHouse = kind < 0.45;
-    const margin = isHouse ? 58 + width / 2 : 62;
+  /** Pontos que precisam ficar livres: fogo, santuário, portal, inimigos, chafariz. */
+  const keepClear = [
+    ...CITADEL_FIRES.map((fire) => ({ x: fire.x, y: fire.y, r: Math.max(fire.rx, fire.ry) + 40 })),
+    { x: CITADEL_SHRINE_POSITION.x, y: CITADEL_SHRINE_POSITION.y, r: 90 },
+    { x: CITADEL_RETURN_PORTAL_POSITION.x, y: CITADEL_RETURN_PORTAL_POSITION.y, r: 120 },
+    { x: CITADEL_FOUNTAIN.x, y: CITADEL_FOUNTAIN.y + 10, r: 110 },
+    ...[...CITADEL_EMBER_SPAWNS, ...CITADEL_WISP_SPAWNS, ...CITADEL_WOLF_SPAWNS].map((spawn) => ({
+      x: spawn.x,
+      y: spawn.y,
+      r: 60,
+    })),
+  ];
 
-    const blocked =
-      distanceToLine(x, y, CITADEL_PATH) < margin || // ruas livres
-      isInEllipse(x, y, CITADEL_COURTYARD, isHouse ? 90 : 50) || // pátio livre
-      CITADEL_FIRES.some((fire) => isInEllipse(x, y, fire, isHouse ? 60 : 25)) ||
-      Math.hypot(x - CITADEL_SHRINE_POSITION.x, y - CITADEL_SHRINE_POSITION.y) < 90 ||
-      Math.hypot(
-        x - CITADEL_RETURN_PORTAL_POSITION.x,
-        y - CITADEL_RETURN_PORTAL_POSITION.y,
-      ) < 110 ||
-      // Casas não se encostam umas nas outras.
-      (isHouse &&
-        obstacles.some(
-          (other) =>
-            Math.abs(other.x - x) < (other.width + width) / 2 + 20 &&
-            Math.abs(other.y - y) < (other.height + height) / 2 + 20,
-        ));
+  /**
+   * Cabe um retângulo (x, y é o meio da base; w e h sobem a partir dali)?
+   * Fora das ruas, da praça e do pátio, longe do que precisa ficar livre, sem
+   * encostar no que já foi posto e dentro do mapa.
+   */
+  const fits = (x: number, y: number, w: number, h: number, onYards: boolean, gap = 14): boolean => {
+    const left = x - w / 2;
+    const right = x + w / 2;
+    const top = y - h;
 
-    if (blocked) {
+    if (left < 62 || right > CITADEL_WIDTH - 62 || top < CASTLE_HEIGHT + 20 || y > CITADEL_HEIGHT - 20) {
+      return false;
+    }
+
+    // Amostra a borda e o meio do retângulo contra as ruas, a praça e o pátio.
+    for (let i = 0; i <= 4; i++) {
+      for (let j = 0; j <= 3; j++) {
+        const px = left + (w * i) / 4;
+        const py = top + (h * j) / 3;
+
+        if (
+          distanceToStreets(px, py) < 22 ||
+          isInEllipse(px, py, CITADEL_COURTYARD, 40) ||
+          isInEllipse(px, py, CITADEL_PLAZA, 28) ||
+          (!onYards && CITADEL_YARDS.some((yard) => isInEllipse(px, py, yard, 20)))
+        ) {
+          return false;
+        }
+      }
+    }
+
+    if (keepClear.some((spot) => Math.hypot(x - spot.x, y - h / 2 - spot.y) < spot.r + Math.min(w, h) / 2)) {
+      return false;
+    }
+
+    return !taken.some(
+      (other) =>
+        Math.abs(other.x - x) < (other.w + w) / 2 + gap && Math.abs(other.y - other.h / 2 - (y - h / 2)) < (other.h + h) / 2 + gap,
+    );
+  };
+
+  const place = (x: number, y: number, w: number, h: number): void => {
+    taken.push({ x, y, w, h });
+  };
+
+  // 1) Casas e muros enfileirados nas bordas das ruas: é isso que desenha as quebradas.
+  let houses = 0;
+
+  for (let attempt = 0; attempt < 700 && houses < 30; attempt++) {
+    const street = STREETS[Math.floor(random(3))];
+    const index = Math.floor(random(street.points.length - 1));
+    const a = street.points[index];
+    const b = street.points[index + 1];
+    const t = random(1);
+    const px = a.x + (b.x - a.x) * t;
+    const py = a.y + (b.y - a.y) * t;
+    const length = Math.hypot(b.x - a.x, b.y - a.y) || 1;
+    const nx = -(b.y - a.y) / length;
+    const ny = (b.x - a.x) / length;
+    const side = random(1) < 0.5 ? -1 : 1;
+    const kind = Math.floor(random(4));
+    const house = HOUSES[kind];
+    const w = house.wallWidth * PIXEL_SCALE;
+    const h = house.bodyHeight * PIXEL_SCALE;
+    const offset = street.radius + 30 + random(70);
+    // O desenho é de frente: o que está mais ao norte da rua mostra a fachada para ela.
+    const x = Math.round(px + nx * side * (offset + w * Math.abs(nx) * 0.5));
+    const y = Math.round(py + ny * side * (offset + h * Math.abs(ny) * 0.5));
+
+    if (!fits(x, y, w, h, false, 18)) {
       continue;
     }
 
-    obstacles.push(
-      isHouse
-        ? createRuinedHouse(scene, x, y, width, height)
-        : createRubble(scene, x, y, kind > 0.8),
-    );
+    place(x, y, w, h);
+    houses++;
+
+    addShadow(scene, x + 6, y - 2, w + 14);
+    registerOccluder(scene, addProp(scene, "citadel-houses", kind, x, y));
+    obstacles.push(createStaticObstacle(scene, x, y - h / 2 + 4, w - 4, h - 8));
+  }
+
+  // 2) Muros baixos, colunas quebradas e estátuas, perto das ruas.
+  const wallSizes = [
+    { w: 34, h: 16 },
+    { w: 20, h: 16 },
+    { w: 36, h: 22 },
+    { w: 26, h: 18 },
+  ] as const;
+  let pieces = 0;
+
+  for (let attempt = 0; attempt < 600 && pieces < 34; attempt++) {
+    const x = Math.round(80 + random(CITADEL_WIDTH - 160));
+    const y = Math.round(CASTLE_HEIGHT + 90 + random(CITADEL_HEIGHT - CASTLE_HEIGHT - 130));
+    const nearStreet = distanceToStreets(x, y);
+
+    if (nearStreet > 150) {
+      continue;
+    }
+
+    const roll = random(1);
+
+    if (roll < 0.4) {
+      const kind = Math.floor(random(4));
+      const w = wallSizes[kind].w * PIXEL_SCALE;
+      const h = 14 * PIXEL_SCALE;
+
+      if (!fits(x, y, w, h, false)) continue;
+
+      place(x, y, w, h);
+      addShadow(scene, x + 4, y - 2, w);
+      registerOccluder(scene, addProp(scene, "citadel-walls", kind, x, y, "rubble"));
+      obstacles.push(createStaticObstacle(scene, x, y - 18, w - 6, 30));
+    } else if (roll < 0.7) {
+      const kind = random(1) < 0.55 ? 0 : 1;
+
+      if (!fits(x, y, 42, 20, false)) continue;
+
+      place(x, y, 42, 20);
+      addShadow(scene, x + 3, y - 2, 56);
+      registerOccluder(scene, addProp(scene, "citadel-pillars", kind, x, y, "column"));
+      obstacles.push(createStaticObstacle(scene, x, y - 7, 34, 14));
+    } else if (roll < 0.8) {
+      if (!fits(x, y, 46, 26, false)) continue;
+
+      place(x, y, 46, 26);
+      addShadow(scene, x + 3, y - 2, 56);
+      registerOccluder(scene, addProp(scene, "citadel-statue", 0, x, y, "column"));
+      obstacles.push(createStaticObstacle(scene, x, y - 10, 36, 18));
+    } else {
+      const kind = Math.floor(random(3));
+      const sizes = [
+        { w: 100, h: 44 },
+        { w: 76, h: 40 },
+        { w: 64, h: 44 },
+      ] as const;
+      const { w, h } = sizes[kind];
+
+      if (!fits(x, y, w, h, true)) continue;
+
+      place(x, y, w, h);
+      addShadow(scene, x + 3, y - 2, w);
+      registerOccluder(scene, addProp(scene, "citadel-props", kind, x, y));
+      obstacles.push(createStaticObstacle(scene, x, y - h / 2 + 4, w - 10, h - 16));
+    }
+
+    pieces++;
+  }
+
+  // 3) Escombros espalhados (com uma colisão leve) e lanternas caídas no chão.
+  let heaps = 0;
+
+  for (let attempt = 0; attempt < 700 && heaps < 70; attempt++) {
+    const x = Math.round(70 + random(CITADEL_WIDTH - 140));
+    const y = Math.round(CASTLE_HEIGHT + 60 + random(CITADEL_HEIGHT - CASTLE_HEIGHT - 100));
+
+    if (!fits(x, y, 60, 24, true, 6)) continue;
+
+    place(x, y, 60, 24);
+    heaps++;
+
+    const kind = Math.floor(random(4));
+
+    registerOccluder(scene, addProp(scene, "citadel-rubble", kind, x, y, "rubble"));
+    obstacles.push(createStaticObstacle(scene, x, y - 7, 48, 12));
+  }
+
+  // 4) Lanternas de rua caídas, só enfeite (sem colisão).
+  let lamps = 0;
+
+  for (let attempt = 0; attempt < 200; attempt++) {
+    const x = Math.round(90 + random(CITADEL_WIDTH - 180));
+    const y = Math.round(CASTLE_HEIGHT + 90 + random(CITADEL_HEIGHT - CASTLE_HEIGHT - 130));
+    const d = distanceToStreets(x, y);
+
+    if (d < 8 || d > 70 || !fits(x, y, 50, 24, true, 4)) continue;
+
+    place(x, y, 50, 24);
+    addProp(scene, "citadel-props", 3, x, y);
+
+    if (++lamps >= 6) break;
   }
 
   return obstacles;
