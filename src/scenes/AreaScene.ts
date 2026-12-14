@@ -466,6 +466,7 @@ export abstract class AreaScene extends Phaser.Scene {
   /** Volta o estado da cena ao inicial (a cena é reaproveitada ao reabrir). */
   private resetSceneState(): void {
     this.playerFrozen = false;
+    this.data.set("cutscene", false);
     this.lastBurnEffectAt = 0;
     this.burnHintShown = false;
     this.enemies = [];
@@ -2040,7 +2041,8 @@ export abstract class AreaScene extends Phaser.Scene {
 
     // Esc (ou Menu no toque): abre o menu de pausa. Nas telas de
     // vitória/derrota, vai direto para a tela inicial (como está escrito nelas).
-    if (this.justPressed(this.titleKey, "pause")) {
+    // (Durante uma cutscene o Esc serve para pulá-la, não para pausar.)
+    if (this.justPressed(this.titleKey, "pause") && this.data.get("cutscene") !== true) {
       if (this.gameOver) {
         this.goToTitle();
       } else {

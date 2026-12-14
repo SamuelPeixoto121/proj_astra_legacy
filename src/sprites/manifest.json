@@ -2913,6 +2913,58 @@
       }
     }
   },
+  "ceremony-crystals": {
+    "file": "sprites/ceremony-crystals.png",
+    "frameWidth": 24,
+    "frameHeight": 34,
+    "columns": 5,
+    "anims": {
+      "shine-ruins": {
+        "row": 0,
+        "frames": 5,
+        "fps": 6,
+        "loop": true
+      },
+      "shine-swamp": {
+        "row": 1,
+        "frames": 5,
+        "fps": 6,
+        "loop": true
+      },
+      "shine-peaks": {
+        "row": 2,
+        "frames": 5,
+        "fps": 6,
+        "loop": true
+      },
+      "shine-volcano": {
+        "row": 3,
+        "frames": 5,
+        "fps": 6,
+        "loop": true
+      },
+      "shine-graveyard": {
+        "row": 4,
+        "frames": 5,
+        "fps": 6,
+        "loop": true
+      }
+    }
+  },
+  "elder-raise": {
+    "file": "sprites/elder-raise.png",
+    "frameWidth": 30,
+    "frameHeight": 30,
+    "columns": 4,
+    "anims": {
+      "raise": {
+        "row": 0,
+        "frames": 4,
+        "fps": 4,
+        "loop": true
+      }
+    }
+  },
   "items": {
     "file": "sprites/items.png",
     "frameWidth": 16,

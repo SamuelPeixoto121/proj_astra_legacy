@@ -436,12 +436,26 @@ export class ForestScene extends AreaScene {
 
     audio.play("fragment");
 
-    playFragmentCeremony(this, x, y, ASTRAL_GATE_POSITION, () => {
-      openPortal(this, this.astralGate, true);
-      audio.play("shrine");
-      this.updateQuestDisplay();
-      this.statusText.setText(this.t(TEXTS.chapter6.gateOpened));
-    });
+    playFragmentCeremony(
+      this,
+      x,
+      y,
+      ASTRAL_GATE_POSITION,
+      () => {
+        openPortal(this, this.astralGate, true);
+        audio.play("shrine");
+        this.updateQuestDisplay();
+        this.statusText.setText(this.t(TEXTS.chapter6.gateOpened));
+      },
+      {
+        elder: this.elder.container,
+        follow: this.player.body,
+        freeze: (frozen) => {
+          this.playerFrozen = frozen;
+        },
+        skipLabel: this.t(TEXTS.hints.skipCutscene),
+      },
+    );
   }
 
   /** Depois da conversa da volta (Capítulo 5), o Ancião rompe o selo. */

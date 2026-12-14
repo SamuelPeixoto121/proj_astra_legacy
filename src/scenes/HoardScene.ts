@@ -1226,14 +1226,21 @@ export class HoardScene extends AreaScene {
 
     // Os cinco fragmentos se unem onde Ignis caiu.
     this.time.delayedCall(2300, () => {
-      playFragmentCeremony(this, IGNIS_LANDING.x, IGNIS_LANDING.y, IGNIS_LANDING, () => {
-        this.placeCentralFragment(true);
-        audio.play("fragment");
-        audio.play("victory");
-        this.cameras.main.flash(1200, 255, 245, 210);
+      playFragmentCeremony(
+        this,
+        IGNIS_LANDING.x,
+        IGNIS_LANDING.y,
+        IGNIS_LANDING,
+        () => {
+          this.placeCentralFragment(true);
+          audio.play("fragment");
+          audio.play("victory");
+          this.cameras.main.flash(1200, 255, 245, 210);
 
-        this.time.delayedCall(3000, () => this.startEnding());
-      });
+          this.time.delayedCall(3000, () => this.startEnding());
+        },
+        { skipLabel: this.t(TEXTS.hints.skipCutscene) },
+      );
     });
   }
 

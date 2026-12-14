@@ -451,6 +451,10 @@ export const TEXTS = {
   hints: {
     talk: { pt: "E  •  Conversar", en: "E  •  Talk" },
     continue: { pt: "E  •  Continuar", en: "E  •  Continue" },
+    skipCutscene: {
+      pt: "ENTER, ESPAÇO OU ESC  •  PULAR",
+      en: "ENTER, SPACE OR ESC  •  SKIP",
+    },
     /** Depois de derrotar o lobo da missão (o comum só diz "derrotado"). */
     wolfQuestDone: {
       pt: "LOBO DERROTADO! VOLTE AO ANCIÃO.",

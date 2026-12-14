@@ -17,6 +17,7 @@ import {
 } from "./animations.ts";
 import { emberAnims } from "./ember.ts";
 import { spectreAnims } from "./spectre.ts";
+import { crystalAnims, elderRaiseAnims } from "./ceremony.ts";
 import { dragonKnightAnims, dragonKnightRageAnims, dragonKnightSword, dragonKnightArm } from "./dragonKnight.ts";
 import { heraldAnims, heraldRageAnims } from "./herald.ts";
 import * as props from "./props.ts";
@@ -53,7 +54,7 @@ type SheetInfo = {
 };
 
 const manifest: Record<string, SheetInfo> = {};
-const LOOPING = new Set(["idle", "walk", "guard", "guardwalk", "dormant", "cast", "summon", "fan", "charge", "burn", "shine", "spin", "dizzy"]);
+const LOOPING = new Set(["idle", "walk", "guard", "guardwalk", "dormant", "cast", "summon", "fan", "charge", "burn", "raise", "shine", "spin", "dizzy"]);
 
 /** Junta as animações numa folha: uma linha por animação. */
 function saveAnimSheet(key: string, anims: Anim[]): void {
@@ -120,6 +121,8 @@ saveAnimSheet("frost-spirit", frost.spiritAnims());
 saveAnimSheet("frost-shard", [{ name: "idle", fps: 1, frames: [iceShard()] }]);
 saveAnimSheet("kael", kaelAnims());
 saveAnimSheet("elder", elderAnims());
+saveAnimSheet("ceremony-crystals", crystalAnims());
+saveAnimSheet("elder-raise", elderRaiseAnims());
 
 // Ícones na mesma ordem de ITEM_ICON_FRAMES (src/sprites/pixelSprites.ts).
 saveFrameSheet("items", [
