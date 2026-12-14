@@ -175,6 +175,13 @@ type DialogueSource = () => { name: string; lines: string[] };
 const BURN_EFFECT_INTERVAL = 140;
 const BURN_COLOR = 0xff7a2a;
 
+/** Arco do golpe de espada e do escudo (cosseno do meio-ângulo): o desenho usa o mesmo arco. */
+const MELEE_CONE_DOT = 0.25; // ~75°: 150° no total
+const GUARD_HALF_ARC = 1.1; // rad (~63°): 126° no total
+const GUARD_CONE_DOT = Math.cos(GUARD_HALF_ARC);
+/** Depois de defender um golpe, o herói só fica invulnerável por este tempo (ms). */
+const BLOCK_INVULNERABILITY = 350;
+
 export abstract class AreaScene extends Phaser.Scene {
   protected abstract readonly areaId: AreaId;
   protected abstract readonly worldWidth: number;
@@ -248,6 +255,8 @@ export abstract class AreaScene extends Phaser.Scene {
   /** Mão do próximo soco (alterna entre 1 e -1). */
   private punchSide: 1 | -1 = 1;
   private lastDamageAt = -10000;
+  /** Quanto tempo (ms) o último dano deixa o herói invulnerável: defender dura menos. */
+  private damageWindow: number = PLAYER_STATS.invulnerabilityTime;
   private lastDrinkAt = -10000;
   private victory = false;
 
@@ -1223,14 +1232,15 @@ export abstract class AreaScene extends Phaser.Scene {
       progress.equipped.weapon === null ? 0.7 : 1,
     );
 
-    const deflected = this.deflectProjectiles();
-    const target = this.findEnemyInFront();
+    this.deflectProjectiles();
 
-    if (target) {
+    // A espada acerta todos os inimigos no arco (até 3, os mais próximos);
+    // o chefe também pode ser atingido no mesmo golpe.
+    for (const target of this.findEnemiesInFront(3)) {
       this.hitEnemy(target);
-    } else {
-      this.attackSpecialTarget();
     }
+
+    this.attackSpecialTarget();
   }
 
   /** Golpe de espada ou, sem arma, soco (alternando as mãos). */
@@ -1397,13 +1407,12 @@ export abstract class AreaScene extends Phaser.Scene {
     const facingDot =
       (dx / distance) * this.facingX + (dy / distance) * this.facingY;
 
-    return facingDot >= 0.2;
+    return facingDot >= MELEE_CONE_DOT;
   }
 
-  /** O inimigo comum mais próximo que a espada consegue acertar. */
-  private findEnemyInFront(): Enemy | undefined {
-    let closest: Enemy | undefined;
-    let closestDistance = Infinity;
+  /** Os inimigos comuns que a espada consegue acertar, do mais próximo ao mais distante. */
+  private findEnemiesInFront(max: number): Enemy[] {
+    const found: { enemy: Enemy; distance: number }[] = [];
 
     for (const enemy of this.enemies) {
       if (enemy.defeated) continue;
@@ -1414,15 +1423,13 @@ export abstract class AreaScene extends Phaser.Scene {
         continue;
       }
 
-      const distance = this.distanceToPlayer(x, y);
-
-      if (distance < closestDistance) {
-        closest = enemy;
-        closestDistance = distance;
-      }
+      found.push({ enemy, distance: this.distanceToPlayer(x, y) });
     }
 
-    return closest;
+    return found
+      .sort((a, b) => a.distance - b.distance)
+      .slice(0, max)
+      .map((entry) => entry.enemy);
   }
 
   private hitEnemy(enemy: Enemy): void {
@@ -1787,15 +1794,16 @@ export abstract class AreaScene extends Phaser.Scene {
       this.gameOver ||
       this.arenaBossDown ||
       this.isRolling() ||
-      this.time.now - this.lastDamageAt < PLAYER_STATS.invulnerabilityTime
+      this.time.now - this.lastDamageAt < this.damageWindow
     ) {
       return;
     }
 
-    this.lastDamageAt = this.time.now;
-    this.bossFightHits += 1;
-    audio.play("hurt");
+    const blocked = this.blockReduction(source);
 
+    this.lastDamageAt = this.time.now;
+    this.damageWindow = blocked > 0 ? BLOCK_INVULNERABILITY : PLAYER_STATS.invulnerabilityTime;
+    this.bossFightHits += 1;
     // A armadura reduz o dano (mínimo de 1); no Novo Jogo+ tudo dói mais.
     let amount = Math.max(
       1,
@@ -1804,26 +1812,29 @@ export abstract class AreaScene extends Phaser.Scene {
       ),
     );
 
-    // Defesa (botão direito): golpe vindo da frente perde 70% do dano; golpe
-    // sem direção (área, chão) perde 40%; fogo e lava não podem ser defendidos.
-    if (this.isGuarding() && source !== "unblockable") {
-      let reduction = 0.4;
+    if (blocked > 0) {
+      // Defendeu: o escudo segura o golpe, sem piscar nem som de dor.
+      amount = Math.max(1, Math.round(amount * (1 - blocked)));
+      audio.play("block");
 
-      if (source) {
-        const dx = source.x - this.player.body.x;
-        const dy = source.y - this.player.body.y;
-        const length = Math.hypot(dx, dy) || 1;
-        const front = (dx / length) * this.facingX + (dy / length) * this.facingY;
+      const { x, y } = this.player.body;
+      const shieldX = x + this.facingX * 24;
+      const shieldY = y - 8 + this.facingY * 24;
 
-        reduction = front >= 0 ? 0.7 : 0;
+      createImpactEffect(this, shieldX, shieldY, 0xd8f2ff, 9, 22);
+      showDamageNumber(this, x, y - 22, amount, "#9fd3ff");
+      this.cameras.main.shake(60, 0.002);
+      this.playerHealth = Math.max(0, this.playerHealth - amount);
+      this.drawHud();
+
+      if (this.playerHealth <= 0) {
+        this.killPlayer();
       }
 
-      if (reduction > 0) {
-        amount = Math.max(1, Math.round(amount * (1 - reduction)));
-        audio.play("block");
-        createImpactEffect(this, this.player.body.x + this.facingX * 22, this.player.body.y - 8 + this.facingY * 22, 0xd8f2ff, 7, 18);
-      }
+      return;
     }
+
+    audio.play("hurt");
 
     const { container } = this.player;
 
@@ -1849,17 +1860,44 @@ export abstract class AreaScene extends Phaser.Scene {
       });
     }
 
-    if (this.playerHealth <= 0 && isArenaActive()) {
+    if (this.playerHealth <= 0) {
+      this.killPlayer();
+    }
+  }
+
+  /** O herói ficou sem vida: fim da Arena ou volta ao checkpoint. */
+  private killPlayer(): void {
+    if (isArenaActive()) {
       this.showArenaResult(false);
       return;
     }
 
-    if (this.playerHealth <= 0) {
-      // Ao voltar ao checkpoint, o herói tem as poções recarregadas.
-      progress.potions = POTION_STATS.max;
-      saveProgress();
-      this.showGameOver(false);
+    // Ao voltar ao checkpoint, o herói tem as poções recarregadas.
+    progress.potions = POTION_STATS.max;
+    saveProgress();
+    this.showGameOver(false);
+  }
+
+  /**
+   * Quanto do dano o escudo segura (0 = nada). Golpe de frente, dentro do
+   * arco azul: 70%; golpe sem direção (área, chão): 40%; de lado ou de costas
+   * e fogo/lava: 0.
+   */
+  private blockReduction(source?: { x: number; y: number } | "unblockable"): number {
+    if (!this.isGuarding() || source === "unblockable") {
+      return 0;
     }
+
+    if (!source) {
+      return 0.4;
+    }
+
+    const dx = source.x - this.player.body.x;
+    const dy = source.y - this.player.body.y;
+    const length = Math.hypot(dx, dy) || 1;
+    const front = (dx / length) * this.facingX + (dy / length) * this.facingY;
+
+    return front >= GUARD_CONE_DOT ? 0.7 : 0;
   }
 
   /** Para o movimento e desliga a física de um personagem derrotado. */
@@ -2220,11 +2258,11 @@ export abstract class AreaScene extends Phaser.Scene {
     g.clear().setDepth(y + 60);
     g.lineStyle(PIXEL_SCALE, 0xbfe6ff, pulse + 0.3);
     g.beginPath();
-    g.arc(x, y - 8, 30, angle - 1.0, angle + 1.0, false);
+    g.arc(x, y - 8, 30, angle - GUARD_HALF_ARC, angle + GUARD_HALF_ARC, false);
     g.strokePath();
     g.lineStyle(PIXEL_SCALE, 0x6aa8e8, pulse);
     g.beginPath();
-    g.arc(x, y - 8, 25, angle - 0.8, angle + 0.8, false);
+    g.arc(x, y - 8, 25, angle - (GUARD_HALF_ARC - 0.2), angle + (GUARD_HALF_ARC - 0.2), false);
     g.strokePath();
   }
 

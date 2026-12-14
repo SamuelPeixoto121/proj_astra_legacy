@@ -39,10 +39,11 @@ export function createSlashEffect(
   const points: Phaser.Math.Vector2[] = [];
 
   for (let i = 0; i <= 12; i++) {
-    const angle = -1.05 + (2.1 * i) / 12;
+    // Mesmo arco que a espada acerta (±75°), um pouco maior que antes.
+    const angle = -1.3 + (2.6 * i) / 12;
 
     points.push(
-      new Phaser.Math.Vector2(Math.cos(angle) * 27, Math.sin(angle) * 27),
+      new Phaser.Math.Vector2(Math.cos(angle) * 36, Math.sin(angle) * 36),
     );
   }
 
