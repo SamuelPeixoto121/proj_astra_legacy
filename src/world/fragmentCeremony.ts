@@ -234,12 +234,17 @@ export function playFragmentCeremony(
   });
 
   // --- Os cristais -----------------------------------------------------------------
+  ensurePixelLightTextures(scene);
+
   const orbit = { radius: ORBIT_RADIUS, angle: -Math.PI / 2, spin: 0, squash: 0.55 };
 
   const crystals = CRYSTALS.map(({ name, color }) => {
     const container = track(scene.add.container(centerX, centerY).setDepth(DEPTH_FX + 2));
     const glow = scene.add
-      .circle(0, 0, 30, color, 0.35)
+      .image(0, 0, "ceremony-orb")
+      .setScale(PIXEL_SCALE * 5)
+      .setTint(color)
+      .setAlpha(0.4)
       .setBlendMode(Phaser.BlendModes.ADD);
     const sprite = scene.add.sprite(0, 0, "ceremony-crystals", 0).setScale(CRYSTAL_SCALE);
 
@@ -267,12 +272,16 @@ export function playFragmentCeremony(
 
   const crystalFlash = (cx: number, cy: number, color: number): void => {
     const ring = track(
-      scene.add.circle(cx, cy, 14).setStrokeStyle(4, color, 0.95).setDepth(DEPTH_FX + 1),
+      scene.add
+        .image(cx, cy, "ceremony-ring")
+        .setScale(PIXEL_SCALE * 0.4)
+        .setTint(color)
+        .setDepth(DEPTH_FX + 1),
     );
 
     scene.tweens.add({
       targets: ring,
-      scale: 4,
+      scale: PIXEL_SCALE * 1.6,
       alpha: 0,
       duration: 600,
       ease: "Quad.Out",
@@ -339,8 +348,10 @@ export function playFragmentCeremony(
   });
 
   // Rastro de luz: cópias fracas dos cristais que somem.
+  let trailOn = true;
+
   every(45, () => {
-    if (orbit.spin < 0.08) {
+    if (!trailOn || orbit.spin < 0.08) {
       return;
     }
 
@@ -351,7 +362,7 @@ export function playFragmentCeremony(
 
       const ghost = track(
         scene.add
-          .circle(crystal.container.x, crystal.container.y, 7 + orbit.spin * 6, crystal.color, 0.45)
+          .rectangle(crystal.container.x, crystal.container.y, PIXEL_SCALE * 3, PIXEL_SCALE * 3, crystal.color, 0.5)
           .setDepth(DEPTH_FX + 1)
           .setBlendMode(Phaser.BlendModes.ADD),
       );
@@ -369,25 +380,22 @@ export function playFragmentCeremony(
   // --- Esfera de luz no centro (cresce enquanto os cristais se fecham) -------------
   const orb = track(
     scene.add
-      .circle(centerX, centerY, 10, 0xfff4c8, 0)
+      .image(centerX, centerY, "ceremony-orb")
+      .setScale(PIXEL_SCALE)
+      .setAlpha(0)
       .setDepth(DEPTH_FX + 1)
       .setBlendMode(Phaser.BlendModes.ADD),
   );
-  const orbHalo = track(
-    scene.add
-      .circle(centerX, centerY, 24, 0xffd76a, 0)
-      .setDepth(DEPTH_FX)
-      .setBlendMode(Phaser.BlendModes.ADD),
-  );
+  // Cruz de luz divina: quatro raios retos, sem girar, para manter o pixel.
   const rays: Phaser.GameObjects.Rectangle[] = [];
 
-  for (let i = 0; i < 6; i++) {
+  for (let i = 0; i < 4; i++) {
     rays.push(
       track(
         scene.add
-          .rectangle(centerX, centerY, 4, 0, 0xfff0b0, 0.5)
+          .rectangle(centerX, centerY, PIXEL_SCALE, 0, 0xffe27a, 0.5)
           .setOrigin(0.5, 1)
-          .setRotation((Math.PI * 2 * i) / 6)
+          .setRotation((Math.PI / 2) * i)
           .setDepth(DEPTH_FX)
           .setBlendMode(Phaser.BlendModes.ADD),
       ),
@@ -395,6 +403,44 @@ export function playFragmentCeremony(
   }
 
   const orbState = { power: 0 };
+  let burstDone = false;
+
+  // Fumaça de luz: nuvenzinhas douradas que sobem e se desfazem.
+  const puff = (px: number, py: number, size: number, strength: number): void => {
+    const cloud = track(
+      scene.add
+        .image(px, py, "ceremony-orb")
+        .setScale(PIXEL_SCALE * size)
+        .setAlpha(strength)
+        .setTint(0xffe9a0)
+        .setDepth(DEPTH_FX - 1)
+        .setBlendMode(Phaser.BlendModes.ADD),
+    );
+
+    scene.tweens.add({
+      targets: cloud,
+      y: py - Phaser.Math.Between(40, 90),
+      x: px + Phaser.Math.Between(-30, 30),
+      scale: PIXEL_SCALE * size * 1.8,
+      alpha: 0,
+      duration: Phaser.Math.Between(1100, 1700),
+      ease: "Sine.Out",
+      onComplete: () => cloud.destroy(),
+    });
+  };
+
+  every(140, () => {
+    if (burstDone || orbState.power < 0.1) {
+      return;
+    }
+
+    puff(
+      centerX + Phaser.Math.Between(-28, 28),
+      centerY + Phaser.Math.Between(-14, 22),
+      Phaser.Math.FloatBetween(0.5, 0.9),
+      0.18 + orbState.power * 0.2,
+    );
+  });
 
   later(T.spinStart, () => {
     scene.tweens.add({
@@ -421,13 +467,14 @@ export function playFragmentCeremony(
 
     const power = orbState.power;
 
-    orb.setFillStyle(0xfff4c8, power * 0.9).setRadius(8 + power * 34);
-    orbHalo.setFillStyle(0xffd76a, power * 0.4).setRadius(24 + power * 60);
+    // Cresce em degraus de pixel, não suavemente.
+    if (!burstDone) {
+      orb.setAlpha(Math.min(1, power * 1.6)).setScale(PIXEL_SCALE * (0.7 + power * 1.6));
+    }
 
-    rays.forEach((ray, index) => {
-      ray.setSize(4 + power * 4, power * 150);
-      ray.setRotation((Math.PI * 2 * index) / rays.length + scene.time.now / 900);
-      ray.setFillStyle(0xfff0b0, power * 0.5);
+    rays.forEach((ray) => {
+      ray.setSize(PIXEL_SCALE * (power > 0.6 ? 2 : 1), Math.round((power * 110) / PIXEL_SCALE) * PIXEL_SCALE);
+      ray.setFillStyle(0xffe27a, Math.min(0.55, power * 0.8));
     });
 
     if (power > 0.2 && Math.random() < 0.15) {
@@ -454,13 +501,25 @@ export function playFragmentCeremony(
   });
 
   later(T.burst, () => {
+    trailOn = false;
+
     // Para a órbita: tudo vira luz.
     for (const crystal of crystals) {
       crystal.container.setVisible(false);
     }
 
-    camera.flash(700, 255, 245, 210);
-    camera.shake(450, 0.012);
+    burstDone = true;
+
+    for (let i = 0; i < 9; i++) {
+      puff(
+        centerX + Phaser.Math.Between(-50, 50),
+        centerY + Phaser.Math.Between(-30, 36),
+        Phaser.Math.FloatBetween(1, 1.8),
+        0.45,
+      );
+    }
+    camera.flash(130, 255, 226, 120, true);
+    camera.shake(260, 0.005);
     audio.play("shrine");
     audio.play("explosion");
 
@@ -468,18 +527,18 @@ export function playFragmentCeremony(
     for (let i = 0; i < 3; i++) {
       const wave = track(
         scene.add
-          .circle(centerX, centerY, 20)
-          .setStrokeStyle(6 - i * 1.5, i === 1 ? 0xffffff : 0xffd76a, 0.95)
+          .image(centerX, centerY, "ceremony-ring")
+          .setScale(PIXEL_SCALE * 0.5)
           .setDepth(DEPTH_FX + 3)
           .setBlendMode(Phaser.BlendModes.ADD),
       );
 
       scene.tweens.add({
         targets: wave,
-        scale: 12 + i * 4,
+        scale: PIXEL_SCALE * (2.4 + i * 0.8),
         alpha: 0,
         delay: i * 140,
-        duration: 900,
+        duration: 800,
         ease: "Cubic.Out",
         onComplete: () => wave.destroy(),
       });
@@ -501,7 +560,6 @@ export function playFragmentCeremony(
         x: centerX + Math.cos(angle) * distance,
         y: centerY + Math.sin(angle) * distance * 0.8,
         alpha: 0,
-        angle: Phaser.Math.Between(-180, 180),
         duration: Phaser.Math.Between(700, 1300),
         ease: "Cubic.Out",
         onComplete: () => spark.destroy(),
@@ -510,13 +568,12 @@ export function playFragmentCeremony(
 
     // A esfera estoura num clarão e some.
     scene.tweens.add({
-      targets: [orb, orbHalo],
-      scale: 3,
+      targets: [orb],
+      scale: PIXEL_SCALE * 4.5,
       alpha: 0,
-      duration: 500,
+      duration: 700,
       onComplete: () => {
         orb.setVisible(false);
-        orbHalo.setVisible(false);
       },
     });
     orbState.power = 0;
@@ -638,6 +695,76 @@ export function playFragmentCeremony(
   }
 }
 
+/** Desenha, uma vez, as texturas pixeladas da luz (disco brilhante e anel). */
+function ensurePixelLightTextures(scene: Phaser.Scene): void {
+  // Nuvem de luz: bolinha com brilho que some aos poucos, em poucos degraus de
+  // transparência (fica macia, mas ainda com cara de pixel).
+  if (!scene.textures.exists("ceremony-orb")) {
+    const size = 31;
+    const canvas = scene.textures.createCanvas("ceremony-orb", size, size);
+
+    if (canvas) {
+      const ctx = canvas.getContext();
+      const mid = (size - 1) / 2;
+
+      for (let py = 0; py < size; py++) {
+        for (let px = 0; px < size; px++) {
+          // Um pouco de ruído deixa a borda esfumaçada, sem formato certinho.
+          const noise = (((px * 7 + py * 13) % 5) - 2) * 0.03;
+          const dist = Math.hypot(px - mid, py - mid) / mid + noise;
+
+          if (dist >= 1) {
+            continue;
+          }
+
+          const strength = Math.pow(1 - dist, 1.6);
+          const alpha = Math.round(strength * 8) / 8;
+
+          if (alpha <= 0) {
+            continue;
+          }
+
+          const core = Math.max(0, 1 - dist * 2.2);
+          const red = 255;
+          const green = Math.round(208 + core * 40);
+          const blue = Math.round(80 + core * 140);
+
+          ctx.fillStyle = `rgba(${red},${green},${blue},${alpha})`;
+          ctx.fillRect(px, py, 1, 1);
+        }
+      }
+
+      canvas.refresh();
+    }
+  }
+
+  // Anel de luz: faixa macia, mais forte no meio.
+  if (!scene.textures.exists("ceremony-ring")) {
+    const size = 41;
+    const canvas = scene.textures.createCanvas("ceremony-ring", size, size);
+
+    if (canvas) {
+      const ctx = canvas.getContext();
+      const mid = (size - 1) / 2;
+
+      for (let py = 0; py < size; py++) {
+        for (let px = 0; px < size; px++) {
+          const noise = (((px * 11 + py * 5) % 5) - 2) * 0.25;
+          const dist = Math.hypot(px - mid, py - mid) + noise;
+          const band = 1 - Math.abs(dist - 18.5) / 3;
+
+          if (band > 0) {
+            ctx.fillStyle = `rgba(255,224,120,${Math.round(band * 6) / 6})`;
+            ctx.fillRect(px, py, 1, 1);
+          }
+        }
+      }
+
+      canvas.refresh();
+    }
+  }
+}
+
 /** Raio de luz do centro da cerimônia até o portal, com luz correndo por ele. */
 function shootBeam(
   scene: Phaser.Scene,
@@ -650,14 +777,28 @@ function shootBeam(
 ): void {
   const beam = track(scene.add.graphics().setDepth(DEPTH_FX + 2));
 
+  // O raio é feito de quadradinhos alinhados à grade de pixels.
   const draw = (alpha: number): void => {
+    const size = PIXEL_SCALE;
+    const dx = target.x - x;
+    const dy = target.y - y;
+    const steps = Math.max(1, Math.ceil(Math.hypot(dx, dy) / size));
+
     beam.clear();
-    beam.lineStyle(26, 0xffd76a, 0.25 * alpha);
-    beam.lineBetween(x, y, target.x, target.y);
-    beam.lineStyle(12, 0xffe9a0, 0.55 * alpha);
-    beam.lineBetween(x, y, target.x, target.y);
-    beam.lineStyle(5, 0xffffff, 0.95 * alpha);
-    beam.lineBetween(x, y, target.x, target.y);
+
+    for (let i = 0; i <= steps; i++) {
+      const px = Math.round((x + (dx * i) / steps) / size) * size;
+      const py = Math.round((y + (dy * i) / steps) / size) * size;
+
+      beam.fillStyle(0xffc93c, 0.12 * alpha);
+      beam.fillRect(px - size * 3, py - size * 3, size * 6, size * 6);
+      beam.fillStyle(0xffd34a, 0.25 * alpha);
+      beam.fillRect(px - size * 2, py - size * 2, size * 4, size * 4);
+      beam.fillStyle(0xfff0b0, 0.7 * alpha);
+      beam.fillRect(px - size, py - size, size * 2, size * 2);
+      beam.fillStyle(0xfffbe0, 0.95 * alpha);
+      beam.fillRect(px - size / 2, py - size / 2, size, size);
+    }
   };
 
   const life = { t: 0 };
@@ -677,7 +818,7 @@ function shootBeam(
   const timer = every(35, () => {
     const spark = track(
       scene.add
-        .rectangle(x, y, PIXEL_SCALE * 2, PIXEL_SCALE * 2, 0xffffff)
+        .rectangle(x, y, PIXEL_SCALE * 2, PIXEL_SCALE * 2, 0xfff6c8)
         .setDepth(DEPTH_FX + 3),
     );
 
