@@ -2512,7 +2512,10 @@ export abstract class AreaScene extends Phaser.Scene {
           enemy.strikeDirY = toY;
           body.setVelocity(0, 0);
 
-          if (pixel) playPixelAnim(pixel, "idle");
+          if (pixel) {
+            playPixelAnim(pixel, this.anims.exists(`${pixel.texture.key}:charge`) ? "charge" : "idle");
+          }
+
           break;
         }
 
@@ -2628,7 +2631,8 @@ export abstract class AreaScene extends Phaser.Scene {
     const dx = enemy.strikeDirX;
     const dy = enemy.strikeDirY;
 
-    warn.clear().setDepth(5);
+    // Quem é intangível (Espectro) avisa por cima da escuridão, para dar tempo de reagir.
+    warn.clear().setDepth(enemy.definition.ethereal ? 2701 : 5);
     warn.fillStyle(0xff3a2a, 0.12 + progress * 0.28);
     warn.beginPath();
     warn.moveTo(x - dy * width * 0.5, y + 8 + dx * width * 0.5);

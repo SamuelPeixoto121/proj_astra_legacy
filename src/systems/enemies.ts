@@ -15,6 +15,7 @@ import {
   ENEMY_WANDER,
   ICE_KNIGHT_SHIELD,
   ICE_KNIGHT_STATS,
+  SPECTRE_MELEE,
   SPECTRE_STATS,
   SPIDER_MELEE,
   SPIDER_STATS,
@@ -199,6 +200,7 @@ export const ENEMY_TYPES: Record<EnemyKind, EnemyDefinition> = {
     create: createSpectre,
     facesRight: false,
     flying: true,
+    melee: SPECTRE_MELEE,
     ethereal: true,
     colors: {
       impact: 0xd8d0ff,
@@ -206,7 +208,7 @@ export const ENEMY_TYPES: Record<EnemyKind, EnemyDefinition> = {
       healthBar: 0x9a90c4,
       death: 0xb9b0e6,
     },
-    healthBar: { width: 36, offsetY: 40 },
+    healthBar: { width: 32, offsetY: 50 },
   },
 };
 

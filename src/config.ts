@@ -890,6 +890,23 @@ export const SPECTRE_STATS = {
   wanderSpeed: 30,
 } as const;
 
+// Golpe do Espectro (mesmo sistema do lobo): flutua até o herói, PARA, ergue as
+// garras com os olhos vermelhos e uma faixa no chão (windup), investe em linha
+// reta atravessando tudo (lungeTime) e depois fica parado, vulnerável
+// (recover), antes de recuar flutuando (retreatTime). Defender corta o dano;
+// rolar desvia.
+export const SPECTRE_MELEE = {
+  windup: 620,
+  lungeTime: 300,
+  lungeSpeed: 380,
+  recover: 800,
+  startRange: 170,
+  circleDistance: 0,
+  circleTimeMin: 0,
+  circleTimeMax: 0,
+  retreatTime: 700,
+} as const;
+
 /** Até que fração do raio da luz da tocha o Espectro fica visível e tangível. */
 export const SPECTRE_REVEAL_FACTOR = 0.85;
 

@@ -2431,6 +2431,44 @@
       }
     }
   },
+  "spectre": {
+    "file": "sprites/spectre.png",
+    "frameWidth": 26,
+    "frameHeight": 32,
+    "columns": 4,
+    "anims": {
+      "idle": {
+        "row": 0,
+        "frames": 4,
+        "fps": 5,
+        "loop": true
+      },
+      "walk": {
+        "row": 1,
+        "frames": 4,
+        "fps": 7,
+        "loop": true
+      },
+      "charge": {
+        "row": 2,
+        "frames": 4,
+        "fps": 8,
+        "loop": true
+      },
+      "attack": {
+        "row": 3,
+        "frames": 2,
+        "fps": 10,
+        "loop": false
+      },
+      "hurt": {
+        "row": 4,
+        "frames": 2,
+        "fps": 10,
+        "loop": false
+      }
+    }
+  },
   "herald": {
     "file": "sprites/herald.png",
     "frameWidth": 36,
