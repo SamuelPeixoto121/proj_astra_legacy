@@ -782,9 +782,33 @@ export const HERALD_STATS = {
   summonCooldown: 10000,
   summonCount: 2,
   maxSummons: 3,
-  enragedAt: 0.5,
+  // Fases: com phase2At da vida ganha o leque de fogo e a fileira de colunas;
+  // com enragedAt fica furioso (mais colunas, ataques mais rápidos e erupções).
+  phase2At: 0.66,
+  enragedAt: 0.33,
   enragedColumnCount: 5,
   enragedCooldownFactor: 0.7,
+  // Leque de fogo: bolas de fogo em leque, com aviso em cone (fanWindup, ms).
+  fanCooldown: 5600,
+  fanCount: 3,
+  enragedFanCount: 5,
+  fanWindup: 850,
+  fanSpread: 0.3,
+  fanSpeed: 240,
+  fanRange: 760,
+  fanDamage: 14,
+  // Fileira de colunas: sobem uma depois da outra, do Arauto até o herói.
+  sweepCooldown: 7500,
+  sweepCount: 6,
+  sweepSpacing: 72,
+  sweepInterval: 140,
+  sweepWindup: 800,
+  // Erupções (só furioso): colunas surgem pela cratera, com aviso.
+  eruptionCooldown: 5200,
+  eruptionCount: 3,
+  eruptionWindup: 1100,
+  // Descanso depois de cada ataque (ms): dá tempo de contra-atacar.
+  restTime: 800,
 } as const;
 
 export const HERALD_POSITION = { x: 1700, y: 480 } as const;

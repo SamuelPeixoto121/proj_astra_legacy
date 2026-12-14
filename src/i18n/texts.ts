@@ -948,6 +948,22 @@ export const TEXTS = {
         pt: "O ARAUTO CHAMOU BRASAS VIVAS!",
         en: "THE HERALD SUMMONED LIVING EMBERS!",
       },
+      fan: {
+        pt: "LEQUE DE FOGO! DEFENDA COM O ESCUDO OU ROLE!",
+        en: "FIRE FAN! BLOCK WITH YOUR SHIELD OR ROLL!",
+      },
+      sweep: {
+        pt: "FILEIRA DE COLUNAS! SAIA DA LINHA!",
+        en: "ROW OF COLUMNS! GET OFF THE LINE!",
+      },
+      eruption: {
+        pt: "A CRATERA ENTRA EM ERUPÇÃO!",
+        en: "THE CRATER ERUPTS!",
+      },
+      phase2: {
+        pt: "O ARAUTO LIBERA UM NOVO PODER!",
+        en: "THE HERALD UNLEASHES A NEW POWER!",
+      },
       enraged: {
         pt: "O ARAUTO ESTÁ FURIOSO! O FOGO FICA MAIS FORTE!",
         en: "THE HERALD IS ENRAGED! THE FIRE GROWS STRONGER!",

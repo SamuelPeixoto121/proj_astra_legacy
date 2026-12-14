@@ -59,12 +59,16 @@ import {
 } from "../world/astralFragment";
 import {
   createHerald,
+  playHeraldAnim,
   setHeraldAwake,
+  setHeraldRage,
   type HeraldSprite,
 } from "../characters/herald";
 import {
   createDeathBurst,
   createFireColumn,
+  createConeWarning,
+  createGroundCracks,
   createImpactEffect,
   createShockwave,
   createSlamWarning,
@@ -86,6 +90,8 @@ type HeraldState =
   | "columns"
   | "nova"
   | "summoning"
+  | "fan"
+  | "sweep"
   | "defeated";
 
 /** Poça de fogo deixada por uma coluna: queima até `endsAt`. */
@@ -115,6 +121,11 @@ export class VolcanoScene extends AreaScene {
   private herald!: Boss;
   private heraldState: HeraldState = "dormant";
   private enraged = false;
+  private phase2 = false;
+  private restUntil = 0;
+  private lastFanAt = 0;
+  private lastSweepAt = 0;
+  private lastEruptionAt = 0;
   private lastColumnsAt = 0;
   private lastNovaAt = 0;
   private lastSummonAt = 0;
@@ -213,6 +224,8 @@ export class VolcanoScene extends AreaScene {
 
     this.heraldState = "dormant";
     this.enraged = false;
+    this.phase2 = false;
+    this.restUntil = 0;
     this.summons = [];
   }
 
@@ -276,9 +289,29 @@ export class VolcanoScene extends AreaScene {
       alpha: 0.26,
       flicker: true,
     }));
-    const crater: ForestLight = { x: VOLCANO_CRATER.x, y: VOLCANO_CRATER.y, color: 0xff5a1f, radius: 330, alpha: 0.2, pulse: true };
+    // A cratera brilha mais conforme a luta esquenta (fases e fúria).
+    const crater: ForestLight = {
+      x: VOLCANO_CRATER.x,
+      y: VOLCANO_CRATER.y,
+      color: 0xff5a1f,
+      radius: 330,
+      alpha: 0.2,
+      pulse: true,
+      level: () => (this.enraged ? 1.8 : this.phase2 ? 1.35 : 1),
+    };
+    // Luz do Arauto: acompanha o chefe e cresce quando ele conjura.
+    const casting = (): boolean => ["columns", "nova", "summoning", "fan", "sweep"].includes(this.heraldState);
+    const heraldLight: ForestLight = {
+      x: () => this.herald?.sprite.body.x ?? 0,
+      y: () => (this.herald?.sprite.body.y ?? 0) - 20,
+      color: 0xffa04a,
+      radius: 210,
+      alpha: 0.32,
+      flicker: true,
+      level: () => (this.heraldState === "dormant" || this.heraldState === "defeated" ? 0 : casting() ? (this.enraged ? 2 : 1.5) : 1),
+    };
 
-    createForestLighting(this, [hero, ...lava, crater], { tint: 0xb59aa8, shafts: [], canopies: false });
+    createForestLighting(this, [hero, ...lava, crater, heraldLight], { tint: 0xb59aa8, shafts: [], canopies: false });
   }
 
   /** Cinza quente do vulcão. */
@@ -418,11 +451,29 @@ export class VolcanoScene extends AreaScene {
 
         drawBossHealthBar(this.herald);
 
+        this.updateEruptions();
+
+        // Descansa um instante depois de cada ataque (dá tempo de contra-atacar).
+        if (now < this.restUntil) {
+          return;
+        }
+
         if (
           distance <= stats.novaTriggerRange &&
           now - this.lastNovaAt >= this.cooldown(stats.novaCooldown)
         ) {
           this.startNova();
+        } else if (
+          this.phase2 &&
+          distance > 130 &&
+          now - this.lastFanAt >= this.cooldown(stats.fanCooldown)
+        ) {
+          this.startFan();
+        } else if (
+          this.phase2 &&
+          now - this.lastSweepAt >= this.cooldown(stats.sweepCooldown)
+        ) {
+          this.startSweep();
         } else if (
           now - this.lastSummonAt >= this.cooldown(stats.summonCooldown) &&
           this.aliveSummons() < stats.maxSummons
@@ -439,9 +490,12 @@ export class VolcanoScene extends AreaScene {
       case "columns":
       case "nova":
       case "summoning":
+      case "fan":
+      case "sweep":
         // Parado, conjurando.
         this.getPhysicsBody(this.herald.sprite).setVelocity(0, 0);
         drawBossHealthBar(this.herald);
+        this.updateEruptions();
         return;
 
       case "defeated":
@@ -457,6 +511,9 @@ export class VolcanoScene extends AreaScene {
     this.lastColumnsAt = now - HERALD_STATS.columnCooldown + 1000;
     this.lastSummonAt = now - HERALD_STATS.summonCooldown + 6000;
     this.lastNovaAt = now;
+    this.lastFanAt = now;
+    this.lastSweepAt = now + 2000;
+    this.lastEruptionAt = now;
 
     setHeraldAwake(this.heraldSprite, true);
     this.herald.nameText.setText(this.t(TEXTS.bosses.herald.name));
@@ -490,6 +547,7 @@ export class VolcanoScene extends AreaScene {
     const count = this.enraged ? stats.enragedColumnCount : stats.columnCount;
 
     this.glowHands(count * stats.columnInterval);
+    playHeraldAnim(this.heraldSprite, "cast", count * stats.columnInterval + stats.columnWindup);
     this.statusText.setText(this.t(TEXTS.bosses.herald.columns));
     audio.play("warning");
 
@@ -522,12 +580,13 @@ export class VolcanoScene extends AreaScene {
       this.addFirePool(x, y);
 
       if (this.distanceToPlayer(x, y) <= columnRadius) {
-        this.damagePlayer(columnDamage);
+        this.damagePlayer(columnDamage, { x, y });
       }
 
       if (isLast && this.heraldState === "columns") {
         this.heraldState = "idle";
         this.lastColumnsAt = this.time.now;
+        this.restUntil = this.time.now + HERALD_STATS.restTime;
       }
     });
   }
@@ -543,6 +602,7 @@ export class VolcanoScene extends AreaScene {
 
     this.getPhysicsBody(this.herald.sprite).setVelocity(0, 0);
     this.glowHands(novaWindup);
+    playHeraldAnim(this.heraldSprite, "nova", novaWindup + 450);
     createSlamWarning(this, x, y, novaRadius, novaWindup);
     this.statusText.setText(this.t(TEXTS.bosses.herald.nova));
     audio.play("fuse");
@@ -557,17 +617,144 @@ export class VolcanoScene extends AreaScene {
 
     this.heraldState = "idle";
     this.lastNovaAt = this.time.now;
+    this.restUntil = this.time.now + HERALD_STATS.restTime + 400;
 
     const { x, y } = this.herald.sprite.body;
     const { novaRadius, novaDamage } = HERALD_STATS;
 
     createShockwave(this, x, y, novaRadius);
+    createGroundCracks(this, x, y + 20, novaRadius, 10);
     createImpactEffect(this, x, y, FIRE_COLOR, 16, novaRadius);
     audio.play("explosion");
     this.cameras.main.shake(160, 0.008);
 
     if (this.distanceToPlayer(x, y) <= novaRadius) {
-      this.damagePlayer(novaDamage);
+      this.damagePlayer(novaDamage, { x, y });
+    }
+  }
+
+  // --- Leque de fogo ---------------------------------------------------------
+
+  /** Bolas de fogo em leque, na direção do herói (um cone vermelho avisa). */
+  private startFan(): void {
+    this.heraldState = "fan";
+
+    const stats = HERALD_STATS;
+    const { x, y } = this.herald.sprite.body;
+    const count = this.enraged ? stats.enragedFanCount : stats.fanCount;
+    const angle = Math.atan2(this.player.body.y - y, this.player.body.x - x);
+    const arc = (stats.fanSpread * (count - 1)) / 2 + 0.12;
+
+    this.glowHands(stats.fanWindup);
+    playHeraldAnim(this.heraldSprite, "fan", stats.fanWindup + 500);
+    createConeWarning(this, x, y + 10, angle, 340, arc, stats.fanWindup);
+    this.statusText.setText(this.t(TEXTS.bosses.herald.fan));
+    audio.play("warning");
+
+    this.time.delayedCall(stats.fanWindup, () => {
+      if (this.heraldState !== "fan") {
+        return;
+      }
+
+      const from = this.herald.sprite.body;
+
+      for (let i = 0; i < count; i++) {
+        const offset = (i - (count - 1) / 2) * stats.fanSpread;
+
+        this.fireProjectile(from.x, from.y - 8, angle + offset, {
+          speed: stats.fanSpeed,
+          damage: stats.fanDamage,
+          range: stats.fanRange,
+          color: FIRE_COLOR,
+          radius: 7,
+        });
+      }
+
+      createImpactEffect(this, from.x, from.y - 8, FIRE_COLOR, 10, 30);
+      this.heraldState = "idle";
+      this.lastFanAt = this.time.now;
+      this.restUntil = this.time.now + stats.restTime;
+    });
+  }
+
+  // --- Fileira de colunas ----------------------------------------------------
+
+  /** Uma linha de colunas do Arauto até o herói: todas avisam; sobem em fila. */
+  private startSweep(): void {
+    this.heraldState = "sweep";
+
+    const stats = HERALD_STATS;
+    const { x, y } = this.herald.sprite.body;
+    const angle = Math.atan2(this.player.body.y - y, this.player.body.x - x);
+
+    this.glowHands(stats.sweepWindup);
+    playHeraldAnim(this.heraldSprite, "cast", stats.sweepWindup + stats.sweepCount * stats.sweepInterval);
+    this.statusText.setText(this.t(TEXTS.bosses.herald.sweep));
+    audio.play("warning");
+
+    const count = this.enraged ? stats.sweepCount + 2 : stats.sweepCount;
+
+    for (let i = 0; i < count; i++) {
+      const distance = 90 + i * stats.sweepSpacing;
+      const cx = Phaser.Math.Clamp(x + Math.cos(angle) * distance, 40, VOLCANO_WIDTH - 40);
+      const cy = Phaser.Math.Clamp(y + Math.sin(angle) * distance, 40, VOLCANO_HEIGHT - 40);
+      const last = i === count - 1;
+
+      createSlamWarning(this, cx, cy, HERALD_STATS.columnRadius, stats.sweepWindup + i * stats.sweepInterval);
+      this.time.delayedCall(stats.sweepWindup + i * stats.sweepInterval, () => {
+        this.eruptColumn(cx, cy);
+
+        if (last && this.heraldState === "sweep") {
+          this.heraldState = "idle";
+          this.lastSweepAt = this.time.now;
+          this.restUntil = this.time.now + stats.restTime;
+        }
+      });
+    }
+  }
+
+  /** Uma coluna de fogo sobe em (x, y): dano em área e poça de fogo. */
+  private eruptColumn(x: number, y: number): void {
+    if (this.heraldState === "defeated") {
+      return;
+    }
+
+    const { columnRadius, columnDamage } = HERALD_STATS;
+
+    createFireColumn(this, x, y, columnRadius);
+    audio.play("flame");
+    this.cameras.main.shake(70, 0.003);
+    this.addFirePool(x, y);
+
+    if (this.distanceToPlayer(x, y) <= columnRadius) {
+      this.damagePlayer(columnDamage, { x, y });
+    }
+  }
+
+  // --- Erupções da cratera (só furioso) --------------------------------------
+
+  private updateEruptions(): void {
+    if (!this.enraged || this.heraldState === "defeated") {
+      return;
+    }
+
+    const now = this.time.now;
+
+    if (now - this.lastEruptionAt < HERALD_STATS.eruptionCooldown) {
+      return;
+    }
+
+    this.lastEruptionAt = now;
+    this.statusText.setText(this.t(TEXTS.bosses.herald.eruption));
+
+    for (let i = 0; i < HERALD_STATS.eruptionCount; i++) {
+      const angle = Math.random() * Math.PI * 2;
+      const reach = Math.sqrt(Math.random()) * 0.85;
+      const x = VOLCANO_CRATER.x + Math.cos(angle) * VOLCANO_CRATER.rx * reach;
+      const y = VOLCANO_CRATER.y + Math.sin(angle) * VOLCANO_CRATER.ry * reach;
+
+      createSlamWarning(this, x, y, HERALD_STATS.columnRadius, HERALD_STATS.eruptionWindup);
+      this.time.delayedCall(HERALD_STATS.eruptionWindup, () => this.eruptColumn(x, y));
     }
   }
 
@@ -584,6 +771,7 @@ export class VolcanoScene extends AreaScene {
     const duration = 700;
 
     this.glowHands(duration);
+    playHeraldAnim(this.heraldSprite, "summon", duration + 300);
     this.statusText.setText(this.t(TEXTS.bosses.herald.summon));
     audio.play("teleport");
 
@@ -598,6 +786,7 @@ export class VolcanoScene extends AreaScene {
 
     this.heraldState = "idle";
     this.lastSummonAt = this.time.now;
+    this.restUntil = this.time.now + HERALD_STATS.restTime;
 
     const { x, y } = this.herald.sprite.body;
     const free = HERALD_STATS.maxSummons - this.aliveSummons();
@@ -628,13 +817,35 @@ export class VolcanoScene extends AreaScene {
       this.defeatHerald();
     } else {
       this.checkEnrage();
+
+      // Reage ao golpe (sem interromper um ataque que está sendo conjurado).
+      if (this.heraldState === "idle") {
+        playHeraldAnim(this.heraldSprite, "hurt", 220);
+      }
     }
 
     return true;
   }
 
-  /** Com metade da vida, o Arauto fica furioso. */
+  /** Com 2/3 da vida ele libera poderes novos; com 1/3, fica furioso. */
   private checkEnrage(): void {
+    if (
+      !this.phase2 &&
+      this.herald.health <= this.herald.maxHealth * HERALD_STATS.phase2At
+    ) {
+      this.phase2 = true;
+      this.cameras.main.shake(220, 0.006);
+      this.statusText.setText(this.t(TEXTS.bosses.herald.phase2));
+      audio.play("bossAppear");
+
+      const { x, y } = this.herald.sprite.body;
+
+      createShockwave(this, x, y, 160);
+      createImpactEffect(this, x, y, FIRE_COLOR, 14, 60);
+      // Os novos ataques começam logo depois de um descanso curto.
+      this.restUntil = this.time.now + 700;
+    }
+
     if (
       this.enraged ||
       this.herald.health > this.herald.maxHealth * HERALD_STATS.enragedAt
@@ -646,6 +857,9 @@ export class VolcanoScene extends AreaScene {
     this.cameras.main.shake(200, 0.006);
     this.statusText.setText(this.t(TEXTS.bosses.herald.enraged));
     audio.play("bossAppear");
+
+    setHeraldRage(this.heraldSprite);
+    this.lastEruptionAt = this.time.now;
 
     // O brilho das mãos fica mais forte e mais vermelho.
     const { handGlow } = this.heraldSprite;

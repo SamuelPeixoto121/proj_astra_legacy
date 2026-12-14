@@ -513,7 +513,7 @@ export function createGroundRing(
   }
 }
 
-/** Coluna de fogo que sobe do chão e se desfaz (ataque do Arauto de Ignis). */
+/** Coluna de fogo que sobe do chão e se desfaz (ataque do Arauto de Ignis), em quadrados de pixel. */
 export function createFireColumn(
   scene: Phaser.Scene,
   x: number,
@@ -521,16 +521,35 @@ export function createFireColumn(
   radius: number,
 ): void {
   const column = scene.add.container(x, y).setDepth(y + 40);
+  const px = PIXEL_SCALE;
+  const rows = 22;
+  const colors = [0xc8321e, 0xff5a1f, 0xff8a2a, 0xffb347, 0xfff0b0];
 
-  column.add([
-    scene.add.ellipse(0, 2, radius * 2, radius * 0.8, 0xff5a1f, 0.6),
-    addTriangle(scene, [-radius * 0.7, 6, radius * 0.7, 6, 0, -90], 0xc8321e),
-    addTriangle(scene, [-6 - radius * 0.45, 6, -6 + radius * 0.45, 6, -6, -72], 0xff6a2a),
-    addTriangle(scene, [7 - radius * 0.35, 6, 7 + radius * 0.35, 6, 7, -58], 0xffb347),
-    addTriangle(scene, [-radius * 0.2, 6, radius * 0.2, 6, 0, -40], 0xfff0b0),
-  ]);
+  // Poça incandescente na base.
+  column.add(scene.add.ellipse(0, 2, radius * 2, radius * 0.8, 0xff5a1f, 0.55));
 
-  column.setScale(0.6, 0);
+  // A chama: de baixo para cima, cada linha mais estreita e mais clara.
+  for (let r = 0; r < rows; r++) {
+    const t = r / rows;
+    const half = Math.max(1, Math.round(((1 - t * 0.9) * radius * 0.75) / px));
+
+    for (let i = -half; i <= half; i++) {
+      // Bordas esfarrapadas: alguns quadrados faltam.
+      if (Math.abs(i) === half && (r * 7 + i * 3) % 3 === 0) continue;
+
+      const core = Math.abs(i) / half;
+      const level = Math.min(colors.length - 1, Math.floor((1 - core) * 2.2 + t * 2));
+
+      column.add(scene.add.rectangle(i * px, 4 - r * px, px, px, colors[Math.max(0, level)]));
+    }
+  }
+
+  // Faíscas soltas no alto.
+  for (let k = 0; k < 6; k++) {
+    column.add(scene.add.rectangle((Math.random() - 0.5) * radius * 1.4, -rows * px * (0.6 + Math.random() * 0.5), px, px, 0xffd36b));
+  }
+
+  column.setScale(0.7, 0);
 
   scene.tweens.add({
     targets: column,
@@ -542,7 +561,7 @@ export function createFireColumn(
       scene.tweens.add({
         targets: column,
         alpha: 0,
-        scaleY: 1.3,
+        scaleY: 1.25,
         delay: 250,
         duration: 350,
         onComplete: () => column.destroy(),
