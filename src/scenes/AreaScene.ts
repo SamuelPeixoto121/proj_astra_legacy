@@ -2680,7 +2680,7 @@ export abstract class AreaScene extends Phaser.Scene {
       playPixelAnim(emberPixel, "fuse");
     }
 
-    createSlamWarning(this, x, y, explosive.radius, explosive.fuseTime);
+    createSlamWarning(this, x, y, explosive.radius, explosive.fuseTime, true);
     audio.play("fuse");
     this.statusText.setText(this.t(TEXTS.chapter4.fuse));
 
@@ -2698,6 +2698,11 @@ export abstract class AreaScene extends Phaser.Scene {
       yoyo: true,
       repeat: -1,
     });
+  }
+
+  /** Cor dos tiros dos inimigos à distância. As áreas podem trocar (ex.: fogo na cidadela). */
+  protected enemyProjectileColor(base: number): number {
+    return base;
   }
 
   /** Espera o pavio queimar e explode. */
@@ -2901,7 +2906,7 @@ export abstract class AreaScene extends Phaser.Scene {
           speed: ranged.projectileSpeed,
           damage: stats.damage,
           range: ranged.projectileRange,
-          color: ranged.projectileColor,
+          color: this.enemyProjectileColor(ranged.projectileColor),
         });
       }
       return;

@@ -7,8 +7,8 @@ import type { Anim } from "./animations.ts";
 
 const W = 26;
 const H = 28;
-const OUT = "#120c16";
-const SHELL = ["#1c1522", "#2c2236", "#43344f", "#5e4a6a"]; // do escuro ao claro
+const OUT = "#150b0b";
+const SHELL = ["#1f1311", "#38231d", "#5a3a2d", "#80583f"]; // do escuro ao claro (rocha chamuscada)
 const MAGMA = { low: "#c9421a", mid: "#ff5a1f", high: "#ff8a2a", hot: "#ffb347", white: "#fff0a0" };
 
 function disc(c: PixelCanvas, cx: number, cy: number, rx: number, ry: number, shade: (nx: number, ny: number) => string): void {
@@ -80,7 +80,7 @@ function pose(bob: number, step: number, flame: number, angry: boolean, hurt = f
 
   // Chama na cabeça (3 formas; maior com o pavio aceso).
   const base = by - 9;
-  const heights = angry ? [8, 10, 9] : [5, 7, 6];
+  const heights = angry ? [9, 12, 10] : [7, 9, 8];
   const h = heights[flame % 3];
   for (let i = 0; i < h; i++) {
     const half = Math.max(0, Math.round((1 - i / h) * (angry ? 3 : 2.2)));

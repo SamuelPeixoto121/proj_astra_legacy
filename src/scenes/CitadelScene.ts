@@ -143,6 +143,11 @@ export class CitadelScene extends AreaScene {
   // A cada quadro
   // ---------------------------------------------------------------------------
 
+  /** Os espíritos da cidade atiram brasas, não bolas verdes. */
+  protected enemyProjectileColor(): number {
+    return 0xff8a2a;
+  }
+
   /** Lajes de pedra da cidadela. */
   protected surfaceAt(): GroundSurface {
     return "stone";

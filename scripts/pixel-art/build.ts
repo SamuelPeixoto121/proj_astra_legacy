@@ -242,6 +242,7 @@ saveFrameSheet("swamp-statue", [swamp.witchStatue()]);
 saveFrameSheet("swamp-lurker", [swamp.lurker(), swamp.lurkerBlink()]);
 saveAnimSheet("swamp-torch", [{ name: "burn", fps: 7, frames: [0, 1, 2, 3].map(swamp.torchFrame) }]);
 saveAnimSheet("wisp", swamp.wispAnims());
+saveAnimSheet("wisp-cinder", citadel.cinderWispAnims(swamp.wispAnims()));
 saveAnimSheet("witch", swamp.witchAnims());
 
 // Fragmento Astral (cristal que brilha) e portais (um por cor: portal-light,

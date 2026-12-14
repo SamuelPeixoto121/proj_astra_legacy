@@ -29,7 +29,7 @@ import { FEET_DEPTH_OFFSET, PIXEL_SCALE, animKey } from "../sprites/pixelSprites
 import { createSeededRandom, distanceToLine, isInEllipse } from "./geometry";
 import { type ReactiveKind, registerReactive } from "./reactiveScenery";
 import { registerOccluder } from "./seeThrough";
-import { createAshfall, createHeatVignette } from "./weather";
+import { createHeatVignette } from "./weather";
 
 /** Algo para ler no cenário (placa, bilhete, diário). A cena abre o texto com a tecla E. */
 export interface CitadelNote {
@@ -110,7 +110,6 @@ export function createCitadelWorld(scene: Phaser.Scene): CitadelWorld {
 
   const sign = createSign(scene);
 
-  createAshfall(scene);
   createHeatVignette(scene);
 
   return { obstacles, notes: story.notes, sign };
@@ -121,7 +120,7 @@ export function createCitadelWorld(scene: Phaser.Scene): CitadelWorld {
 // ---------------------------------------------------------------------------
 
 /** Brilho redondo e macio (poucos degraus de transparência), usado para toda a luz do fogo. */
-function ensureGlowTexture(scene: Phaser.Scene): void {
+export function ensureGlowTexture(scene: Phaser.Scene): void {
   if (scene.textures.exists("citadel-glow")) {
     return;
   }

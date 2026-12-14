@@ -7,6 +7,7 @@
 import type Phaser from "phaser";
 import type { CharacterSprite } from "./types";
 import { addPixelSprite, playPixelAnim } from "../sprites/pixelSprites";
+import { AREA_SCENE_KEYS } from "../scenes/areas";
 
 export function createWisp(
   scene: Phaser.Scene,
@@ -26,7 +27,13 @@ export function createWisp(
   container.add(scene.add.ellipse(0, 22, 26, 8, 0x0b100d, 0.45));
 
   // O centro do corpo (linha 14 da arte) fica um pouco acima do centro físico.
-  const sprite = addPixelSprite(scene, container, "wisp", 16, -6);
+  const sprite = addPixelSprite(
+    scene,
+    container,
+    scene.scene.key === AREA_SCENE_KEYS.citadel ? "wisp-cinder" : "wisp",
+    16,
+    -6,
+  );
 
   playPixelAnim(sprite, "idle");
   container.setDepth(800);

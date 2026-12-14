@@ -205,8 +205,26 @@ export function createSlamWarning(
   y: number,
   radius: number,
   duration: number,
+  /** true = o aviso "enche" de dentro para fora (em vez de um disco chapado). */
+  fillUp = false,
 ): void {
   const style = getWarningStyle();
+
+  if (fillUp) {
+    const ring = scene.add
+      .circle(x, y, radius, style.fill, 0.08)
+      .setStrokeStyle(2, style.stroke, 0.9)
+      .setDepth(y - 5);
+    const core = scene.add.circle(x, y, radius, style.fill, 0.32).setDepth(y - 4).setScale(0.05);
+    const parts: Phaser.GameObjects.Arc[] = [ring, core];
+
+    scene.tweens.add({ targets: core, scale: 1, duration, ease: "Quad.In" });
+    scene.tweens.add({ targets: ring, alpha: { from: 0.55, to: 1 }, duration: duration / 6, yoyo: true, repeat: 2 });
+    scene.time.delayedCall(duration, () => parts.forEach((part) => part.destroy()));
+
+    return;
+  }
+
   const warning = scene.add
     .circle(x, y, radius, style.fill, style.fillAlpha)
     .setStrokeStyle(style.strokeWidth, style.stroke, 0.85)

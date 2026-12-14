@@ -631,3 +631,39 @@ export function emberGuardAnims(): Anim[] {
 
   return iceKnightAnims().map((anim) => ({ ...anim, frames: anim.frames.map((frame) => recolor(frame, map)) }));
 }
+
+
+// ---------------------------------------------------------------------------
+// Espírito de Cinzas: o mesmo espírito do pântano, mas com a cor do fogo da
+// cidade em vez do verde (combina com as chamas e as brasas).
+// ---------------------------------------------------------------------------
+
+const CINDER_RAMP = ["#4a1208", "#a3300f", "#e0561d", "#ff8a2a", "#ffc156", "#fff0a0"];
+
+function hueToCinder(color: string): string {
+  const [r, g, b] = [1, 3, 5].map((i) => parseInt(color.slice(i, i + 2), 16) / 255);
+  const max = Math.max(r, g, b), min = Math.min(r, g, b);
+
+  if (max - min < 0.08 && max < 0.35) return color; // contorno e sombras ficam como estão
+
+  // A claridade da cor original escolhe a cor da brasa (escuro = vermelho, claro = amarelo).
+  const t = Math.max(0, Math.min(1, ((max + min) / 2 - 0.2) / 0.7)) * (CINDER_RAMP.length - 1);
+  const i = Math.min(CINDER_RAMP.length - 2, Math.floor(t)), f = t - i;
+  const from = [1, 3, 5].map((k) => parseInt(CINDER_RAMP[i].slice(k, k + 2), 16));
+  const to = [1, 3, 5].map((k) => parseInt(CINDER_RAMP[i + 1].slice(k, k + 2), 16));
+
+  return `#${from.map((v, k) => Math.round(v + (to[k] - v) * f).toString(16).padStart(2, "0")).join("")}`;
+}
+
+export function cinderWispAnims(wisp: Anim[]): Anim[] {
+  return wisp.map((anim) => ({
+    ...anim,
+    frames: anim.frames.map((frame) => {
+      const c = new PixelCanvas(frame.width, frame.height);
+
+      frame.data.forEach((col, i) => { c.data[i] = col ? hueToCinder(col) : null; });
+
+      return c;
+    }),
+  }));
+}

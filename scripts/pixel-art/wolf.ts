@@ -15,7 +15,7 @@ const OUTLINE = "#181425";
 const RAMPS: Record<string, { ramp: string[]; eye: string } | null> = {
   gray: null,
   snow: { ramp: ["#56688f", "#8aa0c6", "#c2d1ec", "#f2f7ff"], eye: "#3ab4f0" },
-  dark: { ramp: ["#10121c", "#222739", "#3a4260", "#66719a"], eye: "#ee3030" },
+  dark: { ramp: ["#150e0d", "#33201b", "#5c372a", "#93603f"], eye: "#ff8a2a" },
   wild: { ramp: ["#37221a", "#6a4228", "#a8723f", "#dcaa72"], eye: "#f0c848" },
 };
 
