@@ -243,3 +243,40 @@ export function dragonSkeleton(): PixelCanvas {
   for (let k = 0; k < 14; k++) { const x = 6 + Math.floor(r() * 120), y = spineY(x) + Math.floor(r() * 4) - 2; if (c.get(x, y)) c.set(x, y, k % 3 ? BONE.dark : MOSS[1]); }
   outline(c, OUT); return c;
 }
+
+// ---------------------------------------------------------------- tochas
+import { flame, FLAME_FRAMES } from "./ruins.ts";
+
+const IRON = { dark: "#1c1b26", mid: "#34323f", light: "#58566a" };
+export const GRAVE_TORCH_SIZE = { width: 16, height: 30 } as const;
+
+/** Poste de ferro num monte de pedras, com um cesto no alto (igual aceso ou apagado). */
+function torchBody(c: PixelCanvas): void {
+  // monte de pedras e osso na base
+  disc(c, 8, 27, 7, 2.6, STONE[0]); disc(c, 8, 26, 6, 2.2, STONE[1]);
+  rect(c, 3, 26, 3, 1, STONE[2]); rect(c, 10, 25, 3, 1, STONE[2]); rect(c, 6, 27, 4, 1, STONE[0]);
+  rect(c, 11, 27, 3, 1, BONE.light); c.set(14, 26, BONE.hi);
+  // poste de ferro
+  rect(c, 7, 13, 2, 13, IRON.mid); rect(c, 7, 13, 1, 13, IRON.light); rect(c, 8, 13, 1, 13, IRON.dark);
+  c.set(7, 19, IRON.dark); c.set(8, 22, IRON.light);
+  // cesto: aro de cima, fundo em V e três garras
+  rect(c, 3, 10, 10, 1, IRON.light); rect(c, 3, 11, 10, 1, IRON.mid);
+  rect(c, 4, 12, 8, 1, IRON.mid); rect(c, 5, 13, 6, 1, IRON.dark);
+  for (const x of [3, 8, 12]) { c.set(x, 9, IRON.mid); c.set(x, 8, IRON.light); }
+}
+
+export function graveTorchUnlit(): PixelCanvas {
+  const c = new PixelCanvas(GRAVE_TORCH_SIZE.width, GRAVE_TORCH_SIZE.height);
+  torchBody(c);
+  rect(c, 4, 9, 8, 2, "#2a1c20"); c.set(7, 10, "#7a2a2a"); c.set(9, 9, "#5a2024"); // carvão apagado com uma brasa fraca
+  outline(c, "#0b0a10"); return c;
+}
+
+export function graveTorchLit(frame: number): PixelCanvas {
+  const c = new PixelCanvas(GRAVE_TORCH_SIZE.width, GRAVE_TORCH_SIZE.height);
+  torchBody(c);
+  rect(c, 4, 10, 8, 1, "#3a2428");
+  const [dx, tall] = FLAME_FRAMES[frame % FLAME_FRAMES.length];
+  flame(c, 8, 10, 8, dx, tall + 1);
+  outline(c, "#0b0a10"); return c;
+}

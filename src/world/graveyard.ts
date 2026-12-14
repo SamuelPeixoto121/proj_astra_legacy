@@ -52,6 +52,8 @@ export function createGraveyardWorld(scene: Phaser.Scene): GraveyardWorld {
   const sign = createSign(scene);
 
   createFog(scene);
+  createArenaGlow(scene);
+  createMotes(scene);
 
   return { obstacles, sign };
 }
@@ -196,6 +198,64 @@ function createScenery(scene: Phaser.Scene): Phaser.GameObjects.Rectangle[] {
   });
 
   return obstacles;
+}
+
+// ---------------------------------------------------------------------------
+// Vida: runas da arena e pontinhos espectrais
+// ---------------------------------------------------------------------------
+
+/** Os anéis e as runas da arena brilham em roxo, devagar, como se respirassem. */
+function createArenaGlow(scene: Phaser.Scene): void {
+  const { x, y, rx, ry } = GRAVEYARD_ARENA;
+  const pulse = (target: Phaser.GameObjects.Ellipse, from: number, to: number, duration: number, delay = 0): void => {
+    scene.tweens.add({ targets: target, alpha: { from, to }, duration, delay, yoyo: true, repeat: -1, ease: "Sine.InOut" });
+  };
+
+  for (const frac of [0.93, 0.7]) {
+    const ring = scene.add
+      .ellipse(x, y, rx * 2 * frac, ry * 2 * frac)
+      .setStrokeStyle(PIXEL_SCALE, 0x8a6fd8, 1)
+      .setDepth(-990)
+      .setBlendMode(Phaser.BlendModes.ADD);
+
+    pulse(ring, 0.08, 0.4, 2400 + frac * 800);
+  }
+
+  for (let g = 0; g < 12; g++) {
+    const angle = (g / 12) * Math.PI * 2;
+    const glow = scene.add
+      .ellipse(x + Math.cos(angle) * rx * 0.82, y + Math.sin(angle) * ry * 0.82, 26, 20, 0xa88cf0, 0.3)
+      .setDepth(-989)
+      .setBlendMode(Phaser.BlendModes.ADD);
+
+    pulse(glow, 0.06, 0.38, 1600, g * 140);
+  }
+}
+
+/** Pontinhos de luz roxa que sobem devagar pelo cemitério (almas). */
+function createMotes(scene: Phaser.Scene): void {
+  const random = createSeededRandom(1337);
+
+  for (let i = 0; i < 46; i++) {
+    const x = random(GRAVEYARD_WIDTH);
+    const y = 60 + random(GRAVEYARD_HEIGHT - 120);
+    const mote = scene.add
+      .rectangle(x, y, PIXEL_SCALE, PIXEL_SCALE, i % 4 === 0 ? 0xece4ff : 0xb49cff)
+      .setDepth(2600)
+      .setAlpha(0);
+
+    scene.tweens.add({
+      targets: mote,
+      y: y - 60 - random(60),
+      x: x + (random(40) - 20),
+      alpha: { from: 0, to: 0.7 },
+      duration: 3200 + random(3000),
+      delay: random(4000),
+      yoyo: true,
+      repeat: -1,
+      ease: "Sine.InOut",
+    });
+  }
 }
 
 // ---------------------------------------------------------------------------

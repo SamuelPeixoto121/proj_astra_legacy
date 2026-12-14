@@ -3181,6 +3181,27 @@
     "columns": 1,
     "anims": {}
   },
+  "graveyard-torch-unlit": {
+    "file": "sprites/graveyard-torch-unlit.png",
+    "frameWidth": 16,
+    "frameHeight": 30,
+    "columns": 1,
+    "anims": {}
+  },
+  "graveyard-torch": {
+    "file": "sprites/graveyard-torch.png",
+    "frameWidth": 16,
+    "frameHeight": 30,
+    "columns": 4,
+    "anims": {
+      "burn": {
+        "row": 0,
+        "frames": 4,
+        "fps": 7,
+        "loop": true
+      }
+    }
+  },
   "swamp-ground": {
     "file": "sprites/swamp-ground.png",
     "frameWidth": 534,

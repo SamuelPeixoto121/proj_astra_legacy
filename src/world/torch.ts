@@ -1,48 +1,40 @@
-// Tocha do Cemitério de Dragões: um poste com um cesto de ferro. Apagada,
-// só a brasa fraca aparece; acesa (o herói aperta E perto dela), a chama
-// tremula e um brilho laranja ilumina a escuridão em volta.
+// Tocha do Cemitério de Dragões (pixel art): um poste de ferro num monte de
+// pedras, com um cesto no alto. Apagada, só uma brasa fraca aparece; acesa (o
+// herói aperta E perto dela), a chama balança, solta faíscas e um brilho
+// alaranjado ilumina a escuridão em volta.
 
-import type Phaser from "phaser";
-import { addTriangle } from "../utils/shapes";
+import Phaser from "phaser";
+import { animKey, FEET_DEPTH_OFFSET, PIXEL_SCALE } from "../sprites/pixelSprites";
+import { createImpactEffect } from "../effects/combatEffects";
 
 export interface Torch {
   x: number;
   y: number;
   lit: boolean;
-  flame: Phaser.GameObjects.Container;
+  sprite: Phaser.GameObjects.Sprite;
   /** Brilho alaranjado por cima da escuridão (só com a tocha acesa). */
-  glow: Phaser.GameObjects.Arc;
+  glow: Phaser.GameObjects.Ellipse;
 }
 
+const SPARK_COLORS = [0xfee761, 0xfeae34, 0xf77622];
+
 export function createTorch(scene: Phaser.Scene, x: number, y: number): Torch {
-  const post = scene.add.container(x, y);
+  scene.add.ellipse(x, y - 3, 44, 12, 0x000000, 0.5).setDepth(1);
 
-  post.add([
-    scene.add.ellipse(3, 22, 26, 8, 0x000000, 0.5), // sombra
-    scene.add.rectangle(0, 4, 5, 38, 0x3a2a1e), // poste
-    scene.add.rectangle(0, -16, 16, 4, 0x2b2b30), // cesto de ferro
-    scene.add.rectangle(-7, -21, 3, 10, 0x2b2b30),
-    scene.add.rectangle(7, -21, 3, 10, 0x2b2b30),
-    scene.add.circle(0, -19, 4, 0x5a2a1a), // brasa apagada
-  ]);
-  post.setDepth(y + 10);
+  const sprite = scene.add
+    .sprite(x, y, "graveyard-torch-unlit", 0)
+    .setOrigin(0.5, 1)
+    .setScale(PIXEL_SCALE)
+    .setDepth(y + FEET_DEPTH_OFFSET);
 
-  // A chama fica acima da escuridão para ser vista de longe.
-  const flame = scene.add.container(x, y - 22);
-
-  flame.add([
-    addTriangle(scene, [-8, 2, 8, 2, 0, -22], 0xff6a2a),
-    addTriangle(scene, [-5, 2, 5, 2, 0, -16], 0xffb347),
-    addTriangle(scene, [-2, 2, 2, 2, 0, -9], 0xfff0b0),
-  ]);
-  flame.setDepth(2710).setVisible(false);
-
+  // O brilho fica acima da escuridão para ser visto de longe.
   const glow = scene.add
-    .circle(x, y - 18, 46, 0xffa04a, 0.07)
+    .ellipse(x, y - 66, 130, 100, 0xffa04a, 0.16)
     .setDepth(2705)
+    .setBlendMode(Phaser.BlendModes.ADD)
     .setVisible(false);
 
-  return { x, y, lit: false, flame, glow };
+  return { x, y, lit: false, sprite, glow };
 }
 
 /** Acende a tocha. Com animate = true, a chama cresce de repente. */
@@ -56,34 +48,49 @@ export function lightTorch(
   }
 
   torch.lit = true;
-  torch.flame.setVisible(true);
+  torch.sprite.setTexture("graveyard-torch");
+  torch.sprite.play({ key: animKey("graveyard-torch", "burn"), startFrame: Phaser.Math.Between(0, 3) });
   torch.glow.setVisible(true);
-
-  // A chama tremula sem parar.
-  scene.tweens.add({
-    targets: torch.flame,
-    scaleX: { from: 0.85, to: 1.1 },
-    scaleY: { from: 0.9, to: 1.15 },
-    duration: 180,
-    yoyo: true,
-    repeat: -1,
-  });
 
   scene.tweens.add({
     targets: torch.glow,
-    alpha: { from: 0.7, to: 1 },
-    scale: { from: 0.95, to: 1.05 },
-    duration: 400,
+    alpha: { from: 0.1, to: 0.2 },
+    scale: { from: 0.95, to: 1.06 },
+    duration: 380,
     yoyo: true,
     repeat: -1,
   });
 
+  // Faíscas subindo, enquanto a cena existir.
+  scene.time.addEvent({
+    delay: 420,
+    loop: true,
+    callback: () => {
+      const startX = torch.x + Phaser.Math.Between(-5, 5);
+      const startY = torch.y - 76;
+      const spark = scene.add
+        .rectangle(startX, startY, PIXEL_SCALE, PIXEL_SCALE, Phaser.Utils.Array.GetRandom(SPARK_COLORS))
+        .setDepth(torch.y + FEET_DEPTH_OFFSET + 1);
+
+      scene.tweens.add({
+        targets: spark,
+        y: startY - Phaser.Math.Between(30, 64),
+        x: startX + Phaser.Math.Between(-14, 14),
+        alpha: 0,
+        duration: Phaser.Math.Between(800, 1300),
+        ease: "Sine.Out",
+        onComplete: () => spark.destroy(),
+      });
+    },
+  });
+
   if (animate) {
-    torch.glow.setScale(2.5);
+    createImpactEffect(scene, torch.x, torch.y - 70, 0xf77622, 8, 34);
+    torch.glow.setScale(2.4);
     scene.tweens.add({
       targets: torch.glow,
       scale: 1,
-      duration: 400,
+      duration: 420,
       ease: "Quad.Out",
     });
   }

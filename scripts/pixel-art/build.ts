@@ -198,6 +198,8 @@ saveFrameSheet("graveyard-trees", [1, 2, 3, 4].map((i) => graveyard.deadTree(i))
 saveFrameSheet("graveyard-pillars", [0, 1].map((i) => graveyard.pillar(i)));
 saveFrameSheet("graveyard-blooms", [0, 1, 2].map((i) => graveyard.ghostBloom(i)));
 saveFrameSheet("graveyard-dragon", [graveyard.dragonSkeleton()]);
+saveFrameSheet("graveyard-torch-unlit", [graveyard.graveTorchUnlit()]);
+saveAnimSheet("graveyard-torch", [{ name: "burn", fps: 7, frames: [0, 1, 2, 3].map(graveyard.graveTorchLit) }]);
 saveFrameSheet("swamp-ground", [swamp.swampGround()]);
 saveFrameSheet("swamp-trees", swamp.deadTrees());
 saveFrameSheet("swamp-bushes", [swamp.bush(1), swamp.bush(2), swamp.bush(3)]);
