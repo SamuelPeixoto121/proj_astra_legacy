@@ -340,6 +340,50 @@ export const ICE_KNIGHT_SHIELD = {
   strikeArc: 1.2,
 } as const;
 
+// Guarda Calcinado (Cidadela em Ruínas): cavaleiro da guarda real, mais forte
+// que o Cavaleiro de Gelo. Escudo igual (bloqueia de frente: ataque pelas costas
+// ou espere a guarda baixar depois do golpe).
+export const EMBER_GUARD_STATS = {
+  maxHealth: 95,
+  xp: 16,
+  speed: 80,
+  damage: 20,
+  hitRange: 85,
+  sightRange: 400,
+  stopDistance: 44,
+  attackReach: 62,
+  attackCooldown: 1700,
+  wanderRadius: 70,
+  wanderSpeed: 30,
+} as const;
+
+export const EMBER_GUARD_SHIELD = {
+  blockArc: 1.2,
+  windup: 600,
+  recovery: 1000,
+  strikeArc: 1.2,
+} as const;
+
+// Guardas que patrulham as ruas da Cidadela.
+export const CITADEL_GUARD_SPAWNS = [
+  { x: 800, y: 1150 },
+  { x: 800, y: 640 },
+] as const;
+
+// Emboscada no pátio do castelo: quando o herói passa de triggerY, os guardas
+// saem das sombras (pontos nas bordas do pátio).
+export const CITADEL_AMBUSH = {
+  triggerY: 520,
+  guards: [
+    { x: 560, y: 330 },
+    { x: 1040, y: 330 },
+  ],
+  embers: [
+    { x: 680, y: 440 },
+    { x: 920, y: 440 },
+  ],
+} as const;
+
 // Passeio dos inimigos comuns (vale para todos):
 // - pauseMin/pauseMax: pausa (ms) entre um passeio e outro;
 // - giveUpTime: se não chegar ao destino nesse tempo (ex.: preso numa árvore),

@@ -5,6 +5,9 @@
 // lateral). Tudo desenhado por código. Ruas, praça e pátios vêm de src/config.ts
 // (os mesmos do jogo).
 import { PixelCanvas, seededRandom, outline, line } from "./canvas.ts";
+import { iceKnightAnims } from "./knight.ts";
+import { recolor, type Anim } from "./animations.ts";
+import { P as PAL } from "./palette.ts";
 import {
   CITADEL_ALLEY_EAST,
   CITADEL_ALLEY_RADIUS,
@@ -604,4 +607,27 @@ export function barricade(): PixelCanvas {
   disc(c, 31, 19, 6, 6, WOOD[3]); disc(c, 31, 19, 4.4, 4.4, "#1a1210"); for (let a = 0; a < 6; a++) { const t = a * 1.05; line(c, 31, 19, Math.round(31 + Math.cos(t) * 5), Math.round(19 + Math.sin(t) * 5), WOOD[3]); } // roda
   rect(c, 1, 24, 38, 2, SOOT); for (let k = 0; k < 7; k++) c.set(3 + Math.floor(r() * 34), 17 + Math.floor(r() * 8), r() < 0.5 ? EMBER.mid : EMBER.dark);
   outline(c, OUT); return c;
+}
+
+
+// ---------------------------------------------------------------------------
+// Guarda Calcinado: o cavaleiro da guarda real, com a armadura queimada pelo
+// fogo do dragão. Usa os mesmos movimentos do cavaleiro de gelo, só que
+// recolorido: aço chamuscado, plumas em brasa e visor incandescente.
+// ---------------------------------------------------------------------------
+
+export function emberGuardAnims(): Anim[] {
+  const map: Record<string, string> = {
+    [PAL.cinzaClaro]: "#9a7b68",
+    [PAL.cinza]: "#6b524a",
+    [PAL.cinzaAzulado]: "#4c3a36",
+    [PAL.ardosia]: "#33262a",
+    [PAL.noite]: "#231a1c",
+    [PAL.azul]: "#f77622",
+    [PAL.azulEscuro]: "#a22633",
+    [PAL.ciano]: "#fee761",
+    [PAL.branco]: "#ffc766",
+  };
+
+  return iceKnightAnims().map((anim) => ({ ...anim, frames: anim.frames.map((frame) => recolor(frame, map)) }));
 }

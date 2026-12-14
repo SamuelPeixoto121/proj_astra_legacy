@@ -11,9 +11,11 @@
 
 import type Phaser from "phaser";
 import {
+  CITADEL_AMBUSH,
   CITADEL_CASTLE_GATE,
   CITADEL_EMBER_SPAWNS,
   CITADEL_FIRE_DAMAGE,
+  CITADEL_GUARD_SPAWNS,
   CITADEL_HEIGHT,
   CITADEL_RETURN_PORTAL_POSITION,
   CITADEL_SHRINE_POSITION,
@@ -23,7 +25,7 @@ import {
 } from "../config";
 import { TEXTS } from "../i18n/texts";
 import { progress, reachedStage, saveProgress } from "../systems/progress";
-import { spawnEnemy } from "../systems/enemies";
+import { spawnEnemy, type Enemy } from "../systems/enemies";
 import { createCitadelWorld, isOnCitadelFire, type CitadelNote } from "../world/citadel";
 import { PORTAL_COLORS, createPortal, openPortal } from "../world/portal";
 import {
@@ -46,6 +48,9 @@ export class CitadelScene extends AreaScene {
   private shadowHintShown = false;
   private notes: CitadelNote[] = [];
   private noteHintShown = false;
+  /** Emboscada do pátio: 0 = ainda não, 1 = em andamento, 2 = vencida. */
+  private ambushState: 0 | 1 | 2 = 0;
+  private ambushEnemies: Enemy[] = [];
 
   constructor() {
     super(AREA_SCENE_KEYS.citadel);
@@ -61,6 +66,8 @@ export class CitadelScene extends AreaScene {
     this.sign = sign;
     this.notes = notes;
     this.noteHintShown = false;
+    this.ambushState = 0;
+    this.ambushEnemies = [];
     this.shadowHintShown = false;
     // Depois que Ignis é derrotado, a sombra dele não passa mais.
     this.ignisShadow = scheduleIgnisShadow(this, () => !reachedStage("complete"));
@@ -113,7 +120,11 @@ export class CitadelScene extends AreaScene {
       spawnEnemy(this, "wolf", x, y),
     );
 
-    this.enemies.push(...embers, ...wisps, ...wolves);
+    const guards = CITADEL_GUARD_SPAWNS.map(({ x, y }) =>
+      spawnEnemy(this, "emberGuard", x, y),
+    );
+
+    this.enemies.push(...embers, ...wisps, ...wolves, ...guards);
   }
 
   protected onAreaEntered(): void {
@@ -164,6 +175,33 @@ export class CitadelScene extends AreaScene {
     }
   }
 
+  /**
+   * Emboscada: ao chegar perto do pátio, dois guardas e duas brasas saem das
+   * sombras. Vencer todos limpa o pátio (o portão nunca fica trancado).
+   */
+  private updateAmbush(playerY: number): void {
+    if (this.ambushState === 0 && playerY < CITADEL_AMBUSH.triggerY) {
+      this.ambushState = 1;
+      this.statusText.setText(this.t(TEXTS.chapter6.ambush));
+
+      const spawned = [
+        ...CITADEL_AMBUSH.guards.map(({ x, y }) => spawnEnemy(this, "emberGuard", x, y)),
+        ...CITADEL_AMBUSH.embers.map(({ x, y }) => spawnEnemy(this, "ember", x, y)),
+      ];
+
+      for (const enemy of spawned) {
+        this.cameras.main.flash(120, 255, 140, 40, false);
+        this.tweens.add({ targets: enemy.sprite.container, alpha: { from: 0, to: 1 }, duration: 600 });
+      }
+
+      this.ambushEnemies = spawned;
+      this.enemies.push(...spawned);
+    } else if (this.ambushState === 1 && this.ambushEnemies.every((enemy) => enemy.defeated)) {
+      this.ambushState = 2;
+      this.statusText.setText(this.t(TEXTS.chapter6.ambushOver));
+    }
+  }
+
   protected updateArea(): void {
     const { x, y } = this.player.body;
 
@@ -172,6 +210,7 @@ export class CitadelScene extends AreaScene {
     }
 
     this.updateNotes();
+    this.updateAmbush(y);
 
     // A mensagem aparece só na primeira passagem de cada visita.
     if (this.ignisShadow.update() && !this.shadowHintShown) {

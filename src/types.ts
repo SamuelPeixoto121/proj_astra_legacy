@@ -49,7 +49,8 @@ export type EnemyKind =
   | "wisp"
   | "iceKnight"
   | "ember"
-  | "spectre";
+  | "spectre"
+  | "emberGuard";
 
 // Equipamentos. Cada espaço (arma, armadura, amuleto) tem os seus itens.
 // Os números de cada item ficam em config.ts; nomes e descrições, em texts.ts.

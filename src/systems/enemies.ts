@@ -11,6 +11,8 @@
 import Phaser from "phaser";
 import {
   EMBER_EXPLOSIVE,
+  EMBER_GUARD_SHIELD,
+  EMBER_GUARD_STATS,
   EMBER_STATS,
   ENEMY_WANDER,
   ICE_KNIGHT_SHIELD,
@@ -32,6 +34,7 @@ import { createSpider } from "../characters/spider";
 import { createWisp } from "../characters/wisp";
 import { createIceKnight, setIceKnightGuard } from "../characters/iceKnight";
 import { createEmber } from "../characters/ember";
+import { createEmberGuard, setEmberGuardGuard } from "../characters/emberGuard";
 import { createSpectre } from "../characters/spectre";
 
 export interface EnemyStats {
@@ -209,6 +212,21 @@ export const ENEMY_TYPES: Record<EnemyKind, EnemyDefinition> = {
       death: 0xb9b0e6,
     },
     healthBar: { width: 32, offsetY: 50 },
+  },
+  emberGuard: {
+    stats: EMBER_GUARD_STATS,
+    create: createEmberGuard,
+    facesRight: true,
+    flying: false,
+    shield: EMBER_GUARD_SHIELD,
+    showGuard: setEmberGuardGuard,
+    colors: {
+      impact: 0xffc766,
+      damageText: "#ffe2b0",
+      healthBar: 0xff7a2a,
+      death: 0xff8a3a,
+    },
+    healthBar: { width: 38, offsetY: 50 },
   },
 };
 

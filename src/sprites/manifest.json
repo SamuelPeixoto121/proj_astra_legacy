@@ -2739,6 +2739,62 @@
       }
     }
   },
+  "ember-guard": {
+    "file": "sprites/ember-guard.png",
+    "frameWidth": 32,
+    "frameHeight": 26,
+    "columns": 8,
+    "anims": {
+      "idle": {
+        "row": 0,
+        "frames": 4,
+        "fps": 3,
+        "loop": true
+      },
+      "walk": {
+        "row": 1,
+        "frames": 4,
+        "fps": 8,
+        "loop": true
+      },
+      "run": {
+        "row": 2,
+        "frames": 4,
+        "fps": 12,
+        "loop": false
+      },
+      "attack": {
+        "row": 3,
+        "frames": 8,
+        "fps": 12,
+        "loop": false
+      },
+      "block": {
+        "row": 4,
+        "frames": 2,
+        "fps": 8,
+        "loop": false
+      },
+      "windup": {
+        "row": 5,
+        "frames": 3,
+        "fps": 6,
+        "loop": false
+      },
+      "hurt": {
+        "row": 6,
+        "frames": 4,
+        "fps": 10,
+        "loop": false
+      },
+      "die": {
+        "row": 7,
+        "frames": 4,
+        "fps": 7,
+        "loop": false
+      }
+    }
+  },
   "frost-colossus": {
     "file": "sprites/frost-colossus.png",
     "frameWidth": 104,

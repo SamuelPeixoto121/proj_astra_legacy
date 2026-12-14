@@ -210,6 +210,14 @@ export const TEXTS = {
       pt: "FOGO NOS ESCOMBROS! ELE QUEIMA AO PISAR (ROLE POR CIMA PARA PASSAR SEM DANO).",
       en: "FIRE IN THE RUBBLE! IT BURNS TO WALK ON (ROLL ACROSS TO TAKE NO DAMAGE).",
     },
+    ambush: {
+      pt: "EMBOSCADA! OS GUARDAS DE IGNIS DESPERTARAM. ATAQUE PELAS COSTAS OU ESPERE A GUARDA BAIXAR.",
+      en: "AMBUSH! IGNIS' GUARDS HAVE AWAKENED. STRIKE FROM BEHIND OR WAIT FOR THEIR GUARD TO DROP.",
+    },
+    ambushOver: {
+      pt: "O PÁTIO ESTÁ LIVRE. O PORTÃO DO CASTELO ESPERA.",
+      en: "THE COURTYARD IS CLEAR. THE CASTLE GATE AWAITS.",
+    },
   },
 
   // História da Cidadela em Ruínas: o que os moradores deixaram para trás.
@@ -591,6 +599,16 @@ export const TEXTS = {
       defeated: {
         pt: "CAVALEIRO DE GELO DERROTADO!",
         en: "ICE KNIGHT DEFEATED!",
+      },
+    },
+    emberGuard: {
+      hit: (damage: number): Localized => ({
+        pt: `GUARDA CALCINADO ATINGIDO! DANO: ${damage}`,
+        en: `SCORCHED GUARD HIT! DAMAGE: ${damage}`,
+      }),
+      defeated: {
+        pt: "GUARDA CALCINADO DERROTADO!",
+        en: "SCORCHED GUARD DEFEATED!",
       },
     },
     spectre: {
