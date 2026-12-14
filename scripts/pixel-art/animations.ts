@@ -117,8 +117,7 @@ function heroBody(dir: "down" | "up" | "side", legs: number, bob: number, armor:
   return c;
 }
 
-function shield(c: PixelCanvas, cx: number, cy: number, back: boolean): void {
-  const r = 3.9;
+function shield(c: PixelCanvas, cx: number, cy: number, back: boolean, r = 3.9): void {
   for (let y = Math.floor(cy - 5); y < cy + 5; y++) {
     for (let x = Math.floor(cx - 5); x < cx + 5; x++) {
       const d = Math.hypot(x + 0.5 - cx, y + 0.5 - cy);
@@ -182,6 +181,35 @@ function heroFrame(dir: HeroDir, legs: number, bob: number, swordAngle: number, 
   return c;
 }
 
+// Defesa (botão direito): o escudo sobe na frente do corpo, maior, com o brilho
+// do aro pulsando (glow); a espada fica baixa e atrás. `legs` anda de lado.
+function guardFrame(dir: HeroDir, legs: number, bob: number, glow: boolean, armor: ArmorLook, weapon: WeaponLook): PixelCanvas {
+  const c = new PixelCanvas(F, F);
+  const bodyDir = dir === "right" ? "side" : dir;
+  const body = heroBody(bodyDir, legs, bob, armor);
+  const by = OY + bob;
+  const rim = (cx: number, cy: number, r: number): void => {
+    if (!glow) return;
+    for (let a = 0; a < Math.PI * 2; a += 0.3) c.set(Math.round(cx + Math.cos(a) * (r + 0.9)), Math.round(cy + Math.sin(a) * (r + 0.9)), P.cinzaClaro);
+  };
+  if (dir === "down") {
+    c.draw(body, OX, OY);
+    sword(c, OX + 3, by + 12, 135, weapon);
+    shield(c, OX + 8.5, by + 11.5, false, 5.2);
+    rim(OX + 8.5, by + 11.5, 5.2);
+  } else if (dir === "up") {
+    sword(c, OX + 12, by + 12, 45, weapon);
+    shield(c, OX + 8.5, by + 6, true, 5.2); // erguido nas costas, aparece acima dos ombros
+    c.draw(body, OX, OY);
+  } else {
+    sword(c, OX + 5, by + 12, 135, weapon);
+    c.draw(body, OX, OY);
+    shield(c, OX + 14, by + 11, false, 5.2); // escudo na frente do corpo
+    rim(OX + 14, by + 11, 5.2);
+  }
+  return c;
+}
+
 export function flash(src: PixelCanvas): PixelCanvas {
   const c = new PixelCanvas(src.width, src.height);
   src.data.forEach((col, i) => {
@@ -237,6 +265,11 @@ export function heroAnims(armor: ArmorLook, weapon: WeaponLook): Anim[] {
     });
     const [a0, a1, a2, a3] = attackAngles[d];
     anims.push({ name: `attack-${d}`, fps: 14, frames: [f(d, 0, 0, a0), f(d, 0, 1, a1), f(d, 0, 1, a2), f(d, 0, 0, a3)] });
+    anims.push({ name: `guard-${d}`, fps: 4, frames: [guardFrame(d, 0, 0, false, armor, weapon), guardFrame(d, 0, 0, true, armor, weapon)] });
+    anims.push({
+      name: `guardwalk-${d}`, fps: 8,
+      frames: [guardFrame(d, 0, 0, false, armor, weapon), guardFrame(d, 1, 1, true, armor, weapon), guardFrame(d, 0, 0, false, armor, weapon), guardFrame(d, 2, 1, true, armor, weapon)],
+    });
     anims.push({ name: `roll-${d}`, fps: 14, frames: [0, 1, 2, 3].map((s) => rollFrame(d, s, armor)) });
     const base = f(d, 0, 0, rest);
     const pushed = new PixelCanvas(F, F);

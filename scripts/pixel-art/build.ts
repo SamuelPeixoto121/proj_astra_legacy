@@ -49,7 +49,7 @@ type SheetInfo = {
 };
 
 const manifest: Record<string, SheetInfo> = {};
-const LOOPING = new Set(["idle", "walk", "charge", "burn", "shine", "spin", "dizzy"]);
+const LOOPING = new Set(["idle", "walk", "guard", "guardwalk", "charge", "burn", "shine", "spin", "dizzy"]);
 
 /** Junta as animações numa folha: uma linha por animação. */
 function saveAnimSheet(key: string, anims: Anim[]): void {

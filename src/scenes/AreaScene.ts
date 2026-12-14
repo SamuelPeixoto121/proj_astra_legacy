@@ -2191,7 +2191,7 @@ export abstract class AreaScene extends Phaser.Scene {
     // Copa de árvore na frente do herói fica meio transparente.
     fadeOccluders(this, this.player.body.x, this.player.body.y - 8, this.player.container.depth);
 
-    animatePlayerWalk(this.player, moving, this.time.now);
+    animatePlayerWalk(this.player, moving, this.time.now, this.isGuarding());
   }
 
   /** Botão direito do mouse segurado: o herói ergue o escudo (não rolando, nem no toque). */

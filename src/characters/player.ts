@@ -130,12 +130,14 @@ export function animatePlayerWalk(
   player: PlayerFigure,
   moving: boolean,
   _time?: number,
+  guarding = false,
 ): void {
   if (isPlayingOneShot(player.sprite)) {
     return;
   }
 
-  const action = moving ? "walk" : "idle";
+  // Defendendo (botão direito): escudo erguido, parado ou andando.
+  const action = guarding ? (moving ? "guardwalk" : "guard") : moving ? "walk" : "idle";
 
   playPixelAnim(player.sprite, `${action}-${sheetDirection(player.direction)}`);
 }

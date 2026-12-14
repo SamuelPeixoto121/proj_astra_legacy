@@ -23,74 +23,110 @@
         "fps": 14,
         "loop": false
       },
-      "roll-down": {
+      "guard-down": {
         "row": 3,
+        "frames": 2,
+        "fps": 4,
+        "loop": true
+      },
+      "guardwalk-down": {
+        "row": 4,
+        "frames": 4,
+        "fps": 8,
+        "loop": true
+      },
+      "roll-down": {
+        "row": 5,
         "frames": 4,
         "fps": 14,
         "loop": false
       },
       "hurt-down": {
-        "row": 4,
+        "row": 6,
         "frames": 4,
         "fps": 10,
         "loop": false
       },
       "idle-up": {
-        "row": 5,
+        "row": 7,
         "frames": 2,
         "fps": 3,
         "loop": true
       },
       "walk-up": {
-        "row": 6,
+        "row": 8,
         "frames": 4,
         "fps": 8,
         "loop": true
       },
       "attack-up": {
-        "row": 7,
-        "frames": 4,
-        "fps": 14,
-        "loop": false
-      },
-      "roll-up": {
-        "row": 8,
-        "frames": 4,
-        "fps": 14,
-        "loop": false
-      },
-      "hurt-up": {
         "row": 9,
         "frames": 4,
-        "fps": 10,
+        "fps": 14,
         "loop": false
       },
-      "idle-right": {
+      "guard-up": {
         "row": 10,
         "frames": 2,
-        "fps": 3,
+        "fps": 4,
         "loop": true
       },
-      "walk-right": {
+      "guardwalk-up": {
         "row": 11,
         "frames": 4,
         "fps": 8,
         "loop": true
       },
-      "attack-right": {
+      "roll-up": {
         "row": 12,
         "frames": 4,
         "fps": 14,
         "loop": false
       },
-      "roll-right": {
+      "hurt-up": {
         "row": 13,
+        "frames": 4,
+        "fps": 10,
+        "loop": false
+      },
+      "idle-right": {
+        "row": 14,
+        "frames": 2,
+        "fps": 3,
+        "loop": true
+      },
+      "walk-right": {
+        "row": 15,
+        "frames": 4,
+        "fps": 8,
+        "loop": true
+      },
+      "attack-right": {
+        "row": 16,
+        "frames": 4,
+        "fps": 14,
+        "loop": false
+      },
+      "guard-right": {
+        "row": 17,
+        "frames": 2,
+        "fps": 4,
+        "loop": true
+      },
+      "guardwalk-right": {
+        "row": 18,
+        "frames": 4,
+        "fps": 8,
+        "loop": true
+      },
+      "roll-right": {
+        "row": 19,
         "frames": 4,
         "fps": 14,
         "loop": false
       },
       "hurt-right": {
-        "row": 14,
+        "row": 20,
         "frames": 4,
         "fps": 10,
         "loop": false
@@ -121,74 +157,110 @@
         "fps": 14,
         "loop": false
       },
-      "roll-down": {
+      "guard-down": {
         "row": 3,
+        "frames": 2,
+        "fps": 4,
+        "loop": true
+      },
+      "guardwalk-down": {
+        "row": 4,
+        "frames": 4,
+        "fps": 8,
+        "loop": true
+      },
+      "roll-down": {
+        "row": 5,
         "frames": 4,
         "fps": 14,
         "loop": false
       },
       "hurt-down": {
-        "row": 4,
+        "row": 6,
         "frames": 4,
         "fps": 10,
         "loop": false
       },
       "idle-up": {
-        "row": 5,
+        "row": 7,
         "frames": 2,
         "fps": 3,
         "loop": true
       },
       "walk-up": {
-        "row": 6,
+        "row": 8,
         "frames": 4,
         "fps": 8,
         "loop": true
       },
       "attack-up": {
-        "row": 7,
-        "frames": 4,
-        "fps": 14,
-        "loop": false
-      },
-      "roll-up": {
-        "row": 8,
-        "frames": 4,
-        "fps": 14,
-        "loop": false
-      },
-      "hurt-up": {
         "row": 9,
         "frames": 4,
-        "fps": 10,
+        "fps": 14,
         "loop": false
       },
-      "idle-right": {
+      "guard-up": {
         "row": 10,
         "frames": 2,
-        "fps": 3,
+        "fps": 4,
         "loop": true
       },
-      "walk-right": {
+      "guardwalk-up": {
         "row": 11,
         "frames": 4,
         "fps": 8,
         "loop": true
       },
-      "attack-right": {
+      "roll-up": {
         "row": 12,
         "frames": 4,
         "fps": 14,
         "loop": false
       },
-      "roll-right": {
+      "hurt-up": {
         "row": 13,
+        "frames": 4,
+        "fps": 10,
+        "loop": false
+      },
+      "idle-right": {
+        "row": 14,
+        "frames": 2,
+        "fps": 3,
+        "loop": true
+      },
+      "walk-right": {
+        "row": 15,
+        "frames": 4,
+        "fps": 8,
+        "loop": true
+      },
+      "attack-right": {
+        "row": 16,
+        "frames": 4,
+        "fps": 14,
+        "loop": false
+      },
+      "guard-right": {
+        "row": 17,
+        "frames": 2,
+        "fps": 4,
+        "loop": true
+      },
+      "guardwalk-right": {
+        "row": 18,
+        "frames": 4,
+        "fps": 8,
+        "loop": true
+      },
+      "roll-right": {
+        "row": 19,
         "frames": 4,
         "fps": 14,
         "loop": false
       },
       "hurt-right": {
-        "row": 14,
+        "row": 20,
         "frames": 4,
         "fps": 10,
         "loop": false
@@ -219,74 +291,110 @@
         "fps": 14,
         "loop": false
       },
-      "roll-down": {
+      "guard-down": {
         "row": 3,
+        "frames": 2,
+        "fps": 4,
+        "loop": true
+      },
+      "guardwalk-down": {
+        "row": 4,
+        "frames": 4,
+        "fps": 8,
+        "loop": true
+      },
+      "roll-down": {
+        "row": 5,
         "frames": 4,
         "fps": 14,
         "loop": false
       },
       "hurt-down": {
-        "row": 4,
+        "row": 6,
         "frames": 4,
         "fps": 10,
         "loop": false
       },
       "idle-up": {
-        "row": 5,
+        "row": 7,
         "frames": 2,
         "fps": 3,
         "loop": true
       },
       "walk-up": {
-        "row": 6,
+        "row": 8,
         "frames": 4,
         "fps": 8,
         "loop": true
       },
       "attack-up": {
-        "row": 7,
-        "frames": 4,
-        "fps": 14,
-        "loop": false
-      },
-      "roll-up": {
-        "row": 8,
-        "frames": 4,
-        "fps": 14,
-        "loop": false
-      },
-      "hurt-up": {
         "row": 9,
         "frames": 4,
-        "fps": 10,
+        "fps": 14,
         "loop": false
       },
-      "idle-right": {
+      "guard-up": {
         "row": 10,
         "frames": 2,
-        "fps": 3,
+        "fps": 4,
         "loop": true
       },
-      "walk-right": {
+      "guardwalk-up": {
         "row": 11,
         "frames": 4,
         "fps": 8,
         "loop": true
       },
-      "attack-right": {
+      "roll-up": {
         "row": 12,
         "frames": 4,
         "fps": 14,
         "loop": false
       },
-      "roll-right": {
+      "hurt-up": {
         "row": 13,
+        "frames": 4,
+        "fps": 10,
+        "loop": false
+      },
+      "idle-right": {
+        "row": 14,
+        "frames": 2,
+        "fps": 3,
+        "loop": true
+      },
+      "walk-right": {
+        "row": 15,
+        "frames": 4,
+        "fps": 8,
+        "loop": true
+      },
+      "attack-right": {
+        "row": 16,
+        "frames": 4,
+        "fps": 14,
+        "loop": false
+      },
+      "guard-right": {
+        "row": 17,
+        "frames": 2,
+        "fps": 4,
+        "loop": true
+      },
+      "guardwalk-right": {
+        "row": 18,
+        "frames": 4,
+        "fps": 8,
+        "loop": true
+      },
+      "roll-right": {
+        "row": 19,
         "frames": 4,
         "fps": 14,
         "loop": false
       },
       "hurt-right": {
-        "row": 14,
+        "row": 20,
         "frames": 4,
         "fps": 10,
         "loop": false
@@ -317,74 +425,110 @@
         "fps": 14,
         "loop": false
       },
-      "roll-down": {
+      "guard-down": {
         "row": 3,
+        "frames": 2,
+        "fps": 4,
+        "loop": true
+      },
+      "guardwalk-down": {
+        "row": 4,
+        "frames": 4,
+        "fps": 8,
+        "loop": true
+      },
+      "roll-down": {
+        "row": 5,
         "frames": 4,
         "fps": 14,
         "loop": false
       },
       "hurt-down": {
-        "row": 4,
+        "row": 6,
         "frames": 4,
         "fps": 10,
         "loop": false
       },
       "idle-up": {
-        "row": 5,
+        "row": 7,
         "frames": 2,
         "fps": 3,
         "loop": true
       },
       "walk-up": {
-        "row": 6,
+        "row": 8,
         "frames": 4,
         "fps": 8,
         "loop": true
       },
       "attack-up": {
-        "row": 7,
-        "frames": 4,
-        "fps": 14,
-        "loop": false
-      },
-      "roll-up": {
-        "row": 8,
-        "frames": 4,
-        "fps": 14,
-        "loop": false
-      },
-      "hurt-up": {
         "row": 9,
         "frames": 4,
-        "fps": 10,
+        "fps": 14,
         "loop": false
       },
-      "idle-right": {
+      "guard-up": {
         "row": 10,
         "frames": 2,
-        "fps": 3,
+        "fps": 4,
         "loop": true
       },
-      "walk-right": {
+      "guardwalk-up": {
         "row": 11,
         "frames": 4,
         "fps": 8,
         "loop": true
       },
-      "attack-right": {
+      "roll-up": {
         "row": 12,
         "frames": 4,
         "fps": 14,
         "loop": false
       },
-      "roll-right": {
+      "hurt-up": {
         "row": 13,
+        "frames": 4,
+        "fps": 10,
+        "loop": false
+      },
+      "idle-right": {
+        "row": 14,
+        "frames": 2,
+        "fps": 3,
+        "loop": true
+      },
+      "walk-right": {
+        "row": 15,
+        "frames": 4,
+        "fps": 8,
+        "loop": true
+      },
+      "attack-right": {
+        "row": 16,
+        "frames": 4,
+        "fps": 14,
+        "loop": false
+      },
+      "guard-right": {
+        "row": 17,
+        "frames": 2,
+        "fps": 4,
+        "loop": true
+      },
+      "guardwalk-right": {
+        "row": 18,
+        "frames": 4,
+        "fps": 8,
+        "loop": true
+      },
+      "roll-right": {
+        "row": 19,
         "frames": 4,
         "fps": 14,
         "loop": false
       },
       "hurt-right": {
-        "row": 14,
+        "row": 20,
         "frames": 4,
         "fps": 10,
         "loop": false
@@ -415,74 +559,110 @@
         "fps": 14,
         "loop": false
       },
-      "roll-down": {
+      "guard-down": {
         "row": 3,
+        "frames": 2,
+        "fps": 4,
+        "loop": true
+      },
+      "guardwalk-down": {
+        "row": 4,
+        "frames": 4,
+        "fps": 8,
+        "loop": true
+      },
+      "roll-down": {
+        "row": 5,
         "frames": 4,
         "fps": 14,
         "loop": false
       },
       "hurt-down": {
-        "row": 4,
+        "row": 6,
         "frames": 4,
         "fps": 10,
         "loop": false
       },
       "idle-up": {
-        "row": 5,
+        "row": 7,
         "frames": 2,
         "fps": 3,
         "loop": true
       },
       "walk-up": {
-        "row": 6,
+        "row": 8,
         "frames": 4,
         "fps": 8,
         "loop": true
       },
       "attack-up": {
-        "row": 7,
-        "frames": 4,
-        "fps": 14,
-        "loop": false
-      },
-      "roll-up": {
-        "row": 8,
-        "frames": 4,
-        "fps": 14,
-        "loop": false
-      },
-      "hurt-up": {
         "row": 9,
         "frames": 4,
-        "fps": 10,
+        "fps": 14,
         "loop": false
       },
-      "idle-right": {
+      "guard-up": {
         "row": 10,
         "frames": 2,
-        "fps": 3,
+        "fps": 4,
         "loop": true
       },
-      "walk-right": {
+      "guardwalk-up": {
         "row": 11,
         "frames": 4,
         "fps": 8,
         "loop": true
       },
-      "attack-right": {
+      "roll-up": {
         "row": 12,
         "frames": 4,
         "fps": 14,
         "loop": false
       },
-      "roll-right": {
+      "hurt-up": {
         "row": 13,
+        "frames": 4,
+        "fps": 10,
+        "loop": false
+      },
+      "idle-right": {
+        "row": 14,
+        "frames": 2,
+        "fps": 3,
+        "loop": true
+      },
+      "walk-right": {
+        "row": 15,
+        "frames": 4,
+        "fps": 8,
+        "loop": true
+      },
+      "attack-right": {
+        "row": 16,
+        "frames": 4,
+        "fps": 14,
+        "loop": false
+      },
+      "guard-right": {
+        "row": 17,
+        "frames": 2,
+        "fps": 4,
+        "loop": true
+      },
+      "guardwalk-right": {
+        "row": 18,
+        "frames": 4,
+        "fps": 8,
+        "loop": true
+      },
+      "roll-right": {
+        "row": 19,
         "frames": 4,
         "fps": 14,
         "loop": false
       },
       "hurt-right": {
-        "row": 14,
+        "row": 20,
         "frames": 4,
         "fps": 10,
         "loop": false
@@ -513,74 +693,110 @@
         "fps": 14,
         "loop": false
       },
-      "roll-down": {
+      "guard-down": {
         "row": 3,
+        "frames": 2,
+        "fps": 4,
+        "loop": true
+      },
+      "guardwalk-down": {
+        "row": 4,
+        "frames": 4,
+        "fps": 8,
+        "loop": true
+      },
+      "roll-down": {
+        "row": 5,
         "frames": 4,
         "fps": 14,
         "loop": false
       },
       "hurt-down": {
-        "row": 4,
+        "row": 6,
         "frames": 4,
         "fps": 10,
         "loop": false
       },
       "idle-up": {
-        "row": 5,
+        "row": 7,
         "frames": 2,
         "fps": 3,
         "loop": true
       },
       "walk-up": {
-        "row": 6,
+        "row": 8,
         "frames": 4,
         "fps": 8,
         "loop": true
       },
       "attack-up": {
-        "row": 7,
-        "frames": 4,
-        "fps": 14,
-        "loop": false
-      },
-      "roll-up": {
-        "row": 8,
-        "frames": 4,
-        "fps": 14,
-        "loop": false
-      },
-      "hurt-up": {
         "row": 9,
         "frames": 4,
-        "fps": 10,
+        "fps": 14,
         "loop": false
       },
-      "idle-right": {
+      "guard-up": {
         "row": 10,
         "frames": 2,
-        "fps": 3,
+        "fps": 4,
         "loop": true
       },
-      "walk-right": {
+      "guardwalk-up": {
         "row": 11,
         "frames": 4,
         "fps": 8,
         "loop": true
       },
-      "attack-right": {
+      "roll-up": {
         "row": 12,
         "frames": 4,
         "fps": 14,
         "loop": false
       },
-      "roll-right": {
+      "hurt-up": {
         "row": 13,
+        "frames": 4,
+        "fps": 10,
+        "loop": false
+      },
+      "idle-right": {
+        "row": 14,
+        "frames": 2,
+        "fps": 3,
+        "loop": true
+      },
+      "walk-right": {
+        "row": 15,
+        "frames": 4,
+        "fps": 8,
+        "loop": true
+      },
+      "attack-right": {
+        "row": 16,
+        "frames": 4,
+        "fps": 14,
+        "loop": false
+      },
+      "guard-right": {
+        "row": 17,
+        "frames": 2,
+        "fps": 4,
+        "loop": true
+      },
+      "guardwalk-right": {
+        "row": 18,
+        "frames": 4,
+        "fps": 8,
+        "loop": true
+      },
+      "roll-right": {
+        "row": 19,
         "frames": 4,
         "fps": 14,
         "loop": false
       },
       "hurt-right": {
-        "row": 14,
+        "row": 20,
         "frames": 4,
         "fps": 10,
         "loop": false
@@ -611,74 +827,110 @@
         "fps": 14,
         "loop": false
       },
-      "roll-down": {
+      "guard-down": {
         "row": 3,
+        "frames": 2,
+        "fps": 4,
+        "loop": true
+      },
+      "guardwalk-down": {
+        "row": 4,
+        "frames": 4,
+        "fps": 8,
+        "loop": true
+      },
+      "roll-down": {
+        "row": 5,
         "frames": 4,
         "fps": 14,
         "loop": false
       },
       "hurt-down": {
-        "row": 4,
+        "row": 6,
         "frames": 4,
         "fps": 10,
         "loop": false
       },
       "idle-up": {
-        "row": 5,
+        "row": 7,
         "frames": 2,
         "fps": 3,
         "loop": true
       },
       "walk-up": {
-        "row": 6,
+        "row": 8,
         "frames": 4,
         "fps": 8,
         "loop": true
       },
       "attack-up": {
-        "row": 7,
-        "frames": 4,
-        "fps": 14,
-        "loop": false
-      },
-      "roll-up": {
-        "row": 8,
-        "frames": 4,
-        "fps": 14,
-        "loop": false
-      },
-      "hurt-up": {
         "row": 9,
         "frames": 4,
-        "fps": 10,
+        "fps": 14,
         "loop": false
       },
-      "idle-right": {
+      "guard-up": {
         "row": 10,
         "frames": 2,
-        "fps": 3,
+        "fps": 4,
         "loop": true
       },
-      "walk-right": {
+      "guardwalk-up": {
         "row": 11,
         "frames": 4,
         "fps": 8,
         "loop": true
       },
-      "attack-right": {
+      "roll-up": {
         "row": 12,
         "frames": 4,
         "fps": 14,
         "loop": false
       },
-      "roll-right": {
+      "hurt-up": {
         "row": 13,
+        "frames": 4,
+        "fps": 10,
+        "loop": false
+      },
+      "idle-right": {
+        "row": 14,
+        "frames": 2,
+        "fps": 3,
+        "loop": true
+      },
+      "walk-right": {
+        "row": 15,
+        "frames": 4,
+        "fps": 8,
+        "loop": true
+      },
+      "attack-right": {
+        "row": 16,
+        "frames": 4,
+        "fps": 14,
+        "loop": false
+      },
+      "guard-right": {
+        "row": 17,
+        "frames": 2,
+        "fps": 4,
+        "loop": true
+      },
+      "guardwalk-right": {
+        "row": 18,
+        "frames": 4,
+        "fps": 8,
+        "loop": true
+      },
+      "roll-right": {
+        "row": 19,
         "frames": 4,
         "fps": 14,
         "loop": false
       },
       "hurt-right": {
-        "row": 14,
+        "row": 20,
         "frames": 4,
         "fps": 10,
         "loop": false
@@ -709,74 +961,110 @@
         "fps": 14,
         "loop": false
       },
-      "roll-down": {
+      "guard-down": {
         "row": 3,
+        "frames": 2,
+        "fps": 4,
+        "loop": true
+      },
+      "guardwalk-down": {
+        "row": 4,
+        "frames": 4,
+        "fps": 8,
+        "loop": true
+      },
+      "roll-down": {
+        "row": 5,
         "frames": 4,
         "fps": 14,
         "loop": false
       },
       "hurt-down": {
-        "row": 4,
+        "row": 6,
         "frames": 4,
         "fps": 10,
         "loop": false
       },
       "idle-up": {
-        "row": 5,
+        "row": 7,
         "frames": 2,
         "fps": 3,
         "loop": true
       },
       "walk-up": {
-        "row": 6,
+        "row": 8,
         "frames": 4,
         "fps": 8,
         "loop": true
       },
       "attack-up": {
-        "row": 7,
-        "frames": 4,
-        "fps": 14,
-        "loop": false
-      },
-      "roll-up": {
-        "row": 8,
-        "frames": 4,
-        "fps": 14,
-        "loop": false
-      },
-      "hurt-up": {
         "row": 9,
         "frames": 4,
-        "fps": 10,
+        "fps": 14,
         "loop": false
       },
-      "idle-right": {
+      "guard-up": {
         "row": 10,
         "frames": 2,
-        "fps": 3,
+        "fps": 4,
         "loop": true
       },
-      "walk-right": {
+      "guardwalk-up": {
         "row": 11,
         "frames": 4,
         "fps": 8,
         "loop": true
       },
-      "attack-right": {
+      "roll-up": {
         "row": 12,
         "frames": 4,
         "fps": 14,
         "loop": false
       },
-      "roll-right": {
+      "hurt-up": {
         "row": 13,
+        "frames": 4,
+        "fps": 10,
+        "loop": false
+      },
+      "idle-right": {
+        "row": 14,
+        "frames": 2,
+        "fps": 3,
+        "loop": true
+      },
+      "walk-right": {
+        "row": 15,
+        "frames": 4,
+        "fps": 8,
+        "loop": true
+      },
+      "attack-right": {
+        "row": 16,
+        "frames": 4,
+        "fps": 14,
+        "loop": false
+      },
+      "guard-right": {
+        "row": 17,
+        "frames": 2,
+        "fps": 4,
+        "loop": true
+      },
+      "guardwalk-right": {
+        "row": 18,
+        "frames": 4,
+        "fps": 8,
+        "loop": true
+      },
+      "roll-right": {
+        "row": 19,
         "frames": 4,
         "fps": 14,
         "loop": false
       },
       "hurt-right": {
-        "row": 14,
+        "row": 20,
         "frames": 4,
         "fps": 10,
         "loop": false
@@ -807,74 +1095,110 @@
         "fps": 14,
         "loop": false
       },
-      "roll-down": {
+      "guard-down": {
         "row": 3,
+        "frames": 2,
+        "fps": 4,
+        "loop": true
+      },
+      "guardwalk-down": {
+        "row": 4,
+        "frames": 4,
+        "fps": 8,
+        "loop": true
+      },
+      "roll-down": {
+        "row": 5,
         "frames": 4,
         "fps": 14,
         "loop": false
       },
       "hurt-down": {
-        "row": 4,
+        "row": 6,
         "frames": 4,
         "fps": 10,
         "loop": false
       },
       "idle-up": {
-        "row": 5,
+        "row": 7,
         "frames": 2,
         "fps": 3,
         "loop": true
       },
       "walk-up": {
-        "row": 6,
+        "row": 8,
         "frames": 4,
         "fps": 8,
         "loop": true
       },
       "attack-up": {
-        "row": 7,
-        "frames": 4,
-        "fps": 14,
-        "loop": false
-      },
-      "roll-up": {
-        "row": 8,
-        "frames": 4,
-        "fps": 14,
-        "loop": false
-      },
-      "hurt-up": {
         "row": 9,
         "frames": 4,
-        "fps": 10,
+        "fps": 14,
         "loop": false
       },
-      "idle-right": {
+      "guard-up": {
         "row": 10,
         "frames": 2,
-        "fps": 3,
+        "fps": 4,
         "loop": true
       },
-      "walk-right": {
+      "guardwalk-up": {
         "row": 11,
         "frames": 4,
         "fps": 8,
         "loop": true
       },
-      "attack-right": {
+      "roll-up": {
         "row": 12,
         "frames": 4,
         "fps": 14,
         "loop": false
       },
-      "roll-right": {
+      "hurt-up": {
         "row": 13,
+        "frames": 4,
+        "fps": 10,
+        "loop": false
+      },
+      "idle-right": {
+        "row": 14,
+        "frames": 2,
+        "fps": 3,
+        "loop": true
+      },
+      "walk-right": {
+        "row": 15,
+        "frames": 4,
+        "fps": 8,
+        "loop": true
+      },
+      "attack-right": {
+        "row": 16,
+        "frames": 4,
+        "fps": 14,
+        "loop": false
+      },
+      "guard-right": {
+        "row": 17,
+        "frames": 2,
+        "fps": 4,
+        "loop": true
+      },
+      "guardwalk-right": {
+        "row": 18,
+        "frames": 4,
+        "fps": 8,
+        "loop": true
+      },
+      "roll-right": {
+        "row": 19,
         "frames": 4,
         "fps": 14,
         "loop": false
       },
       "hurt-right": {
-        "row": 14,
+        "row": 20,
         "frames": 4,
         "fps": 10,
         "loop": false
@@ -905,74 +1229,110 @@
         "fps": 14,
         "loop": false
       },
-      "roll-down": {
+      "guard-down": {
         "row": 3,
+        "frames": 2,
+        "fps": 4,
+        "loop": true
+      },
+      "guardwalk-down": {
+        "row": 4,
+        "frames": 4,
+        "fps": 8,
+        "loop": true
+      },
+      "roll-down": {
+        "row": 5,
         "frames": 4,
         "fps": 14,
         "loop": false
       },
       "hurt-down": {
-        "row": 4,
+        "row": 6,
         "frames": 4,
         "fps": 10,
         "loop": false
       },
       "idle-up": {
-        "row": 5,
+        "row": 7,
         "frames": 2,
         "fps": 3,
         "loop": true
       },
       "walk-up": {
-        "row": 6,
+        "row": 8,
         "frames": 4,
         "fps": 8,
         "loop": true
       },
       "attack-up": {
-        "row": 7,
-        "frames": 4,
-        "fps": 14,
-        "loop": false
-      },
-      "roll-up": {
-        "row": 8,
-        "frames": 4,
-        "fps": 14,
-        "loop": false
-      },
-      "hurt-up": {
         "row": 9,
         "frames": 4,
-        "fps": 10,
+        "fps": 14,
         "loop": false
       },
-      "idle-right": {
+      "guard-up": {
         "row": 10,
         "frames": 2,
-        "fps": 3,
+        "fps": 4,
         "loop": true
       },
-      "walk-right": {
+      "guardwalk-up": {
         "row": 11,
         "frames": 4,
         "fps": 8,
         "loop": true
       },
-      "attack-right": {
+      "roll-up": {
         "row": 12,
         "frames": 4,
         "fps": 14,
         "loop": false
       },
-      "roll-right": {
+      "hurt-up": {
         "row": 13,
+        "frames": 4,
+        "fps": 10,
+        "loop": false
+      },
+      "idle-right": {
+        "row": 14,
+        "frames": 2,
+        "fps": 3,
+        "loop": true
+      },
+      "walk-right": {
+        "row": 15,
+        "frames": 4,
+        "fps": 8,
+        "loop": true
+      },
+      "attack-right": {
+        "row": 16,
+        "frames": 4,
+        "fps": 14,
+        "loop": false
+      },
+      "guard-right": {
+        "row": 17,
+        "frames": 2,
+        "fps": 4,
+        "loop": true
+      },
+      "guardwalk-right": {
+        "row": 18,
+        "frames": 4,
+        "fps": 8,
+        "loop": true
+      },
+      "roll-right": {
+        "row": 19,
         "frames": 4,
         "fps": 14,
         "loop": false
       },
       "hurt-right": {
-        "row": 14,
+        "row": 20,
         "frames": 4,
         "fps": 10,
         "loop": false
@@ -1003,74 +1363,110 @@
         "fps": 14,
         "loop": false
       },
-      "roll-down": {
+      "guard-down": {
         "row": 3,
+        "frames": 2,
+        "fps": 4,
+        "loop": true
+      },
+      "guardwalk-down": {
+        "row": 4,
+        "frames": 4,
+        "fps": 8,
+        "loop": true
+      },
+      "roll-down": {
+        "row": 5,
         "frames": 4,
         "fps": 14,
         "loop": false
       },
       "hurt-down": {
-        "row": 4,
+        "row": 6,
         "frames": 4,
         "fps": 10,
         "loop": false
       },
       "idle-up": {
-        "row": 5,
+        "row": 7,
         "frames": 2,
         "fps": 3,
         "loop": true
       },
       "walk-up": {
-        "row": 6,
+        "row": 8,
         "frames": 4,
         "fps": 8,
         "loop": true
       },
       "attack-up": {
-        "row": 7,
-        "frames": 4,
-        "fps": 14,
-        "loop": false
-      },
-      "roll-up": {
-        "row": 8,
-        "frames": 4,
-        "fps": 14,
-        "loop": false
-      },
-      "hurt-up": {
         "row": 9,
         "frames": 4,
-        "fps": 10,
+        "fps": 14,
         "loop": false
       },
-      "idle-right": {
+      "guard-up": {
         "row": 10,
         "frames": 2,
-        "fps": 3,
+        "fps": 4,
         "loop": true
       },
-      "walk-right": {
+      "guardwalk-up": {
         "row": 11,
         "frames": 4,
         "fps": 8,
         "loop": true
       },
-      "attack-right": {
+      "roll-up": {
         "row": 12,
         "frames": 4,
         "fps": 14,
         "loop": false
       },
-      "roll-right": {
+      "hurt-up": {
         "row": 13,
+        "frames": 4,
+        "fps": 10,
+        "loop": false
+      },
+      "idle-right": {
+        "row": 14,
+        "frames": 2,
+        "fps": 3,
+        "loop": true
+      },
+      "walk-right": {
+        "row": 15,
+        "frames": 4,
+        "fps": 8,
+        "loop": true
+      },
+      "attack-right": {
+        "row": 16,
+        "frames": 4,
+        "fps": 14,
+        "loop": false
+      },
+      "guard-right": {
+        "row": 17,
+        "frames": 2,
+        "fps": 4,
+        "loop": true
+      },
+      "guardwalk-right": {
+        "row": 18,
+        "frames": 4,
+        "fps": 8,
+        "loop": true
+      },
+      "roll-right": {
+        "row": 19,
         "frames": 4,
         "fps": 14,
         "loop": false
       },
       "hurt-right": {
-        "row": 14,
+        "row": 20,
         "frames": 4,
         "fps": 10,
         "loop": false
@@ -1101,74 +1497,110 @@
         "fps": 14,
         "loop": false
       },
-      "roll-down": {
+      "guard-down": {
         "row": 3,
+        "frames": 2,
+        "fps": 4,
+        "loop": true
+      },
+      "guardwalk-down": {
+        "row": 4,
+        "frames": 4,
+        "fps": 8,
+        "loop": true
+      },
+      "roll-down": {
+        "row": 5,
         "frames": 4,
         "fps": 14,
         "loop": false
       },
       "hurt-down": {
-        "row": 4,
+        "row": 6,
         "frames": 4,
         "fps": 10,
         "loop": false
       },
       "idle-up": {
-        "row": 5,
+        "row": 7,
         "frames": 2,
         "fps": 3,
         "loop": true
       },
       "walk-up": {
-        "row": 6,
+        "row": 8,
         "frames": 4,
         "fps": 8,
         "loop": true
       },
       "attack-up": {
-        "row": 7,
-        "frames": 4,
-        "fps": 14,
-        "loop": false
-      },
-      "roll-up": {
-        "row": 8,
-        "frames": 4,
-        "fps": 14,
-        "loop": false
-      },
-      "hurt-up": {
         "row": 9,
         "frames": 4,
-        "fps": 10,
+        "fps": 14,
         "loop": false
       },
-      "idle-right": {
+      "guard-up": {
         "row": 10,
         "frames": 2,
-        "fps": 3,
+        "fps": 4,
         "loop": true
       },
-      "walk-right": {
+      "guardwalk-up": {
         "row": 11,
         "frames": 4,
         "fps": 8,
         "loop": true
       },
-      "attack-right": {
+      "roll-up": {
         "row": 12,
         "frames": 4,
         "fps": 14,
         "loop": false
       },
-      "roll-right": {
+      "hurt-up": {
         "row": 13,
+        "frames": 4,
+        "fps": 10,
+        "loop": false
+      },
+      "idle-right": {
+        "row": 14,
+        "frames": 2,
+        "fps": 3,
+        "loop": true
+      },
+      "walk-right": {
+        "row": 15,
+        "frames": 4,
+        "fps": 8,
+        "loop": true
+      },
+      "attack-right": {
+        "row": 16,
+        "frames": 4,
+        "fps": 14,
+        "loop": false
+      },
+      "guard-right": {
+        "row": 17,
+        "frames": 2,
+        "fps": 4,
+        "loop": true
+      },
+      "guardwalk-right": {
+        "row": 18,
+        "frames": 4,
+        "fps": 8,
+        "loop": true
+      },
+      "roll-right": {
+        "row": 19,
         "frames": 4,
         "fps": 14,
         "loop": false
       },
       "hurt-right": {
-        "row": 14,
+        "row": 20,
         "frames": 4,
         "fps": 10,
         "loop": false
@@ -1199,74 +1631,110 @@
         "fps": 14,
         "loop": false
       },
-      "roll-down": {
+      "guard-down": {
         "row": 3,
+        "frames": 2,
+        "fps": 4,
+        "loop": true
+      },
+      "guardwalk-down": {
+        "row": 4,
+        "frames": 4,
+        "fps": 8,
+        "loop": true
+      },
+      "roll-down": {
+        "row": 5,
         "frames": 4,
         "fps": 14,
         "loop": false
       },
       "hurt-down": {
-        "row": 4,
+        "row": 6,
         "frames": 4,
         "fps": 10,
         "loop": false
       },
       "idle-up": {
-        "row": 5,
+        "row": 7,
         "frames": 2,
         "fps": 3,
         "loop": true
       },
       "walk-up": {
-        "row": 6,
+        "row": 8,
         "frames": 4,
         "fps": 8,
         "loop": true
       },
       "attack-up": {
-        "row": 7,
-        "frames": 4,
-        "fps": 14,
-        "loop": false
-      },
-      "roll-up": {
-        "row": 8,
-        "frames": 4,
-        "fps": 14,
-        "loop": false
-      },
-      "hurt-up": {
         "row": 9,
         "frames": 4,
-        "fps": 10,
+        "fps": 14,
         "loop": false
       },
-      "idle-right": {
+      "guard-up": {
         "row": 10,
         "frames": 2,
-        "fps": 3,
+        "fps": 4,
         "loop": true
       },
-      "walk-right": {
+      "guardwalk-up": {
         "row": 11,
         "frames": 4,
         "fps": 8,
         "loop": true
       },
-      "attack-right": {
+      "roll-up": {
         "row": 12,
         "frames": 4,
         "fps": 14,
         "loop": false
       },
-      "roll-right": {
+      "hurt-up": {
         "row": 13,
+        "frames": 4,
+        "fps": 10,
+        "loop": false
+      },
+      "idle-right": {
+        "row": 14,
+        "frames": 2,
+        "fps": 3,
+        "loop": true
+      },
+      "walk-right": {
+        "row": 15,
+        "frames": 4,
+        "fps": 8,
+        "loop": true
+      },
+      "attack-right": {
+        "row": 16,
+        "frames": 4,
+        "fps": 14,
+        "loop": false
+      },
+      "guard-right": {
+        "row": 17,
+        "frames": 2,
+        "fps": 4,
+        "loop": true
+      },
+      "guardwalk-right": {
+        "row": 18,
+        "frames": 4,
+        "fps": 8,
+        "loop": true
+      },
+      "roll-right": {
+        "row": 19,
         "frames": 4,
         "fps": 14,
         "loop": false
       },
       "hurt-right": {
-        "row": 14,
+        "row": 20,
         "frames": 4,
         "fps": 10,
         "loop": false
@@ -1297,74 +1765,110 @@
         "fps": 14,
         "loop": false
       },
-      "roll-down": {
+      "guard-down": {
         "row": 3,
+        "frames": 2,
+        "fps": 4,
+        "loop": true
+      },
+      "guardwalk-down": {
+        "row": 4,
+        "frames": 4,
+        "fps": 8,
+        "loop": true
+      },
+      "roll-down": {
+        "row": 5,
         "frames": 4,
         "fps": 14,
         "loop": false
       },
       "hurt-down": {
-        "row": 4,
+        "row": 6,
         "frames": 4,
         "fps": 10,
         "loop": false
       },
       "idle-up": {
-        "row": 5,
+        "row": 7,
         "frames": 2,
         "fps": 3,
         "loop": true
       },
       "walk-up": {
-        "row": 6,
+        "row": 8,
         "frames": 4,
         "fps": 8,
         "loop": true
       },
       "attack-up": {
-        "row": 7,
-        "frames": 4,
-        "fps": 14,
-        "loop": false
-      },
-      "roll-up": {
-        "row": 8,
-        "frames": 4,
-        "fps": 14,
-        "loop": false
-      },
-      "hurt-up": {
         "row": 9,
         "frames": 4,
-        "fps": 10,
+        "fps": 14,
         "loop": false
       },
-      "idle-right": {
+      "guard-up": {
         "row": 10,
         "frames": 2,
-        "fps": 3,
+        "fps": 4,
         "loop": true
       },
-      "walk-right": {
+      "guardwalk-up": {
         "row": 11,
         "frames": 4,
         "fps": 8,
         "loop": true
       },
-      "attack-right": {
+      "roll-up": {
         "row": 12,
         "frames": 4,
         "fps": 14,
         "loop": false
       },
-      "roll-right": {
+      "hurt-up": {
         "row": 13,
+        "frames": 4,
+        "fps": 10,
+        "loop": false
+      },
+      "idle-right": {
+        "row": 14,
+        "frames": 2,
+        "fps": 3,
+        "loop": true
+      },
+      "walk-right": {
+        "row": 15,
+        "frames": 4,
+        "fps": 8,
+        "loop": true
+      },
+      "attack-right": {
+        "row": 16,
+        "frames": 4,
+        "fps": 14,
+        "loop": false
+      },
+      "guard-right": {
+        "row": 17,
+        "frames": 2,
+        "fps": 4,
+        "loop": true
+      },
+      "guardwalk-right": {
+        "row": 18,
+        "frames": 4,
+        "fps": 8,
+        "loop": true
+      },
+      "roll-right": {
+        "row": 19,
         "frames": 4,
         "fps": 14,
         "loop": false
       },
       "hurt-right": {
-        "row": 14,
+        "row": 20,
         "frames": 4,
         "fps": 10,
         "loop": false
@@ -1395,74 +1899,110 @@
         "fps": 14,
         "loop": false
       },
-      "roll-down": {
+      "guard-down": {
         "row": 3,
+        "frames": 2,
+        "fps": 4,
+        "loop": true
+      },
+      "guardwalk-down": {
+        "row": 4,
+        "frames": 4,
+        "fps": 8,
+        "loop": true
+      },
+      "roll-down": {
+        "row": 5,
         "frames": 4,
         "fps": 14,
         "loop": false
       },
       "hurt-down": {
-        "row": 4,
+        "row": 6,
         "frames": 4,
         "fps": 10,
         "loop": false
       },
       "idle-up": {
-        "row": 5,
+        "row": 7,
         "frames": 2,
         "fps": 3,
         "loop": true
       },
       "walk-up": {
-        "row": 6,
+        "row": 8,
         "frames": 4,
         "fps": 8,
         "loop": true
       },
       "attack-up": {
-        "row": 7,
-        "frames": 4,
-        "fps": 14,
-        "loop": false
-      },
-      "roll-up": {
-        "row": 8,
-        "frames": 4,
-        "fps": 14,
-        "loop": false
-      },
-      "hurt-up": {
         "row": 9,
         "frames": 4,
-        "fps": 10,
+        "fps": 14,
         "loop": false
       },
-      "idle-right": {
+      "guard-up": {
         "row": 10,
         "frames": 2,
-        "fps": 3,
+        "fps": 4,
         "loop": true
       },
-      "walk-right": {
+      "guardwalk-up": {
         "row": 11,
         "frames": 4,
         "fps": 8,
         "loop": true
       },
-      "attack-right": {
+      "roll-up": {
         "row": 12,
         "frames": 4,
         "fps": 14,
         "loop": false
       },
-      "roll-right": {
+      "hurt-up": {
         "row": 13,
+        "frames": 4,
+        "fps": 10,
+        "loop": false
+      },
+      "idle-right": {
+        "row": 14,
+        "frames": 2,
+        "fps": 3,
+        "loop": true
+      },
+      "walk-right": {
+        "row": 15,
+        "frames": 4,
+        "fps": 8,
+        "loop": true
+      },
+      "attack-right": {
+        "row": 16,
+        "frames": 4,
+        "fps": 14,
+        "loop": false
+      },
+      "guard-right": {
+        "row": 17,
+        "frames": 2,
+        "fps": 4,
+        "loop": true
+      },
+      "guardwalk-right": {
+        "row": 18,
+        "frames": 4,
+        "fps": 8,
+        "loop": true
+      },
+      "roll-right": {
+        "row": 19,
         "frames": 4,
         "fps": 14,
         "loop": false
       },
       "hurt-right": {
-        "row": 14,
+        "row": 20,
         "frames": 4,
         "fps": 10,
         "loop": false
@@ -1493,74 +2033,110 @@
         "fps": 14,
         "loop": false
       },
-      "roll-down": {
+      "guard-down": {
         "row": 3,
+        "frames": 2,
+        "fps": 4,
+        "loop": true
+      },
+      "guardwalk-down": {
+        "row": 4,
+        "frames": 4,
+        "fps": 8,
+        "loop": true
+      },
+      "roll-down": {
+        "row": 5,
         "frames": 4,
         "fps": 14,
         "loop": false
       },
       "hurt-down": {
-        "row": 4,
+        "row": 6,
         "frames": 4,
         "fps": 10,
         "loop": false
       },
       "idle-up": {
-        "row": 5,
+        "row": 7,
         "frames": 2,
         "fps": 3,
         "loop": true
       },
       "walk-up": {
-        "row": 6,
+        "row": 8,
         "frames": 4,
         "fps": 8,
         "loop": true
       },
       "attack-up": {
-        "row": 7,
-        "frames": 4,
-        "fps": 14,
-        "loop": false
-      },
-      "roll-up": {
-        "row": 8,
-        "frames": 4,
-        "fps": 14,
-        "loop": false
-      },
-      "hurt-up": {
         "row": 9,
         "frames": 4,
-        "fps": 10,
+        "fps": 14,
         "loop": false
       },
-      "idle-right": {
+      "guard-up": {
         "row": 10,
         "frames": 2,
-        "fps": 3,
+        "fps": 4,
         "loop": true
       },
-      "walk-right": {
+      "guardwalk-up": {
         "row": 11,
         "frames": 4,
         "fps": 8,
         "loop": true
       },
-      "attack-right": {
+      "roll-up": {
         "row": 12,
         "frames": 4,
         "fps": 14,
         "loop": false
       },
-      "roll-right": {
+      "hurt-up": {
         "row": 13,
+        "frames": 4,
+        "fps": 10,
+        "loop": false
+      },
+      "idle-right": {
+        "row": 14,
+        "frames": 2,
+        "fps": 3,
+        "loop": true
+      },
+      "walk-right": {
+        "row": 15,
+        "frames": 4,
+        "fps": 8,
+        "loop": true
+      },
+      "attack-right": {
+        "row": 16,
+        "frames": 4,
+        "fps": 14,
+        "loop": false
+      },
+      "guard-right": {
+        "row": 17,
+        "frames": 2,
+        "fps": 4,
+        "loop": true
+      },
+      "guardwalk-right": {
+        "row": 18,
+        "frames": 4,
+        "fps": 8,
+        "loop": true
+      },
+      "roll-right": {
+        "row": 19,
         "frames": 4,
         "fps": 14,
         "loop": false
       },
       "hurt-right": {
-        "row": 14,
+        "row": 20,
         "frames": 4,
         "fps": 10,
         "loop": false
