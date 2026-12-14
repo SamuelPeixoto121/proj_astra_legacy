@@ -70,6 +70,7 @@ import {
   setDragonKnightPose,
   setDragonKnightRage,
   spawnDragonKnightEmber,
+  swingDragonKnightSword,
   type DragonKnightPose,
   type DragonKnightSprite,
 } from "../characters/dragonKnight";
@@ -675,6 +676,16 @@ export class GraveyardScene extends AreaScene {
     this.knightFacing = this.angleToPlayer();
     this.setPose("raised");
 
+    // A espada sobe devagar até o alto (o golpe final ergue mais, por cima da cabeça).
+    swingDragonKnightSword(
+      this,
+      this.knightSprite,
+      this.knightFacing + 0.5,
+      this.knightFacing - (isFinisher ? 2.4 : 1.6),
+      Math.min(windup * 0.8, 320),
+      { ease: "Quad.Out" },
+    );
+
     // Mostra no chão a área do golpe (dá tempo de rolar ou defender).
     createConeWarning(
       this,
@@ -713,6 +724,25 @@ export class GraveyardScene extends AreaScene {
     this.setPose("idle");
     playDragonKnightAnim(this.knightSprite, "strike");
 
+    // O golpe de verdade: a espada corta um arco à frente, deixando rastro, e o
+    // corpo desliza para a frente junto com ela.
+    swingDragonKnightSword(
+      this,
+      this.knightSprite,
+      this.knightFacing - (isFinisher ? 2.4 : 1.6),
+      this.knightFacing + (isFinisher ? 0.7 : 1.2),
+      isFinisher ? 170 : 110,
+      { ease: "Cubic.In", trail: true, settle: this.knightFacing + 0.5, settleMs: 260 },
+    );
+    this.knightSprite.art.setPosition(-facingX * 16, -facingY * 8 + 20);
+    this.tweens.add({
+      targets: this.knightSprite.art,
+      x: 0,
+      y: 20,
+      duration: 220,
+      ease: "Cubic.Out",
+    });
+
     // O corpo estica para a frente e volta (peso do golpe).
     this.tweens.add({
       targets: this.knight.sprite.container,
@@ -736,7 +766,8 @@ export class GraveyardScene extends AreaScene {
         10,
         40,
       );
-      this.cameras.main.shake(140, 0.006);
+      createShockwave(this, x + facingX * 60, y + facingY * 60, 50);
+      this.cameras.main.shake(180, 0.008);
     }
 
     if (this.isPlayerInFront(stats.comboReach + (isFinisher ? 20 : 0))) {
@@ -811,6 +842,11 @@ export class GraveyardScene extends AreaScene {
       }
 
       this.knightFacing = this.angleToPlayer();
+      swingDragonKnightSword(this, this.knightSprite, this.knightFacing - 1.6, this.knightFacing + 1.2, 100, {
+        ease: "Cubic.In",
+        trail: true,
+        settle: this.knightFacing + 0.5,
+      });
       createSlashEffect(
         this,
         x,

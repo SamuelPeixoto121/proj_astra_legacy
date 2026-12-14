@@ -113,6 +113,7 @@ export function setDragonKnightPose(
     guard: Math.PI / 2,
   };
 
+  stopSwordSwing(sprite);
   sprite.swordArm.setRotation(angle + offsets[pose] + wobble);
   sprite.bladeGlow.setFillStyle(0xffffff, pose === "raised" ? 0.7 : 0);
   sprite.guardAura.setVisible(pose === "guard");
@@ -153,4 +154,84 @@ export function spawnDragonKnightEmber(
     ease: "Sine.Out",
     onComplete: () => ember.destroy(),
   });
+}
+
+function stopSwordSwing(sprite: DragonKnightSprite): void {
+  (sprite.swordArm.getData("swing") as Phaser.Tweens.Tween | undefined)?.stop();
+  sprite.swordArm.setData("swing", undefined);
+}
+
+/**
+ * Faz a espada percorrer um arco de `from` até `to` (radianos) em `duration` ms.
+ * Com `trail`, deixa cópias da espada que somem (o rastro do golpe). Com
+ * `settle`, depois volta devagar para esse ângulo.
+ */
+export function swingDragonKnightSword(
+  scene: Phaser.Scene,
+  sprite: DragonKnightSprite,
+  from: number,
+  to: number,
+  duration: number,
+  options: { ease?: string; trail?: boolean; settle?: number; settleMs?: number } = {},
+): void {
+  const { ease = "Cubic.In", trail = false, settle, settleMs = 200 } = options;
+  const arm = sprite.swordArm;
+  const progress = { t: 0 };
+  let lastGhost = 0;
+
+  stopSwordSwing(sprite);
+  arm.setRotation(from);
+
+  const tween = scene.tweens.add({
+    targets: progress,
+    t: 1,
+    duration,
+    ease,
+    onUpdate: () => {
+      const rotation = Phaser.Math.Linear(from, to, progress.t);
+
+      arm.setRotation(rotation);
+
+      if (trail && scene.time.now - lastGhost > 18) {
+        lastGhost = scene.time.now;
+
+        const { container } = sprite;
+        const ghost = scene.add
+          .sprite(
+            container.x - 4 * Math.cos(rotation),
+            container.y + arm.y - 4 * Math.sin(rotation),
+            "dragon-knight-sword",
+            0,
+          )
+          .setOrigin(0, 0.5)
+          .setScale(PIXEL_SCALE)
+          .setRotation(rotation)
+          .setTint(0xffb0a0)
+          .setAlpha(0.55)
+          .setDepth(container.depth + 3);
+
+        scene.tweens.add({
+          targets: ghost,
+          alpha: 0,
+          duration: 170,
+          onComplete: () => ghost.destroy(),
+        });
+      }
+    },
+    onComplete: () => {
+      if (settle !== undefined) {
+        const end = { t: 0 };
+
+        scene.tweens.add({
+          targets: end,
+          t: 1,
+          duration: settleMs,
+          ease: "Sine.Out",
+          onUpdate: () => arm.setRotation(Phaser.Math.Linear(to, settle, end.t)),
+        });
+      }
+    },
+  });
+
+  arm.setData("swing", tween);
 }
