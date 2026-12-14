@@ -22,6 +22,8 @@ export interface GraveyardWorld {
   obstacles: Phaser.GameObjects.Rectangle[];
   /** Placa com o nome da área; a cena preenche o texto conforme o idioma. */
   sign: Phaser.GameObjects.Text;
+  /** Anéis e runas da arena (ficam vermelhos quando o chefe enfurece). */
+  arenaGlow: Phaser.GameObjects.Ellipse[];
 }
 
 /** Esqueletos de dragão gigantes (posição do crânio e para onde olha). */
@@ -52,10 +54,10 @@ export function createGraveyardWorld(scene: Phaser.Scene): GraveyardWorld {
   const sign = createSign(scene);
 
   createFog(scene);
-  createArenaGlow(scene);
+  const arenaGlow = createArenaGlow(scene);
   createMotes(scene);
 
-  return { obstacles, sign };
+  return { obstacles, sign, arenaGlow };
 }
 
 // ---------------------------------------------------------------------------
@@ -205,8 +207,9 @@ function createScenery(scene: Phaser.Scene): Phaser.GameObjects.Rectangle[] {
 // ---------------------------------------------------------------------------
 
 /** Os anéis e as runas da arena brilham em roxo, devagar, como se respirassem. */
-function createArenaGlow(scene: Phaser.Scene): void {
+function createArenaGlow(scene: Phaser.Scene): Phaser.GameObjects.Ellipse[] {
   const { x, y, rx, ry } = GRAVEYARD_ARENA;
+  const shapes: Phaser.GameObjects.Ellipse[] = [];
   const pulse = (target: Phaser.GameObjects.Ellipse, from: number, to: number, duration: number, delay = 0): void => {
     scene.tweens.add({ targets: target, alpha: { from, to }, duration, delay, yoyo: true, repeat: -1, ease: "Sine.InOut" });
   };
@@ -218,6 +221,7 @@ function createArenaGlow(scene: Phaser.Scene): void {
       .setDepth(-990)
       .setBlendMode(Phaser.BlendModes.ADD);
 
+    shapes.push(ring);
     pulse(ring, 0.08, 0.4, 2400 + frac * 800);
   }
 
@@ -228,8 +232,11 @@ function createArenaGlow(scene: Phaser.Scene): void {
       .setDepth(-989)
       .setBlendMode(Phaser.BlendModes.ADD);
 
+    shapes.push(glow);
     pulse(glow, 0.06, 0.38, 1600, g * 140);
   }
+
+  return shapes;
 }
 
 /** Pontinhos de luz roxa que sobem devagar pelo cemitério (almas). */

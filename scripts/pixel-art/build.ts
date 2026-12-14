@@ -17,6 +17,7 @@ import {
 } from "./animations.ts";
 import { emberAnims } from "./ember.ts";
 import { spectreAnims } from "./spectre.ts";
+import { dragonKnightAnims, dragonKnightRageAnims, dragonKnightSword } from "./dragonKnight.ts";
 import { heraldAnims, heraldRageAnims } from "./herald.ts";
 import * as props from "./props.ts";
 import * as frost from "./frost.ts";
@@ -106,6 +107,9 @@ for (const look of ["gray", "snow", "dark", "wild"]) saveAnimSheet(look === "gra
 saveAnimSheet("spider", spiderAnims());
 saveAnimSheet("ember", emberAnims());
 saveAnimSheet("spectre", spectreAnims());
+saveAnimSheet("dragon-knight", dragonKnightAnims());
+saveAnimSheet("dragon-knight-rage", dragonKnightRageAnims());
+saveFrameSheet("dragon-knight-sword", [dragonKnightSword()]);
 saveAnimSheet("herald", heraldAnims());
 saveAnimSheet("herald-rage", heraldRageAnims());
 saveAnimSheet("ice-knight", iceKnightAnims());

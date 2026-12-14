@@ -1,36 +1,28 @@
-// Aparência do Cavaleiro Dracônico, guardião do quinto Fragmento Astral:
-// armadura escura com detalhes vermelhos, elmo com chifres de dragão,
-// ombreiras em forma de asa, capa rasgada e uma espada larga.
-// A espada fica num "braço" que gira para onde ele olha (como o escudo do
-// Cavaleiro de Gelo). Na guarda, a espada fica atravessada e uma aura
-// branca aparece.
+// Aparência do Cavaleiro Dracônico, guardião do quinto Fragmento Astral, em
+// pixel art (scripts/pixel-art/dragonKnight.ts): armadura escura com detalhes
+// vermelhos, elmo com chifres de dragão, ombreiras em forma de asa e capa
+// rasgada. Adormecido, os olhos e a gema ficam apagados. Furioso, troca para
+// a folha "dragon-knight-rage" (olhos e gema em brasa, rachaduras vermelhas).
+// A espada é um desenho num "braço" que gira para onde ele olha. Na guarda,
+// a espada fica atravessada e uma aura branca aparece.
 
 import type Phaser from "phaser";
 import type { CharacterSprite } from "./types";
-import { addTriangle } from "../utils/shapes";
+import { addPixelSprite, playPixelAnim, PIXEL_SCALE } from "../sprites/pixelSprites";
 
 export interface DragonKnightSprite extends CharacterSprite {
+  /** O corpo em pixel art (para trocar de animação e de folha). */
+  art: Phaser.GameObjects.Sprite;
   /** Espada (gira conforme a direção e a pose). */
   swordArm: Phaser.GameObjects.Container;
   /** Brilho da lâmina (acende antes de cada golpe). */
   bladeGlow: Phaser.GameObjects.Rectangle;
   /** Aura da guarda (aparece quando ele está aparando). */
   guardAura: Phaser.GameObjects.Arc;
-  /** Partes que acendem quando ele desperta (olhos e detalhes). */
-  glowParts: Phaser.GameObjects.Shape[];
 }
 
 /** Pose da espada: parada, erguida (preparando o golpe) ou em guarda. */
 export type DragonKnightPose = "idle" | "raised" | "guard";
-
-const ARMOR_DARK = 0x24232b;
-const ARMOR = 0x3b3944;
-const ARMOR_LIGHT = 0x55525f;
-const ACCENT = 0x9a2a2a;
-const CAPE = 0x4a1416;
-const BLADE = 0xd0d4dc;
-const GLOW_OFF = 0x3a2626;
-const GLOW_ON = 0xff4a3a;
 
 export function createDragonKnight(
   scene: Phaser.Scene,
@@ -49,74 +41,58 @@ export function createDragonKnight(
   const container = scene.add.container(x, y);
 
   const guardAura = scene.add
-    .circle(0, -10, 40, 0xe8f0ff, 0.25)
+    .circle(0, -26, 52, 0xe8f0ff, 0.25)
     .setStrokeStyle(2, 0xffffff, 0.8)
     .setVisible(false);
 
-  const leftEye = scene.add.rectangle(-4, -34, 4, 3, GLOW_OFF);
-  const rightEye = scene.add.rectangle(4, -34, 4, 3, GLOW_OFF);
-  const chestGem = scene.add.circle(0, -10, 4, GLOW_OFF);
+  container.add([
+    scene.add.ellipse(0, 20, 58, 16, 0x000000, 0.5), // sombra
+    guardAura,
+  ]);
+
+  // As botas (linha 44 da arte) pisam na sombra.
+  const art = addPixelSprite(scene, container, "dragon-knight", 44, 20);
+
+  playPixelAnim(art, "dormant");
 
   // Espada num container que gira (0 rad = apontando para a direita).
-  const swordArm = scene.add.container(0, -8);
-  const bladeGlow = scene.add.rectangle(30, 0, 44, 10, 0xffffff, 0);
+  const swordArm = scene.add.container(0, -30);
+  const bladeGlow = scene.add.rectangle(44, 0, 66, 16, 0xffffff, 0);
+  const sword = scene.add
+    .sprite(-4, 0, "dragon-knight-sword", 0)
+    .setOrigin(0, 0.5)
+    .setScale(PIXEL_SCALE);
 
-  swordArm.add([
-    bladeGlow,
-    scene.add.rectangle(30, 0, 42, 7, BLADE), // lâmina
-    addTriangle(scene, [51, -4, 51, 4, 58, 0], BLADE), // ponta
-    scene.add.rectangle(30, 0, 36, 2, 0xffffff, 0.6), // fio
-    scene.add.rectangle(8, 0, 4, 18, ACCENT), // guarda da espada
-    scene.add.rectangle(2, 0, 10, 5, 0x3a2a1e), // cabo
-  ]);
-
-  container.add([
-    scene.add.ellipse(0, 20, 50, 15, 0x000000, 0.5), // sombra
-    guardAura,
-    // Capa rasgada atrás.
-    addTriangle(scene, [-18, -18, 18, -18, 0, 26], CAPE),
-    addTriangle(scene, [-18, -18, -8, -18, -16, 22], CAPE),
-    addTriangle(scene, [8, -18, 18, -18, 16, 22], CAPE),
-    // Pernas e corpo.
-    scene.add.rectangle(-7, 12, 9, 14, ARMOR_DARK),
-    scene.add.rectangle(7, 12, 9, 14, ARMOR_DARK),
-    scene.add.rectangle(0, -8, 28, 28, ARMOR),
-    scene.add.rectangle(0, -10, 18, 18, ARMOR_LIGHT),
-    scene.add.rectangle(0, 4, 28, 4, ACCENT), // cinto
-    chestGem,
-    // Ombreiras em forma de asa.
-    addTriangle(scene, [-14, -20, -26, -20, -28, -34], ARMOR_DARK),
-    addTriangle(scene, [14, -20, 26, -20, 28, -34], ARMOR_DARK),
-    // Elmo com chifres de dragão.
-    scene.add.circle(0, -32, 11, ARMOR),
-    addTriangle(scene, [-8, -38, -3, -40, -16, -54], ACCENT),
-    addTriangle(scene, [8, -38, 3, -40, 16, -54], ACCENT),
-    scene.add.rectangle(0, -34, 14, 4, 0x0c0a0e), // fenda do elmo
-    leftEye,
-    rightEye,
-    swordArm,
-  ]);
-
+  swordArm.add([bladeGlow, sword]);
+  container.add(swordArm);
   container.setDepth(y + 20);
 
-  return {
-    container,
-    body,
-    swordArm,
-    bladeGlow,
-    guardAura,
-    glowParts: [leftEye, rightEye, chestGem],
-  };
+  return { container, body, art, swordArm, bladeGlow, guardAura };
 }
 
-/** Acende (desperta) ou apaga os olhos e a gema do peito. */
+/** Acorda (ou adormece) o Cavaleiro: olhos e gema acendem. */
 export function setDragonKnightAwake(
   sprite: DragonKnightSprite,
   awake: boolean,
 ): void {
-  for (const part of sprite.glowParts) {
-    part.setFillStyle(awake ? GLOW_ON : GLOW_OFF);
-  }
+  playPixelAnim(sprite.art, awake ? "idle" : "dormant");
+}
+
+/** Furioso: troca para a folha de olhos em brasa e rachaduras vermelhas. */
+export function setDragonKnightRage(sprite: DragonKnightSprite): void {
+  sprite.art.setTexture("dragon-knight-rage");
+  playPixelAnim(sprite.art, "idle");
+  sprite.guardAura.setFillStyle(0xff4a3a, 0.25);
+}
+
+/** Pisca ao ser atingido e volta a ficar parado. */
+export function playDragonKnightHurt(sprite: DragonKnightSprite): void {
+  playPixelAnim(sprite.art, "hurt");
+  sprite.art.scene.time.delayedCall(180, () => {
+    if (sprite.art.active && sprite.art.anims.currentAnim?.key.endsWith(":hurt")) {
+      playPixelAnim(sprite.art, "idle");
+    }
+  });
 }
 
 /**

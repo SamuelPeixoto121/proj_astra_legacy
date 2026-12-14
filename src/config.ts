@@ -917,7 +917,11 @@ export const SPECTRE_REVEAL_FACTOR = 0.85;
 // - guarda (guard*): ergue a espada atravessada; golpeá-lo nessa hora faz
 //   ele aparar e contra-atacar na hora (counter*);
 // - salto (leap*): se o herói se afasta, salta até onde ele está.
-// Com enragedAt da vida, os avisos ficam mais curtos (enragedSpeedFactor).
+// - giro (spin*): na fase 2, se o herói está perto, gira a espada num círculo
+//   (aviso no chão); não dá para defender, só rolar ou se afastar;
+// Com phase2At da vida: chama summonCount Espectros e libera o giro.
+// Com enragedAt da vida: chama mais Espectros, a arena fica vermelha e os
+// avisos ficam mais curtos (enragedSpeedFactor).
 export const DRAGON_KNIGHT_STATS = {
   maxHealth: 500,
   xp: 140,
@@ -950,7 +954,15 @@ export const DRAGON_KNIGHT_STATS = {
   leapRadius: 75,
   leapDamage: 20,
   leapRecover: 800,
-  enragedAt: 0.5,
+  phase2At: 0.66,
+  spinRange: 130,
+  spinCooldown: 6500,
+  spinWindup: 800,
+  spinRadius: 110,
+  spinDamage: 22,
+  spinRecover: 1100,
+  summonCount: 2,
+  enragedAt: 0.33,
   enragedSpeedFactor: 0.75,
 } as const;
 

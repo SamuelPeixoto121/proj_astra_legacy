@@ -41,7 +41,7 @@ import {
 } from "../config";
 import { TEXTS } from "../i18n/texts";
 import { progress, reachedStage, saveProgress } from "../systems/progress";
-import { spawnEnemy } from "../systems/enemies";
+import { spawnEnemy, type Enemy } from "../systems/enemies";
 import {
   createBoss,
   destroyBoss,
@@ -64,12 +64,15 @@ import {
 } from "../world/astralFragment";
 import {
   createDragonKnight,
+  playDragonKnightHurt,
   setDragonKnightAwake,
   setDragonKnightPose,
+  setDragonKnightRage,
   type DragonKnightPose,
   type DragonKnightSprite,
 } from "../characters/dragonKnight";
 import {
+  createConeWarning,
   createDeathBurst,
   createImpactEffect,
   createShockwave,
@@ -97,6 +100,7 @@ const HERO_LIGHT_RADIUS = 160;
  * Estados do Cavaleiro Dracônico:
  * dormant (esperando) → stalking (anda até o herói)
  * ⇄ combo (sequência de golpes) / guard (aparando) / leaping (saltando)
+ * / spinning (giro da espada, a partir da fase 2)
  * / recovering (parado depois de atacar: a brecha) → defeated.
  */
 type KnightState =
@@ -105,6 +109,7 @@ type KnightState =
   | "combo"
   | "guard"
   | "leaping"
+  | "spinning"
   | "recovering"
   | "defeated";
 
@@ -136,6 +141,13 @@ export class GraveyardScene extends AreaScene {
   private knight!: Boss;
   private knightState: KnightState = "dormant";
   private enraged = false;
+  /** Fase 2 (66% da vida): chama espectros e libera o giro. */
+  private phase2 = false;
+  /** Anéis e runas da arena (mudam de cor na fúria). */
+  private arenaGlow: Phaser.GameObjects.Ellipse[] = [];
+  /** Espectros chamados pelo Cavaleiro durante a luta. */
+  private summoned: Enemy[] = [];
+  private lastSpinAt = 0;
   /** Para onde o Cavaleiro olha (radianos; 0 = direita). */
   private knightFacing = 0;
   private comboIndex = 0;
@@ -152,9 +164,10 @@ export class GraveyardScene extends AreaScene {
   // ---------------------------------------------------------------------------
 
   protected createWorld(): Phaser.GameObjects.Rectangle[] {
-    const { obstacles, sign } = createGraveyardWorld(this);
+    const { obstacles, sign, arenaGlow } = createGraveyardWorld(this);
 
     this.sign = sign;
+    this.arenaGlow = arenaGlow;
     this.shadowHintShown = false;
     this.arenaLit = false;
     // Depois que Ignis é derrotado, a sombra dele não passa mais.
@@ -226,8 +239,8 @@ export class GraveyardScene extends AreaScene {
 
     this.knight = createBoss(this, this.knightSprite, DRAGON_KNIGHT_STATS, {
       barWidth: 110,
-      barOffsetY: 70,
-      nameOffsetY: 90,
+      barOffsetY: 128,
+      nameOffsetY: 146,
       nameColor: "#ff9a8a",
       barColor: 0xd83a3a,
       barBackColor: 0x3a1414,
@@ -238,6 +251,8 @@ export class GraveyardScene extends AreaScene {
 
     this.knightState = "dormant";
     this.enraged = false;
+    this.phase2 = false;
+    this.summoned = [];
     // Olhando para a entrada da arena (leste).
     this.knightFacing = 0;
     setDragonKnightPose(this.knightSprite, this.knightFacing, "idle");
@@ -270,6 +285,11 @@ export class GraveyardScene extends AreaScene {
   /** Espectros só ficam tangíveis na luz de uma tocha acesa. */
   protected isRevealed(x: number, y: number): boolean {
     const range = TORCH_STATS.lightRadius * SPECTRE_REVEAL_FACTOR;
+
+    // Na arena iluminada pelo duelo, os espectros chamados pelo chefe são tangíveis.
+    if (this.arenaLit && isInEllipse(x, y, GRAVEYARD_ARENA)) {
+      return true;
+    }
 
     return this.torches.some(
       (torch) =>
@@ -501,6 +521,13 @@ export class GraveyardScene extends AreaScene {
         ) {
           this.startLeap();
         } else if (
+          this.phase2 &&
+          distance <= stats.spinRange &&
+          now - this.lastSpinAt >= stats.spinCooldown &&
+          now - this.lastComboAt >= stats.comboCooldown * 0.6
+        ) {
+          this.startSpin();
+        } else if (
           distance <= stats.comboRange &&
           now - this.lastComboAt >= stats.comboCooldown
         ) {
@@ -523,6 +550,7 @@ export class GraveyardScene extends AreaScene {
 
       case "combo":
       case "guard":
+      case "spinning":
       case "recovering":
         // Parado (atacando, aparando ou na brecha).
         this.getPhysicsBody(this.knight.sprite).setVelocity(0, 0);
@@ -541,6 +569,7 @@ export class GraveyardScene extends AreaScene {
     this.lastComboAt = now - DRAGON_KNIGHT_STATS.comboCooldown;
     this.lastGuardAt = now;
     this.lastLeapAt = now;
+    this.lastSpinAt = now;
 
     // A arena se ilumina para o duelo.
     this.lightArena();
@@ -596,6 +625,17 @@ export class GraveyardScene extends AreaScene {
     this.knightFacing = this.angleToPlayer();
     this.setPose("raised");
 
+    // Mostra no chão a área do golpe (dá tempo de rolar ou defender).
+    createConeWarning(
+      this,
+      this.knight.sprite.body.x,
+      this.knight.sprite.body.y,
+      this.knightFacing,
+      stats.comboReach + (isFinisher ? 20 : 0),
+      stats.comboArc,
+      windup,
+    );
+
     if (isFinisher) {
       audio.play("warning");
     }
@@ -640,7 +680,10 @@ export class GraveyardScene extends AreaScene {
     }
 
     if (this.isPlayerInFront(stats.comboReach + (isFinisher ? 20 : 0))) {
-      this.damagePlayer(isFinisher ? stats.finisherDamage : stats.comboDamage);
+      this.damagePlayer(
+        isFinisher ? stats.finisherDamage : stats.comboDamage,
+        this.knight.sprite.body,
+      );
     }
 
     this.comboIndex += 1;
@@ -718,7 +761,7 @@ export class GraveyardScene extends AreaScene {
       audio.play("swing");
 
       if (this.distanceToPlayer(x, y) <= stats.counterRange) {
-        this.damagePlayer(stats.counterDamage);
+        this.damagePlayer(stats.counterDamage, this.knight.sprite.body);
       }
 
       this.recover(400, false);
@@ -807,10 +850,95 @@ export class GraveyardScene extends AreaScene {
     this.cameras.main.shake(160, 0.008);
 
     if (this.distanceToPlayer(x, y) <= stats.leapRadius) {
-      this.damagePlayer(stats.leapDamage);
+      this.damagePlayer(stats.leapDamage, "unblockable");
     }
 
     this.recover(stats.leapRecover, true);
+  }
+
+  // --- Giro da espada (fase 2) -----------------------------------------------
+
+  /** Gira a espada num círculo: aviso no chão, depois um golpe em volta. */
+  private startSpin(): void {
+    const stats = DRAGON_KNIGHT_STATS;
+    const { x, y } = this.knight.sprite.body;
+    const windup = this.windup(stats.spinWindup);
+
+    this.knightState = "spinning";
+    this.lastSpinAt = this.time.now;
+    this.getPhysicsBody(this.knight.sprite).setVelocity(0, 0);
+    this.knightFacing = this.angleToPlayer();
+    this.setPose("raised");
+
+    createSlamWarning(this, x, y, stats.spinRadius, windup);
+    this.statusText.setText(this.t(TEXTS.bosses.dragonKnight.spin));
+    audio.play("warning");
+
+    this.time.delayedCall(windup, () => this.spinStrike());
+  }
+
+  private spinStrike(): void {
+    if (this.knightState !== "spinning") {
+      return;
+    }
+
+    const stats = DRAGON_KNIGHT_STATS;
+    const { x, y } = this.knight.sprite.body;
+    const turn = { t: 0 };
+    const start = this.knightFacing - 1.6;
+
+    // A espada dá uma volta completa.
+    this.tweens.add({
+      targets: turn,
+      t: 1,
+      duration: 320,
+      ease: "Cubic.Out",
+      onUpdate: () => this.knightSprite.swordArm.setRotation(start + turn.t * Math.PI * 2),
+    });
+
+    for (let i = 0; i < 4; i++) {
+      const angle = this.knightFacing + (i * Math.PI) / 2;
+
+      createSlashEffect(this, x, y, Math.cos(angle), Math.sin(angle));
+    }
+
+    createShockwave(this, x, y, stats.spinRadius);
+    audio.play("slam");
+    this.cameras.main.shake(180, 0.007);
+
+    // Em volta toda: não dá para defender, só rolar ou estar longe.
+    if (this.distanceToPlayer(x, y) <= stats.spinRadius) {
+      this.damagePlayer(stats.spinDamage, "unblockable");
+    }
+
+    this.lastComboAt = this.time.now;
+    this.time.delayedCall(340, () => {
+      if (this.knightState === "spinning") {
+        this.recover(stats.spinRecover, true);
+      }
+    });
+  }
+
+  // --- Espectros chamados ------------------------------------------------------
+
+  /** Chama `count` Espectros para a arena (no máximo 4 vivos de uma vez). */
+  private summonSpectres(count: number): void {
+    const arena = GRAVEYARD_ARENA;
+    const alive = this.summoned.filter((enemy) => !enemy.defeated).length;
+    const total = Math.min(count, Math.max(0, 4 - alive));
+
+    for (let i = 0; i < total; i++) {
+      const angle = Math.random() * Math.PI * 2;
+      const x = arena.x + Math.cos(angle) * arena.rx * 0.75;
+      const y = arena.y + Math.sin(angle) * arena.ry * 0.75;
+
+      createImpactEffect(this, x, y, 0xb9b0e6, 8, 34);
+
+      const spectre = spawnEnemy(this, "spectre", x, y);
+
+      this.enemies.push(spectre);
+      this.summoned.push(spectre);
+    }
   }
 
   // --- Golpes do herói -----------------------------------------------------------
@@ -836,33 +964,56 @@ export class GraveyardScene extends AreaScene {
       return true;
     }
 
+    const healthBefore = this.knight.health;
+
     if (this.strikeBoss(this.knight, TEXTS.bosses.dragonKnight)) {
       this.defeatKnight();
     } else {
-      this.checkEnrage();
+      if (this.knight.health < healthBefore) {
+        playDragonKnightHurt(this.knightSprite);
+      }
+
+      this.checkPhases();
     }
 
     return true;
   }
 
-  /** Com metade da vida, o Cavaleiro fica furioso: avisos mais curtos. */
-  private checkEnrage(): void {
-    if (
-      this.enraged ||
-      this.knight.health >
-        this.knight.maxHealth * DRAGON_KNIGHT_STATS.enragedAt
-    ) {
-      return;
+  /** Fase 2 (66%): chama espectros e libera o giro. Fúria (33%): fica vermelho e mais rápido. */
+  private checkPhases(): void {
+    const stats = DRAGON_KNIGHT_STATS;
+    const ratio = this.knight.health / this.knight.maxHealth;
+
+    if (!this.phase2 && ratio <= stats.phase2At) {
+      this.phase2 = true;
+      this.lastComboAt = this.time.now;
+      this.cameras.main.shake(200, 0.006);
+      this.cameras.main.flash(300, 160, 120, 255);
+      this.statusText.setText(this.t(TEXTS.bosses.dragonKnight.phase2));
+      audio.play("roar");
+      this.summonSpectres(stats.summonCount);
     }
 
-    this.enraged = true;
-    this.cameras.main.shake(200, 0.006);
-    this.statusText.setText(this.t(TEXTS.bosses.dragonKnight.enraged));
-    audio.play("bossAppear");
-    audio.play("roar");
+    if (!this.enraged && ratio <= stats.enragedAt) {
+      this.enraged = true;
+      this.cameras.main.shake(260, 0.008);
+      this.cameras.main.flash(350, 255, 90, 70);
+      this.statusText.setText(this.t(TEXTS.bosses.dragonKnight.enraged));
+      audio.play("bossAppear");
+      audio.play("roar");
 
-    // A aura da guarda fica vermelha.
-    this.knightSprite.guardAura.setFillStyle(KNIGHT_COLOR, 0.25);
+      setDragonKnightRage(this.knightSprite);
+      this.summonSpectres(stats.summonCount);
+
+      // A arena inteira fica vermelha.
+      for (const shape of this.arenaGlow) {
+        if (shape.isStroked) {
+          shape.setStrokeStyle(3, KNIGHT_COLOR, 1);
+        } else {
+          shape.setFillStyle(0xff6a4a, shape.fillAlpha);
+        }
+      }
+    }
   }
 
   /** Derrotar o Cavaleiro liberta o quinto Fragmento Astral. */
@@ -874,6 +1025,14 @@ export class GraveyardScene extends AreaScene {
     createDeathBurst(this, x, y, this.knight.style.deathColor);
     audio.play("enemyDeath");
     this.removeKnight();
+
+    // Os espectros chamados somem junto com o Cavaleiro.
+    for (const spectre of this.summoned) {
+      if (!spectre.defeated) {
+        this.removeEnemy(spectre, true);
+      }
+    }
+
     this.dropPotion(x - 60, y + 60);
     this.placeKnightItem();
 
