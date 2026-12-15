@@ -91,7 +91,7 @@ export function head(open: boolean): PixelCanvas {
         const ny = (y - (cy + ofy)) / ry;
 
         if (nx * nx + ny * ny > 1) continue;
-        c.set(x, y, pick(SC, scaleTone(x, y, base - ny * 1.2)));
+        c.set(x, y, pick(SC, scaleTone(x, y, base - 0.9 + (1 - Math.abs(ny)) * 1.4)));
       }
     }
   };
@@ -149,8 +149,6 @@ export function head(open: boolean): PixelCanvas {
   // crista dourada no meio da cabeça
   for (let x = 12; x < 28; x += 3) c.set(x, cy, GD[x % 2 ? 1 : 2]);
 
-  outline(c, OUTL);
-
   return c;
 }
 
@@ -170,9 +168,8 @@ export function trunkSegment(kind: number): PixelCanvas {
 
       if (nx * nx + ny * ny > 1) continue;
 
-      let tone = 3.4 - ny * 1.5 - Math.abs(nx) ** 3 * 1.1;
+      let tone = 2.5 + (1 - Math.abs(ny)) * 1.7 - Math.abs(nx) ** 3 * 0.7;
 
-      if (Math.abs(ny) < 0.3) tone += 0.7;
       c.set(x, y, pick(SC, scaleTone(x + kind * 5, y, tone)));
     }
   }
@@ -181,8 +178,6 @@ export function trunkSegment(kind: number): PixelCanvas {
     spike(c, 7, 13);
     spike(c, 17, 13);
   }
-  outline(c, OUTL);
-
   return c;
 }
 
@@ -195,11 +190,9 @@ export function thigh(): PixelCanvas {
       const nx = (x - 4.5) / 5;
       const ny = (y - 3.5) / (3.2 + (4.5 - x) * 0.08);
 
-      if (nx * nx + ny * ny <= 1) c.set(x, y, pick(SC, scaleTone(x, y, 2.9 - ny * 1.1)));
+      if (nx * nx + ny * ny <= 1) c.set(x, y, pick(SC, scaleTone(x, y, 2.2 + (1 - Math.abs(ny)) * 1.4)));
     }
   }
-  outline(c, OUTL);
-
   return c;
 }
 
@@ -213,7 +206,7 @@ export function shin(): PixelCanvas {
     for (let y = 0; y < 8; y++) {
       const ny = (y - 3.5) / half;
 
-      if (Math.abs(ny) <= 1) c.set(x, y, pick(SC, scaleTone(x + 3, y, 2.5 - ny * 1.0)));
+      if (Math.abs(ny) <= 1) c.set(x, y, pick(SC, scaleTone(x + 3, y, 2.1 + (1 - Math.abs(ny)) * 1.3)));
     }
   }
   [1, 3, 5].forEach((y, k) => {
@@ -221,8 +214,6 @@ export function shin(): PixelCanvas {
     c.set(12 + (k === 1 ? 1 : 0), y, BONE[2]);
     c.set(10, y, BONE[2]);
   });
-  outline(c, OUTL);
-
   return c;
 }
 
@@ -244,9 +235,7 @@ export function tailSegment(i: number): PixelCanvas {
         if (dy <= half) c.set(x, y, dy < half * 0.4 ? GD[3] : dy < half * 0.8 ? GD[2] : GD[1]);
       }
     }
-    outline(c, OUTL);
-
-    return c;
+      return c;
   }
 
   const r = 6.4 - i * 0.55;
@@ -258,12 +247,10 @@ export function tailSegment(i: number): PixelCanvas {
       const ny = (y - cy) / ry;
 
       if (nx * nx + ny * ny > 1) continue;
-      c.set(x, y, pick(SC, scaleTone(x + i * 3, y, 3.1 - ny * 1.4 + (i % 2) * -0.3)));
+      c.set(x, y, pick(SC, scaleTone(x + i * 3, y, 2.4 + (1 - Math.abs(ny)) * 1.7)));
     }
   }
   if (i < 7) spike(c, 7, 7, false);
-  outline(c, OUTL);
-
   return c;
 }
 
@@ -320,7 +307,7 @@ export function wingFolded(): PixelCanvas {
 }
 
 /** Quadros da batida da asa (lado de baixo; o de cima é o espelho): 64x60. */
-export const WING_FRAMES = 8;
+export const WING_FRAMES = 16;
 
 export function wingOpen(frame = 0): PixelCanvas {
   const W = 64;
@@ -329,8 +316,8 @@ export function wingOpen(frame = 0): PixelCanvas {
   const T = (frame / WING_FRAMES) * Math.PI * 2;
   // f: quanto a asa está estendida (batida para cima encurta vista de cima);
   // sweep: a ponta fica para trás da base.
-  const f = 0.6 + 0.4 * Math.cos(T);
-  const sweep = Math.sin(T) * 8;
+  const f = 0.78 + 0.22 * Math.cos(T);
+  const sweep = Math.sin(T) * 5;
   const P = ([x, y]: [number, number]): [number, number] => [x + 10 + sweep * (y / 58), y * f];
 
   const shoulderL: [number, number] = [31, 1];
@@ -393,3 +380,19 @@ export function wingOpen(frame = 0): PixelCanvas {
 }
 
 export const IGNIS_COLORS = { glow: mix("#ff8a2a", "#ffc15a", 0.5) };
+
+/** Silhueta escura (a imagem + 1 pixel em volta): vira o contorno único do dragão. */
+export function silhouette(src: PixelCanvas): PixelCanvas {
+  const c = new PixelCanvas(src.width + 2, src.height + 2);
+
+  for (let y = 0; y < src.height; y++) {
+    for (let x = 0; x < src.width; x++) {
+      if (!src.get(x, y)) continue;
+      for (const [dx, dy] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, -1], [1, -1], [-1, 1]]) {
+        c.set(x + 1 + dx, y + 1 + dy, OUTL);
+      }
+    }
+  }
+
+  return c;
+}

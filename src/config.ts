@@ -1218,6 +1218,30 @@ export const IGNIS_PHASES = {
   crackDamage: 10,
 } as const;
 
+/** Ataques novos de Ignis (Etapa 3b): pisada, chuva de fogo e combo. */
+export const IGNIS_NEW_ATTACKS = {
+  stompMinRange: 120,
+  stompMaxRange: 300,
+  stompWindup: 800,
+  stompCooldown: 7000,
+  stompRingMax: 330,
+  stompRingTime: 1100,
+  stompRingWidth: 26,
+  stompDamage: 14,
+  rainCount: 14,
+  rainInterval: 200,
+  rainWindup: 1100,
+  rainRadius: 55,
+  rainDamage: 16,
+  comboCooldown: 11000,
+  comboRange: 260,
+  comboGap: 380,
+  comboPause: 2300,
+  pillarFallRange: 260,
+  goldCollapseInterval: 9000,
+  goldCollapseMax: 3,
+} as const;
+
 /** Tempos (ms) da descida de Ignis: sombra crescendo e o voo até o chão. */
 export const IGNIS_DESCENT = { shadowTime: 1600, flightTime: 1800 } as const;
 

@@ -47,6 +47,49 @@ const PILLARS = [
   { x: 1070, y: 740 },
 ] as const;
 
+/** Peças do cenário que a luta mexe: pilares, montanhas de ouro e fragmentos. */
+interface PillarHandle {
+  x: number;
+  y: number;
+  image: Phaser.GameObjects.Image;
+  shadow: Phaser.GameObjects.Ellipse;
+  collider: Phaser.GameObjects.Rectangle;
+  fallen: boolean;
+}
+
+interface PileHandle {
+  index: number;
+  image: Phaser.GameObjects.Image;
+  shadow: Phaser.GameObjects.Ellipse;
+  collider: Phaser.GameObjects.Rectangle;
+  collapsed: boolean;
+}
+
+interface ShardGlow {
+  x: number;
+  y: number;
+  glow: Phaser.GameObjects.Image;
+}
+
+interface HoardHandles {
+  pillars: PillarHandle[];
+  piles: PileHandle[];
+  shards: ShardGlow[];
+}
+
+const handlesByScene = new WeakMap<Phaser.Scene, HoardHandles>();
+
+function handles(scene: Phaser.Scene): HoardHandles {
+  let found = handlesByScene.get(scene);
+
+  if (!found) {
+    found = { pillars: [], piles: [], shards: [] };
+    handlesByScene.set(scene, found);
+  }
+
+  return found;
+}
+
 export function createHoardWorld(
   scene: Phaser.Scene,
 ): Phaser.GameObjects.Rectangle[] {
@@ -59,6 +102,8 @@ export function createHoardWorld(
     .setDepth(-1000);
 
   drawRoofLight(scene);
+
+  handlesByScene.set(scene, { pillars: [], piles: [], shards: [] });
 
   const obstacles = [
     ...createWalls(scene),
@@ -141,6 +186,17 @@ function createShards(scene: Phaser.Scene): void {
       .setOrigin(0.5, 1)
       .setScale(PIXEL_SCALE)
       .setDepth(shard.y + FEET_DEPTH_OFFSET);
+
+    // Brilho extra que a luta controla (acende quando Ignis apanha).
+    const surge = scene.add
+      .image(shard.x, shard.y - 22, "citadel-glow")
+      .setScale(2)
+      .setTint(0xffffff)
+      .setAlpha(0)
+      .setBlendMode(Phaser.BlendModes.ADD)
+      .setDepth(shard.y + FEET_DEPTH_OFFSET + 1);
+
+    handles(scene).shards.push({ x: shard.x, y: shard.y, glow: surge });
 
     scene.tweens.add({
       targets: glow,
@@ -258,20 +314,24 @@ function createGoldPiles(scene: Phaser.Scene): Phaser.GameObjects.Rectangle[] {
 
     const { rx, ry } = pile;
 
-    scene.add
+    const shadow = scene.add
       .ellipse(pile.x + 6, pile.y + ry * 0.55, rx * 2.1, ry * 0.9, 0x000000, 0.35)
       .setDepth(1);
 
     // As montanhas são baixas e ficam nas paredes: a profundidade vem da
     // borda de cima. Assim Ignis (enorme) passa por cima delas, e não por baixo.
-    scene.add
+    const image = scene.add
       .image(pile.x, pile.y + ry * 0.7, "hoard-gold", index)
       .setOrigin(0.5, 1)
       .setScale(PIXEL_SCALE)
       .setDepth(pile.y - ry);
 
     addSparkles(scene, pile, random);
-    obstacles.push(createStaticObstacle(scene, pile.x, pile.y, rx * 1.5, ry * 0.9));
+
+    const collider = createStaticObstacle(scene, pile.x, pile.y, rx * 1.5, ry * 0.9);
+
+    handles(scene).piles.push({ index, image, shadow, collider, collapsed: false });
+    obstacles.push(collider);
   });
 
   return obstacles;
@@ -296,7 +356,7 @@ function createThrone(scene: Phaser.Scene): Phaser.GameObjects.Rectangle {
 
 function createPillars(scene: Phaser.Scene): Phaser.GameObjects.Rectangle[] {
   return PILLARS.map(({ x, y }) => {
-    scene.add.ellipse(x + 3, y - 3, 64, 18, 0x000000, 0.4).setDepth(1);
+    const shadow = scene.add.ellipse(x + 3, y - 3, 64, 18, 0x000000, 0.4).setDepth(1);
 
     const image = scene.add
       .image(x, y, "citadel-pillars", 0)
@@ -306,7 +366,11 @@ function createPillars(scene: Phaser.Scene): Phaser.GameObjects.Rectangle[] {
 
     registerOccluder(scene, image);
 
-    return createStaticObstacle(scene, x, y - 12, 40, 24);
+    const collider = createStaticObstacle(scene, x, y - 12, 40, 24);
+
+    handles(scene).pillars.push({ x, y, image, shadow, collider, fallen: false });
+
+    return collider;
   });
 }
 
@@ -396,6 +460,150 @@ export function createCoinBurst(
           onComplete: () => coin.destroy(),
         });
       },
+    });
+  }
+}
+
+// ---------------------------------------------------------------------------
+// O salão participa da luta
+// ---------------------------------------------------------------------------
+
+/** Derruba o pilar de pé mais perto do ponto; devolve o retângulo caído (ou nada). */
+export function knockDownPillar(
+  scene: Phaser.Scene,
+  x: number,
+  y: number,
+  maxDistance: number,
+): Phaser.Geom.Rectangle | undefined {
+  let best: PillarHandle | undefined;
+  let bestDistance = maxDistance;
+
+  for (const pillar of handles(scene).pillars) {
+    const distance = Phaser.Math.Distance.Between(x, y, pillar.x, pillar.y);
+
+    if (!pillar.fallen && distance <= bestDistance) {
+      best = pillar;
+      bestDistance = distance;
+    }
+  }
+
+  if (!best) {
+    return undefined;
+  }
+
+  const pillar = best;
+  const dir = pillar.x < HOARD_WIDTH / 2 ? 1 : -1;
+  const lying = new Phaser.Geom.Rectangle(
+    pillar.x + (dir > 0 ? 6 : -106),
+    pillar.y - 28,
+    100,
+    26,
+  );
+
+  pillar.fallen = true;
+  pillar.image.setOrigin(0.5, 1);
+  scene.tweens.add({
+    targets: pillar.image,
+    angle: 90 * dir,
+    duration: 650,
+    ease: "Quad.In",
+    onComplete: () => {
+      scene.cameras.main.shake(260, 0.009);
+      createCoinBurst(scene, pillar.x + dir * 55, pillar.y - 10, 14, 130);
+
+      // Nuvem de poeira e pedras soltas onde ele bateu.
+      for (let i = 0; i < 6; i++) {
+        const dust = scene.add
+          .circle(
+            pillar.x + dir * (20 + i * 16),
+            pillar.y - 14,
+            10 + (i % 3) * 3,
+            0xb8a98a,
+            0.6,
+          )
+          .setDepth(pillar.y + 90);
+
+        scene.tweens.add({
+          targets: dust,
+          y: dust.y - 30,
+          scale: 2.2,
+          alpha: 0,
+          duration: 700 + i * 60,
+          onComplete: () => dust.destroy(),
+        });
+      }
+
+      // Agora ele é um muro baixo: atrapalha o caminho e protege do fogo.
+      pillar.collider.setPosition(lying.centerX, lying.centerY);
+      pillar.collider.setSize(lying.width, lying.height);
+      (pillar.collider.body as Phaser.Physics.Arcade.StaticBody).updateFromGameObject();
+    },
+  });
+  pillar.shadow.setPosition(pillar.x + dir * 50, pillar.y - 6).setSize(120, 20);
+
+  return lying;
+}
+
+/** Faz uma montanha de ouro desabar (fica baixa e abre espaço). Devolve o ponto, se houve. */
+export function collapseGoldPile(
+  scene: Phaser.Scene,
+): { x: number; y: number } | undefined {
+  const { piles } = handles(scene);
+  let best: PileHandle | undefined;
+  let bestDistance = Infinity;
+
+  for (const pile of piles) {
+    const data = HOARD_GOLD_PILES[pile.index];
+    const distance = Phaser.Math.Distance.Between(data.x, data.y, HOARD_WIDTH / 2, 520);
+
+    if (!pile.collapsed && distance < bestDistance) {
+      best = pile;
+      bestDistance = distance;
+    }
+  }
+
+  if (!best) {
+    return undefined;
+  }
+
+  const pile = best;
+  const data = HOARD_GOLD_PILES[pile.index];
+
+  pile.collapsed = true;
+  scene.cameras.main.shake(500, 0.006);
+
+  scene.tweens.add({
+    targets: pile.image,
+    scaleY: PIXEL_SCALE * 0.45,
+    scaleX: PIXEL_SCALE * 1.15,
+    duration: 900,
+    ease: "Quad.In",
+    onUpdate: () => {
+      if (Math.random() < 0.5) {
+        createCoinBurst(scene, data.x, data.y, 2, data.rx);
+      }
+    },
+    onComplete: () => {
+      createCoinBurst(scene, data.x, data.y, 18, data.rx * 1.4);
+      pile.collider.setSize(data.rx * 0.9, data.ry * 0.4);
+      (pile.collider.body as Phaser.Physics.Arcade.StaticBody).updateFromGameObject();
+    },
+  });
+  pile.shadow.setScale(1.05, 0.7);
+
+  return { x: data.x, y: data.y };
+}
+
+/** Os fragmentos no chão brilham mais a cada golpe; quanto menos vida Ignis tem, mais forte. */
+export function pulseShards(scene: Phaser.Scene, damageFraction: number): void {
+  for (const shard of handles(scene).shards) {
+    scene.tweens.killTweensOf(shard.glow);
+    shard.glow.setAlpha(0.35 + damageFraction * 0.5);
+    scene.tweens.add({
+      targets: shard.glow,
+      alpha: damageFraction * 0.35,
+      duration: 650,
+      ease: "Quad.Out",
     });
   }
 }

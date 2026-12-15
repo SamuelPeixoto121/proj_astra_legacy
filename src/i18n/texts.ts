@@ -993,6 +993,44 @@ export const TEXTS = {
           en: "Come, hero. Show me if hope is still worth anything.",
         },
       },
+      phaseLines: {
+        phase1: {
+          pt: "Cada passo seu faz o chão tremer, pequeno herói... e ainda assim você avança.",
+          en: "Every step of yours shakes the floor, little hero... and still you come.",
+        },
+        phase2: {
+          pt: "Chega! Vou queimar este salão inteiro com você dentro!",
+          en: "Enough! I will burn this entire hall with you inside it!",
+        },
+        phase3: {
+          pt: "Essa luz... ela queima! Pare, por favor... pare!",
+          en: "That light... it burns! Stop, please... stop!",
+        },
+      },
+      stomp: {
+        pt: "IGNIS VAI PISAR! ROLE QUANDO A ONDA CHEGAR!",
+        en: "IGNIS IS ABOUT TO STOMP! ROLL WHEN THE WAVE REACHES YOU!",
+      },
+      rain: {
+        pt: "CHUVA DE FOGO! PROCURE O ESPAÇO SEGURO!",
+        en: "FIRE RAIN! FIND THE SAFE SPACE!",
+      },
+      combo: {
+        pt: "IGNIS ENLOUQUECEU! UMA SEQUÊNCIA DE GOLPES!",
+        en: "IGNIS HAS GONE WILD! A CHAIN OF STRIKES!",
+      },
+      comboEnd: {
+        pt: "ELE ESTÁ EXAUSTO! ATAQUE AGORA!",
+        en: "HE IS EXHAUSTED! STRIKE NOW!",
+      },
+      pillarFell: {
+        pt: "UM PILAR DESABOU! USE-O COMO ESCUDO CONTRA O FOGO.",
+        en: "A PILLAR HAS FALLEN! USE IT AS A SHIELD AGAINST THE FIRE.",
+      },
+      goldCollapse: {
+        pt: "O OURO DESABA!",
+        en: "THE GOLD COLLAPSES!",
+      },
       landed: {
         pt: "IGNIS DESCEU DO CÉU! A BATALHA FINAL COMEÇOU!",
         en: "IGNIS HAS DESCENDED! THE FINAL BATTLE BEGINS!",

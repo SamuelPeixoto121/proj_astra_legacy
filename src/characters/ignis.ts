@@ -25,11 +25,54 @@ export interface IgnisSprite extends CharacterSprite {
 
 const PS = PIXEL_SCALE;
 const TAIL_SEGMENTS = 8;
-const WING_FRAMES = 8;
+const WING_FRAMES = 16;
 const THIGH = 30; // comprimento da coxa (px)
 const SHIN = 30; // da canela até o pé (px)
 
 type Vec = { x: number; y: number };
+
+/** Uma peça do corpo: a imagem + a silhueta escura que faz o contorno único. */
+class Piece {
+  constructor(
+    readonly fill: Phaser.GameObjects.Image,
+    readonly out: Phaser.GameObjects.Image,
+  ) {}
+
+  setPosition(x: number, y: number): this {
+    this.fill.setPosition(x, y);
+    this.out.setPosition(x, y);
+
+    return this;
+  }
+
+  setRotation(angle: number): this {
+    this.fill.setRotation(angle);
+    this.out.setRotation(angle);
+
+    return this;
+  }
+
+  setScale(x: number, y = x): this {
+    this.fill.setScale(x, y);
+    this.out.setScale(x, y);
+
+    return this;
+  }
+
+  setFrame(frame: number): this {
+    this.fill.setFrame(frame);
+    this.out.setFrame(frame);
+
+    return this;
+  }
+
+  setFlipY(flip: boolean): this {
+    this.fill.setFlipY(flip);
+    this.out.setFlipY(flip);
+
+    return this;
+  }
+}
 
 export function createIgnis(
   scene: Phaser.Scene,
@@ -49,7 +92,7 @@ export function createIgnis(
   const container = scene.add.container(x, y);
   const rig = scene.add.container(0, 0);
 
-  const part = (
+  const plain = (
     key: string,
     frame = 0,
     originX = 0.5,
@@ -57,13 +100,29 @@ export function createIgnis(
   ): Phaser.GameObjects.Image =>
     scene.add.image(0, 0, key, frame).setScale(PS).setOrigin(originX, originY);
 
+  /** Peça do corpo; `size` é a largura/altura da arte (a silhueta tem +2). */
+  const part = (
+    key: string,
+    frame = 0,
+    originX = 0.5,
+    originY = 0.5,
+    size: [number, number] = [0, 0],
+  ): Piece => {
+    const fill = plain(key, frame, originX, originY);
+    const ox = size[0] ? (originX * size[0] + 1) / (size[0] + 2) : originX;
+    const oy = size[1] ? (originY * size[1] + 1) / (size[1] + 2) : originY;
+    const out = plain(`${key}-out`, frame, ox, oy);
+
+    return new Piece(fill, out);
+  };
+
   // --- Partes ---------------------------------------------------------------
   const hips = part("ignis-trunk", 2);
   const belly = part("ignis-trunk", 1);
   const chest = part("ignis-trunk", 0);
   const neck = [0, 1, 2].map((i) => part("ignis-tail", i));
   // A cabeça gira em volta da junta com o pescoço (14 de 40 pixels).
-  const head = part("ignis-head", 0, 14 / 40, 0.5);
+  const head = part("ignis-head", 0, 14 / 40, 0.5, [40, 27]);
   const mouthGlow = scene.add.circle(0, 0, 12, 0xffa040, 0);
   const tail = Array.from({ length: TAIL_SEGMENTS }, (_, i) => part("ignis-tail", i));
   const tailTip = part("ignis-tail", 8);
@@ -76,8 +135,8 @@ export function createIgnis(
     { side: 1, front: false, phase: 0 },
   ].map((l) => ({
     ...l,
-    thigh: part("ignis-thigh", 0, 0, 0.5),
-    shin: part("ignis-shin", 0, 0, 0.5),
+    thigh: part("ignis-thigh", 0, 0, 0.5, [10, 8]),
+    shin: part("ignis-shin", 0, 0, 0.5, [14, 8]),
     foot: { x: 0, y: 0 },
   }));
 
@@ -85,7 +144,7 @@ export function createIgnis(
   const wingsFolded = scene.add.container(0, 0);
   const wingsSpread = scene.add.container(0, 0);
   const foldedImages = [-1, 1].map((side) => {
-    const img = part("ignis-wing-folded").setFlipY(side < 0);
+    const img = plain("ignis-wing-folded").setFlipY(side < 0);
 
     img.setPosition(-20, side * 44);
     wingsFolded.add(img);
@@ -94,7 +153,7 @@ export function createIgnis(
   });
   const openImages = [-1, 1].map((side) => {
     // O ombro fica a (52,2) de 64x60 no desenho.
-    const img = part("ignis-wing-open", 0, 52 / 64, side > 0 ? 2 / 60 : 58 / 60);
+    const img = plain("ignis-wing-open", 0, 52 / 64, side > 0 ? 2 / 60 : 58 / 60);
 
     img.setFlipY(side < 0);
     img.setPosition(8, side * 21);
@@ -107,19 +166,37 @@ export function createIgnis(
 
   const shadow = scene.add.ellipse(-10, 16, 240, 110, 0x000000, 0.35);
 
+  const rearLegs = legs.filter((l) => !l.front);
+  const frontLegs = legs.filter((l) => l.front);
+  const fills: Phaser.GameObjects.GameObject[] = [
+    tailTip.fill,
+    ...[...tail].reverse().map((p) => p.fill),
+    hips.fill,
+    ...rearLegs.flatMap((l) => [l.thigh.fill, l.shin.fill]),
+    belly.fill,
+    ...frontLegs.flatMap((l) => [l.thigh.fill, l.shin.fill]),
+  ];
+  // Contorno único: todas as silhuetas escuras ficam por baixo das cores.
+  const outs: Phaser.GameObjects.GameObject[] = [
+    tailTip.out,
+    ...[...tail].reverse().map((p) => p.out),
+    hips.out,
+    ...legs.flatMap((l) => [l.thigh.out, l.shin.out]),
+    belly.out,
+    chest.out,
+    ...neck.map((p) => p.out),
+    head.out,
+  ];
+
   rig.add([
     shadow,
-    tailTip,
-    ...[...tail].reverse(),
-    hips,
-    ...legs.filter((l) => !l.front).flatMap((l) => [l.thigh, l.shin]),
-    belly,
-    ...legs.filter((l) => l.front).flatMap((l) => [l.thigh, l.shin]),
+    ...outs,
+    ...fills,
     wingsFolded,
-    chest,
-    ...[...neck].reverse(),
+    chest.fill,
+    ...[...neck].reverse().map((p) => p.fill),
     wingsSpread,
-    head,
+    head.fill,
     mouthGlow,
   ]);
 
@@ -138,6 +215,7 @@ export function createIgnis(
   let tailLag = 0; // a cauda chicoteia para o lado oposto
   let turning = 0; // 0 a 1: quanto ele está girando
   let wingPhase = 0;
+  const tailWorld: Vec[] = [];
 
   const rot = (v: Vec, a: number): Vec => ({
     x: v.x * Math.cos(a) - v.y * Math.sin(a),
@@ -193,10 +271,11 @@ export function createIgnis(
     const dt = Math.min(delta, 50) / 1000;
     const moved = Math.hypot(container.x - lastX, container.y - lastY);
 
+    if (moved > 150) tailWorld.length = 0; // teleporte: a cauda não estica
     lastX = container.x;
     lastY = container.y;
     speed += (Math.min(1, moved / Math.max(1, delta * 0.25)) - speed) * 0.12;
-    walk += dt * (1.6 + speed * 7);
+    walk += dt * (1.3 + speed * 3.2);
 
     const dRot = Phaser.Math.Angle.Wrap(rig.rotation - lastRot);
 
@@ -209,10 +288,11 @@ export function createIgnis(
     tailLag += (turn * 26 - tailLag) * 0.09;
     tailLag = Phaser.Math.Clamp(tailLag, -1.8, 1.8);
     turning += (Math.min(1, Math.abs(dRot) * 40) - turning) * 0.15;
-    walk += Math.abs(dRot) * 20;
+    walk += Math.min(Math.abs(dRot) * 5, dt * 2.2);
 
     const t = time / 1000;
-    const move = Math.max(speed, turning);
+    const flying = wingsSpread.visible;
+    const move = flying ? 0.12 : Math.max(speed, turning * 0.7);
     const wave = (k: number, amount: number): number =>
       Math.sin(walk - k * 0.9) * amount * (0.25 + move);
     const breathe = 1 + Math.sin(t * 2) * 0.03;
@@ -223,7 +303,7 @@ export function createIgnis(
     let pos = { ...origin };
     let ang = bodyLag * 0.5 + wave(0, 0.07) + Math.sin(t * 0.9) * 0.02 - fx.coil * 0.03;
 
-    belly.setPosition(pos.x, pos.y).setRotation(ang).setScale(PS * breathe, PS * breathe);
+    belly.setPosition(pos.x, pos.y).setRotation(ang).setScale(PS * 1.05 * breathe, PS * 1.3 * breathe);
     // Os efeitos de agachar/esticar mexem no comprimento do tronco.
     const link = (len: number): void => {
       pos = { x: pos.x + Math.cos(ang) * len, y: pos.y + Math.sin(ang) * len };
@@ -231,7 +311,7 @@ export function createIgnis(
 
     link(23 - fx.coil * 3);
     ang += wave(1, 0.08) - bodyLag * 0.3;
-    chest.setPosition(pos.x, pos.y).setRotation(ang).setScale(PS * breathe * (1 - fx.coil * 0.08), PS * (1 + fx.coil * 0.06));
+    chest.setPosition(pos.x, pos.y).setRotation(ang).setScale(PS * 1.05 * breathe * (1 - fx.coil * 0.08), PS * 1.28 * (1 + fx.coil * 0.06));
     const chestPos = { ...pos };
     const chestAng = ang;
 
@@ -257,22 +337,73 @@ export function createIgnis(
     ang = Math.PI + bodyLag * 0.2 + wave(0, 0.07) + Math.sin(t * 0.9) * 0.02;
     link(25 + fx.coil * 2);
     ang += wave(-1, 0.1) + tailLag * 0.05 + idle * 0.02;
-    hips.setPosition(pos.x, pos.y).setRotation(ang - Math.PI).setScale(PS * breathe);
+    hips.setPosition(pos.x, pos.y).setRotation(ang - Math.PI).setScale(PS * 1.05 * breathe, PS * 1.22 * breathe);
     const hipsPos = { ...pos };
     const hipsAng = ang - Math.PI;
 
-    const amp = 1.6 + speed * 1.2 + turning * 0.9;
+    const amp = 1.2 + speed * 0.8 + turning * 0.6;
+    const cosR = Math.cos(rig.rotation);
+    const sinR = Math.sin(rig.rotation);
+    const toWorld = (v: Vec): Vec => ({
+      x: container.x + rig.x + v.x * cosR - v.y * sinR,
+      y: container.y + rig.y + v.x * sinR + v.y * cosR,
+    });
+    const toLocal = (w: Vec): Vec => {
+      const dx = w.x - container.x - rig.x;
+      const dy = w.y - container.y - rig.y;
 
-    tail.forEach((seg, i) => {
-      const w = Math.sin(t * 2.4 - i * 0.7) * (0.1 + i * 0.016) * amp + idle * (0.01 + i * 0.012);
-      const swing = tailLag * (0.05 + i * 0.03) + fx.tailBend * (0.04 + i * 0.025);
+      return { x: dx * cosR + dy * sinR, y: -dx * sinR + dy * cosR };
+    };
 
-      ang += w * 0.6 + swing + wave(i - 1, 0.05);
+    // Posição "de descanso" de cada parte da cauda (onda lenta + balanço).
+    const rest: Vec[] = [];
+    const restAngles: number[] = [];
+
+    tail.forEach((_, i) => {
+      const w = Math.sin(t * 1.5 - i * 0.6) * (0.08 + i * 0.012) * amp + idle * (0.008 + i * 0.01);
+      const swing = fx.tailBend * (0.04 + i * 0.025);
+
+      ang += w * 0.6 + swing + wave(i - 1, 0.04);
       link(i === 0 ? 18 : 20);
-      seg.setPosition(pos.x, pos.y).setRotation(ang - Math.PI);
+      rest.push({ ...pos });
+      restAngles.push(ang);
     });
     link(18);
-    tailTip.setPosition(pos.x, pos.y).setRotation(ang - Math.PI);
+    rest.push({ ...pos });
+
+    // A cauda de verdade vem arrastada: cada parte persegue a de antes e
+    // fica para trás quando o corpo gira ou anda (seguir o líder).
+    let prev = toWorld(hipsPos);
+    const all = [...tail, tailTip];
+
+    all.forEach((seg, i) => {
+      const target = toWorld(rest[i]);
+      const follow = Math.max(0.1, 0.5 - i * 0.045);
+
+      if (!tailWorld[i]) tailWorld[i] = { ...target };
+      const cur = tailWorld[i];
+
+      cur.x += (target.x - cur.x) * follow;
+      cur.y += (target.y - cur.y) * follow;
+
+      // Mantém o tamanho do segmento em relação ao anterior.
+      const len = i === 0 ? 18 : i === all.length - 1 ? 18 : 20;
+      const dx = cur.x - prev.x;
+      const dy = cur.y - prev.y;
+      const dist = Math.max(0.001, Math.hypot(dx, dy));
+
+      cur.x = prev.x + (dx / dist) * len;
+      cur.y = prev.y + (dy / dist) * len;
+      prev = cur;
+
+      const local = toLocal(cur);
+      const before = i === 0 ? hipsPos : toLocal(tailWorld[i - 1]);
+
+      seg
+        .setPosition(local.x, local.y)
+        .setRotation(Math.atan2(local.y - before.y, local.x - before.x) - Math.PI);
+    });
+    void restAngles;
 
     // ---- Pernas e asas seguem o peito e o quadril.
     legs.forEach((leg) =>
@@ -295,11 +426,23 @@ export function createIgnis(
 
     // Asas abertas: batem de verdade (quadros) e acompanham a curva do corpo.
     if (wingsSpread.visible) {
-      wingPhase += dt * 3.6;
+      // Batida pesada: a descida é rápida e a subida é lenta.
+      wingPhase += dt * 1.5;
 
-      const frame = Math.floor(wingPhase * WING_FRAMES) % WING_FRAMES;
+      const p = wingPhase % 1;
+      const warped = p - 0.13 * Math.sin(p * Math.PI * 2);
+      const frame = Math.floor(warped * WING_FRAMES + WING_FRAMES) % WING_FRAMES;
+      const lift = Math.cos(warped * Math.PI * 2); // 1 asas abertas, -1 recolhidas
 
       openImages.forEach((img) => img.setFrame(frame));
+      // O corpo sobe um pouco a cada batida e a sombra encolhe.
+      const rise = 1 + lift * 0.025;
+
+      belly.setScale(PS * 1.05 * breathe * rise, PS * 1.3 * breathe * rise);
+      chest.setScale(PS * 1.05 * breathe * rise, PS * 1.28 * breathe * rise);
+      hips.setScale(PS * 1.05 * breathe * rise, PS * 1.22 * breathe * rise);
+      shadow.setScale(1 - lift * 0.07, 1 - lift * 0.07);
+      wingsSpread.setRotation(chestAng * 0.5 + Math.sin(warped * Math.PI * 2) * 0.03);
     }
   };
 

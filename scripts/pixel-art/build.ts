@@ -238,11 +238,19 @@ saveFrameSheet("hoard-throne", [hoard.throne()]);
 saveAnimSheet("hoard-torch", [{ name: "burn", fps: 8, frames: [0, 1, 2, 3].map((i) => hoard.torchFrame(i)) }]);
 saveFrameSheet("hoard-debris", [0, 1, 2].map((i) => hoard.debris(i)));
 saveFrameSheet("hoard-shards", [0, 1, 2, 3, 4].map((i) => hoard.shard(i)));
-saveFrameSheet("ignis-trunk", [0, 1, 2].map((i) => ignis.trunkSegment(i)));
-saveFrameSheet("ignis-head", [ignis.head(false), ignis.head(true)]);
-saveFrameSheet("ignis-tail", [0, 1, 2, 3, 4, 5, 6, 7, 8].map((i) => ignis.tailSegment(i)));
-saveFrameSheet("ignis-thigh", [ignis.thigh()]);
-saveFrameSheet("ignis-shin", [ignis.shin()]);
+// Cada peça do corpo tem um par "-out" (silhueta escura) que o jogo desenha
+// por baixo de tudo: o dragão fica com um contorno só, sem emendas.
+const ignisParts: [string, PixelCanvas[]][] = [
+  ["ignis-trunk", [0, 1, 2].map((i) => ignis.trunkSegment(i))],
+  ["ignis-head", [ignis.head(false), ignis.head(true)]],
+  ["ignis-tail", [0, 1, 2, 3, 4, 5, 6, 7, 8].map((i) => ignis.tailSegment(i))],
+  ["ignis-thigh", [ignis.thigh()]],
+  ["ignis-shin", [ignis.shin()]],
+];
+for (const [key, frames] of ignisParts) {
+  saveFrameSheet(key, frames);
+  saveFrameSheet(`${key}-out`, frames.map((f) => ignis.silhouette(f)));
+}
 saveFrameSheet("ignis-wing-folded", [ignis.wingFolded()]);
 saveFrameSheet("ignis-wing-open", Array.from({ length: ignis.WING_FRAMES }, (_, i) => ignis.wingOpen(i)));
 saveFrameSheet("graveyard-torch-unlit", [graveyard.graveTorchUnlit()]);

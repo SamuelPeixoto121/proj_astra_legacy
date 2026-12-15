@@ -26,10 +26,11 @@ import {
   HOARD_WIDTH,
   IGNIS_DESCENT,
   IGNIS_LANDING,
+  IGNIS_NEW_ATTACKS,
   IGNIS_PHASES,
   IGNIS_STATS,
 } from "../config";
-import { TEXTS } from "../i18n/texts";
+import { TEXTS, type Localized } from "../i18n/texts";
 import { progress, reachedStage, saveProgress } from "../systems/progress";
 import {
   createBoss,
@@ -37,7 +38,15 @@ import {
   drawBossHealthBar,
   type Boss,
 } from "../systems/bosses";
-import { HOARD_DOOR, createCoinBurst, createHoardWorld } from "../world/hoard";
+import {
+  HOARD_DOOR,
+  collapseGoldPile,
+  createCoinBurst,
+  createHoardWorld,
+  knockDownPillar,
+  pulseShards,
+} from "../world/hoard";
+import { fontPx } from "../systems/preferences";
 import { createAstralFragment, revealAstralFragment } from "../world/astralFragment";
 import { playFragmentCeremony } from "../world/fragmentCeremony";
 import {
@@ -80,6 +89,7 @@ type IgnisState =
   | "breathWindup"
   | "breathing"
   | "recovering"
+  | "stomp"
   | "takeoff"
   | "flying"
   | "barrage"
@@ -114,6 +124,8 @@ export class HoardScene extends AreaScene {
   private ignis!: Boss;
   private ignisState: IgnisState = "waiting";
   private cinematic?: Cinematic;
+  /** Velocidade atual de caminhada (com peso: acelera e freia devagar). */
+  private ignisWalk = 0;
   /** A cena de chegada completa só passa uma vez por sessão. */
   private static introSeen = false;
   private phase: 1 | 2 | 3 = 1;
@@ -129,9 +141,22 @@ export class HoardScene extends AreaScene {
   private flyAngle = 0;
   private flyShadow?: Phaser.GameObjects.Ellipse;
   private nextFlyAttackAt = 0;
-  /** Alterna entre bolas de fogo e mergulho. */
-  private nextFlyAttack: "barrage" | "dive" = "barrage";
+  /** Ordem dos ataques no ar: bolas de fogo, mergulho, chuva de fogo, mergulho. */
+  private flyOrder: Array<"barrage" | "dive" | "rain"> = ["barrage", "dive", "rain", "dive"];
+  private flyOrderIndex = 0;
   private groundedUntil = 0;
+
+  /** Ataques novos: pisada, combo e chuva de fogo (Etapa 3b). */
+  private lastStompAt = 0;
+  private lastComboAt = 0;
+  private comboQueue: Array<"tail" | "breath"> = [];
+  private comboActive = false;
+  private rainStep = 0;
+  /** Pilares caídos (muros baixos que protegem do fogo). */
+  private fallenPillars: Phaser.Geom.Rectangle[] = [];
+  private nextGoldAt = 0;
+  private goldCollapsed = 0;
+  private speech?: Phaser.GameObjects.Text;
 
   /** Fase 3: fendas de fogo no chão. */
   private cracks: FloorCrack[] = [];
@@ -147,6 +172,11 @@ export class HoardScene extends AreaScene {
 
   protected createWorld(): Phaser.GameObjects.Rectangle[] {
     const obstacles = createHoardWorld(this);
+
+    this.fallenPillars = [];
+    this.comboQueue = [];
+    this.comboActive = false;
+    this.goldCollapsed = 0;
 
     this.cracks = [];
 
@@ -395,7 +425,12 @@ export class HoardScene extends AreaScene {
     this.lastClawAt = now;
     this.lastTailAt = now;
     this.lastBreathAt = now - IGNIS_STATS.breathCooldown + 1500;
+    this.lastStompAt = now - IGNIS_NEW_ATTACKS.stompCooldown + 4000;
     void landedAt;
+
+    this.time.delayedCall(900, () =>
+      this.ignisSay(TEXTS.bosses.ignis.phaseLines.phase1),
+    );
   }
 
   /** Tira o corpo de qualquer pose de ataque (recuo, agachado, cauda curva). */
@@ -435,8 +470,8 @@ export class HoardScene extends AreaScene {
   }
 
   /** Vira devagar na direção do herói (velocidade turnSpeed). */
-  private turnTowardPlayer(): void {
-    const maxStep = (IGNIS_STATS.turnSpeed * this.game.loop.delta) / 1000;
+  private turnTowardPlayer(factor = 1): void {
+    const maxStep = (IGNIS_STATS.turnSpeed * factor * this.game.loop.delta) / 1000;
 
     this.facing = Phaser.Math.Angle.RotateTo(
       this.facing,
@@ -482,7 +517,7 @@ export class HoardScene extends AreaScene {
         break;
 
       case "breathing":
-        this.getPhysicsBody(this.ignis.sprite).setVelocity(0, 0);
+        this.brake();
         this.updateBreath();
         break;
 
@@ -503,13 +538,21 @@ export class HoardScene extends AreaScene {
         }
         break;
 
+      case "recovering":
+        // No meio de um combo ele ainda se vira para o herói entre os golpes.
+        if (this.comboActive) {
+          this.turnTowardPlayer(2);
+        }
+
+        this.brake();
+        break;
+
       case "claw":
       case "tail":
+      case "stomp":
       case "breathWindup":
-      case "recovering":
       case "phaseShift":
-        this.getPhysicsBody(this.ignis.sprite).setVelocity(0, 0);
-        this.syncCharacter(this.ignis.sprite, 60);
+        this.brake();
         break;
 
       case "takeoff":
@@ -529,19 +572,42 @@ export class HoardScene extends AreaScene {
     const now = this.time.now;
     const speed =
       this.phase === 3 ? stats.speed * IGNIS_PHASES.enragedSpeed : stats.speed;
-    const distance = this.chasePlayer(
-      this.ignis.sprite,
-      speed,
-      stats.stopDistance,
-      stats.sightRange,
-      60,
-    );
-
-    this.turnTowardPlayer();
+    // Ele é pesado: primeiro gira o corpo para o herói (parado, só ajeitando
+    // as patas) e só então caminha para onde está olhando, acelerando e
+    // freando aos poucos. Nada de deslizar de lado.
+    this.turnTowardPlayer(this.phase === 3 ? 1.15 : 0.95);
 
     const off = this.angleOffPlayer();
+    const distance = this.distanceToPlayer(
+      this.ignis.sprite.body.x,
+      this.ignis.sprite.body.y,
+    );
+    const aligned = Phaser.Math.Clamp(1 - (off - 0.35) / 0.8, 0, 1);
+    const wantsToWalk =
+      distance > stats.stopDistance && distance < stats.sightRange;
+    const target = wantsToWalk ? speed * 1.35 * aligned : 0;
+    const rate = target > this.ignisWalk ? 0.06 : 0.12;
+
+    this.ignisWalk += (target - this.ignisWalk) * rate;
+
+    const walker = this.getPhysicsBody(this.ignis.sprite);
+
+    walker.setVelocity(
+      Math.cos(this.facing) * this.ignisWalk,
+      Math.sin(this.facing) * this.ignisWalk,
+    );
+    this.syncCharacter(this.ignis.sprite, 60);
+
+    const extra = IGNIS_NEW_ATTACKS;
 
     if (
+      this.phase === 3 &&
+      distance <= extra.comboRange &&
+      off <= 0.6 &&
+      now - this.lastComboAt >= extra.comboCooldown
+    ) {
+      this.startCombo();
+    } else if (
       distance <= stats.tailRange &&
       off > 1.9 &&
       now - this.lastTailAt >= this.cooldown(stats.tailCooldown)
@@ -554,6 +620,13 @@ export class HoardScene extends AreaScene {
     ) {
       this.startClaw();
     } else if (
+      distance >= extra.stompMinRange &&
+      distance <= extra.stompMaxRange &&
+      off <= 0.6 &&
+      now - this.lastStompAt >= this.cooldown(extra.stompCooldown)
+    ) {
+      this.startStomp();
+    } else if (
       distance >= stats.breathMinRange &&
       distance <= stats.breathRange &&
       off <= 0.5 &&
@@ -563,15 +636,155 @@ export class HoardScene extends AreaScene {
     }
   }
 
+  /** Freia aos poucos (em vez de parar de uma vez) e mantém o desenho junto. */
+  private brake(): void {
+    this.ignisWalk *= 0.88;
+
+    if (this.ignisWalk < 1) {
+      this.ignisWalk = 0;
+    }
+
+    this.getPhysicsBody(this.ignis.sprite).setVelocity(
+      Math.cos(this.facing) * this.ignisWalk,
+      Math.sin(this.facing) * this.ignisWalk,
+    );
+    this.syncCharacter(this.ignis.sprite, 60);
+  }
+
   /** Fica parado um pouco depois de atacar (a brecha) e volta a agir. */
   private recover(): void {
     this.ignisState = "recovering";
 
-    this.time.delayedCall(this.cooldown(IGNIS_STATS.recover), () => {
+    // Combo: o próximo golpe sai logo, sem a brecha de sempre.
+    const next = this.comboQueue.shift();
+
+    if (next) {
+      this.time.delayedCall(IGNIS_NEW_ATTACKS.comboGap, () => {
+        if (this.ignisState !== "recovering") {
+          return;
+        }
+
+        if (next === "tail") {
+          this.startTail();
+        } else {
+          this.startBreath();
+        }
+      });
+      return;
+    }
+
+    // Fim do combo: ele fica exausto bastante tempo (a hora de atacar).
+    let delay = this.cooldown(IGNIS_STATS.recover);
+
+    if (this.comboActive) {
+      this.comboActive = false;
+      delay = IGNIS_NEW_ATTACKS.comboPause;
+      this.statusText.setText(this.t(TEXTS.bosses.ignis.comboEnd));
+    }
+
+    this.time.delayedCall(delay, () => {
       if (this.ignisState === "recovering") {
         this.ignisState = "idle";
       }
     });
+  }
+
+  // --- Pisada (fase 1 e 3) --------------------------------------------------------
+
+  private startStomp(): void {
+    this.ignisState = "stomp";
+
+    const extra = IGNIS_NEW_ATTACKS;
+    const { rig, fx } = this.ignisSprite;
+    const windup = this.cooldown(extra.stompWindup);
+    const { x, y } = this.ignis.sprite.body;
+
+    this.statusText.setText(this.t(TEXTS.bosses.ignis.stomp));
+    audio.play("warning");
+    createSlamWarning(this, x, y, 110, windup);
+
+    // Levanta o corpo (encolhe para trás) e depois desce de uma vez.
+    this.tweens.add({
+      targets: rig,
+      x: -Math.cos(this.facing) * 14,
+      y: -Math.sin(this.facing) * 14,
+      duration: windup,
+      ease: "Quad.In",
+    });
+    this.tweens.add({ targets: fx, coil: 1, flare: 0.6, duration: windup, ease: "Quad.In" });
+
+    this.time.delayedCall(windup, () => this.stomp());
+  }
+
+  private stomp(): void {
+    if (this.ignisState !== "stomp") {
+      return;
+    }
+
+    const extra = IGNIS_NEW_ATTACKS;
+    const { rig, fx } = this.ignisSprite;
+    const { x, y } = this.ignis.sprite.body;
+
+    this.lastStompAt = this.time.now;
+    this.tweens.killTweensOf(rig);
+    this.tweens.killTweensOf(fx);
+    rig.setPosition(0, 0);
+    fx.coil = -1;
+    this.tweens.add({ targets: fx, coil: 0, flare: 0, duration: 420, ease: "Quad.Out" });
+
+    audio.play("slam");
+    this.cameras.main.shake(260, 0.009);
+    createCoinBurst(this, x, y, 20, 150);
+
+    // A onda: um anel que cresce a partir dele. Só machuca quem está nele
+    // (rolar na hora certa deixa passar).
+    const ring = this.add
+      .circle(x, y, 20)
+      .setStrokeStyle(8, 0xffc070, 0.95)
+      .setDepth(y + 80);
+    const inner = this.add
+      .circle(x, y, 20)
+      .setStrokeStyle(3, 0xfff0c0, 0.8)
+      .setDepth(y + 81);
+    const state = { r: 20 };
+
+    this.tweens.add({
+      targets: state,
+      r: extra.stompRingMax,
+      duration: extra.stompRingTime,
+      ease: "Sine.Out",
+      onUpdate: () => {
+        ring.setRadius(state.r);
+        inner.setRadius(Math.max(4, state.r - 12));
+        ring.setAlpha(1 - state.r / (extra.stompRingMax * 1.25));
+
+        if (this.ignisState === "defeated") {
+          return;
+        }
+
+        const distance = this.distanceToPlayer(x, y);
+
+        if (Math.abs(distance - state.r) <= extra.stompRingWidth) {
+          this.damagePlayer(extra.stompDamage);
+        }
+      },
+      onComplete: () => {
+        ring.destroy();
+        inner.destroy();
+      },
+    });
+
+    this.recover();
+  }
+
+  // --- Combo (fase 3) ---------------------------------------------------------------
+
+  private startCombo(): void {
+    this.lastComboAt = this.time.now;
+    this.comboActive = true;
+    this.comboQueue = ["tail", "breath"];
+    this.statusText.setText(this.t(TEXTS.bosses.ignis.combo));
+    this.startClaw();
   }
 
   // --- Garras ------------------------------------------------------------------
@@ -758,6 +971,18 @@ export class HoardScene extends AreaScene {
       ease: "Quad.In",
     });
 
+    // Antes de soprar ele para, se agacha e puxa o pescoço para trás.
+    const { rig, fx } = this.ignisSprite;
+
+    this.tweens.add({
+      targets: rig,
+      x: -Math.cos(this.facing) * 16,
+      y: -Math.sin(this.facing) * 16,
+      duration: windup,
+      ease: "Sine.InOut",
+    });
+    this.tweens.add({ targets: fx, coil: 1, duration: windup, ease: "Sine.InOut" });
+
     this.time.delayedCall(windup, () => {
       if (this.ignisState !== "breathWindup") {
         return;
@@ -765,6 +990,18 @@ export class HoardScene extends AreaScene {
 
       this.ignisState = "breathing";
       this.breathEndsAt = this.time.now + stats.breathTime;
+
+      // O sopro: o pescoço se estica para frente junto com o fogo.
+      this.tweens.killTweensOf(this.ignisSprite.rig);
+      this.tweens.add({
+        targets: this.ignisSprite.rig,
+        x: Math.cos(this.facing) * 14,
+        y: Math.sin(this.facing) * 14,
+        duration: 180,
+        ease: "Quad.Out",
+      });
+      this.tweens.killTweensOf(this.ignisSprite.fx);
+      this.tweens.add({ targets: this.ignisSprite.fx, coil: -0.8, duration: 180 });
       audio.play("flame");
       audio.play("explosion");
     });
@@ -779,6 +1016,11 @@ export class HoardScene extends AreaScene {
     if (now >= this.breathEndsAt) {
       this.lastBreathAt = now;
       this.resetMouth();
+      // Volta à postura normal devagar.
+      this.tweens.killTweensOf(this.ignisSprite.rig);
+      this.tweens.add({ targets: this.ignisSprite.rig, x: 0, y: 0, duration: 450, ease: "Sine.InOut" });
+      this.tweens.killTweensOf(this.ignisSprite.fx);
+      this.tweens.add({ targets: this.ignisSprite.fx, coil: 0, duration: 450, ease: "Sine.InOut" });
       this.recover();
       return;
     }
@@ -795,10 +1037,25 @@ export class HoardScene extends AreaScene {
 
     if (
       Math.hypot(dx, dy) <= stats.breathRange &&
-      Math.abs(Phaser.Math.Angle.Wrap(angle - this.facing)) <= stats.breathArc
+      Math.abs(Phaser.Math.Angle.Wrap(angle - this.facing)) <= stats.breathArc &&
+      !this.fireBlocked(head.x, head.y)
     ) {
       this.damagePlayer(stats.breathDamage);
     }
+  }
+
+  /** Um pilar caído entre a boca e o herói segura o fogo. */
+  private fireBlocked(fromX: number, fromY: number): boolean {
+    const line = new Phaser.Geom.Line(
+      fromX,
+      fromY,
+      this.player.body.x,
+      this.player.body.y,
+    );
+
+    return this.fallenPillars.some((rect) =>
+      Phaser.Geom.Intersects.LineToRectangle(line, rect),
+    );
   }
 
   private resetMouth(): void {
@@ -923,11 +1180,15 @@ export class HoardScene extends AreaScene {
       return;
     }
 
-    if (this.nextFlyAttack === "barrage") {
-      this.nextFlyAttack = "dive";
+    const attack = this.flyOrder[this.flyOrderIndex % this.flyOrder.length];
+
+    this.flyOrderIndex += 1;
+
+    if (attack === "barrage") {
       this.startBarrage();
+    } else if (attack === "rain") {
+      this.startRain();
     } else {
-      this.nextFlyAttack = "barrage";
       this.startDiveWindup();
     }
   }
@@ -973,7 +1234,85 @@ export class HoardScene extends AreaScene {
     const phases = IGNIS_PHASES;
     const { x, y } = this.player.body;
 
-    createSlamWarning(this, x, y, phases.fireballRadius, phases.barrageWindup);
+    this.dropFireball(x, y, phases.fireballRadius, phases.barrageWindup, phases.fireballDamage);
+  }
+
+  /** Chuva de fogo: bolas por todo o salão, deixando um espaço seguro. */
+  private startRain(): void {
+    this.ignisState = "barrage";
+
+    const extra = IGNIS_NEW_ATTACKS;
+
+    this.statusText.setText(this.t(TEXTS.bosses.ignis.rain));
+    audio.play("warning");
+
+    // O lugar seguro: um círculo sem fogo, sorteado dentro do salão.
+    const safeAngle = Phaser.Math.FloatBetween(0, Math.PI * 2);
+    const safe = {
+      x: HOARD_ARENA.x + Math.cos(safeAngle) * HOARD_ARENA.rx * 0.55,
+      y: HOARD_ARENA.y + Math.sin(safeAngle) * HOARD_ARENA.ry * 0.55,
+    };
+    const points: Array<{ x: number; y: number }> = [];
+
+    for (let i = 0; i < extra.rainCount * 6 && points.length < extra.rainCount; i++) {
+      const angle = Phaser.Math.FloatBetween(0, Math.PI * 2);
+      const distance = Math.sqrt(Phaser.Math.FloatBetween(0, 1)) * 0.92;
+      const point = {
+        x: HOARD_ARENA.x + Math.cos(angle) * HOARD_ARENA.rx * distance,
+        y: HOARD_ARENA.y + Math.sin(angle) * HOARD_ARENA.ry * distance,
+      };
+
+      const clear =
+        Phaser.Math.Distance.Between(point.x, point.y, safe.x, safe.y) > 120 &&
+        points.every((other) => Phaser.Math.Distance.Between(point.x, point.y, other.x, other.y) > 95);
+
+      if (clear) {
+        points.push(point);
+      }
+    }
+
+    // Um círculo claro no chão mostra onde ficar.
+    const safeRing = this.add
+      .circle(safe.x, safe.y, 95)
+      .setStrokeStyle(4, 0x9be8ff, 0.8)
+      .setFillStyle(0x9be8ff, 0.1)
+      .setDepth(6);
+
+    this.tweens.add({
+      targets: safeRing,
+      alpha: 0,
+      delay: extra.rainWindup + points.length * extra.rainInterval,
+      duration: 500,
+      onComplete: () => safeRing.destroy(),
+    });
+
+    points.forEach((point, index) => {
+      this.time.delayedCall(index * extra.rainInterval, () => {
+        if (this.ignisState === "barrage") {
+          this.dropFireball(point.x, point.y, extra.rainRadius, extra.rainWindup, extra.rainDamage);
+        }
+      });
+    });
+
+    const total = points.length * extra.rainInterval + extra.rainWindup;
+
+    this.time.delayedCall(total, () => {
+      if (this.ignisState === "barrage") {
+        this.ignisState = "flying";
+        this.nextFlyAttackAt = this.time.now + IGNIS_PHASES.attackDelay;
+      }
+    });
+  }
+
+  /** Marca o chão num ponto; a bola de fogo cai lá depois do aviso. */
+  private dropFireball(
+    x: number,
+    y: number,
+    radius: number,
+    windup: number,
+    damage: number,
+  ): void {
+    createSlamWarning(this, x, y, radius, windup);
 
     // A bola de fogo cai do alto nos últimos instantes do aviso.
     const fireball = this.add
@@ -986,7 +1325,7 @@ export class HoardScene extends AreaScene {
       targets: fireball,
       y,
       alpha: 1,
-      delay: phases.barrageWindup - 300,
+      delay: windup - 300,
       duration: 300,
       ease: "Quad.In",
       onComplete: () => {
@@ -996,12 +1335,12 @@ export class HoardScene extends AreaScene {
           return;
         }
 
-        createImpactEffect(this, x, y, 0xff7a2a, 12, phases.fireballRadius);
-        createShockwave(this, x, y, phases.fireballRadius);
+        createImpactEffect(this, x, y, 0xff7a2a, 12, radius);
+        createShockwave(this, x, y, radius);
         audio.play("slam");
 
-        if (this.distanceToPlayer(x, y) <= phases.fireballRadius) {
-          this.damagePlayer(phases.fireballDamage);
+        if (this.distanceToPlayer(x, y) <= radius) {
+          this.damagePlayer(damage);
         }
       },
     });
@@ -1073,6 +1412,16 @@ export class HoardScene extends AreaScene {
       return;
     }
 
+    const { x: landX, y: landY } = this.ignisSprite.container;
+    const lying = knockDownPillar(this, landX, landY, IGNIS_NEW_ATTACKS.pillarFallRange);
+
+    if (lying) {
+      this.fallenPillars.push(lying);
+      this.time.delayedCall(700, () =>
+        this.statusText.setText(this.t(TEXTS.bosses.ignis.pillarFell)),
+      );
+    }
+
     this.landHere();
     this.ignisState = "grounded";
     this.groundedUntil = this.time.now + IGNIS_PHASES.groundedTime;
@@ -1119,6 +1468,9 @@ export class HoardScene extends AreaScene {
     audio.play("roar");
     audio.play("explosion");
     this.statusText.setText(this.t(TEXTS.bosses.ignis.enraged));
+    this.time.delayedCall(1300, () =>
+      this.ignisSay(TEXTS.bosses.ignis.phaseLines.phase3),
+    );
 
     // Olhos e brilho da boca vermelhos de raiva por um instante.
     this.ignisSprite.mouthGlow.setFillStyle(0xff3a1a, 0.6).setScale(1.6);
@@ -1131,6 +1483,8 @@ export class HoardScene extends AreaScene {
       this.resetMouth();
       this.ignisState = "idle";
       this.nextCrackAt = this.time.now + 800;
+      this.nextGoldAt = this.time.now + 3500;
+      this.lastComboAt = this.time.now - IGNIS_NEW_ATTACKS.comboCooldown + 3000;
     });
   }
 
@@ -1145,6 +1499,21 @@ export class HoardScene extends AreaScene {
 
     if (this.isOnCrack(x, y)) {
       this.burnPlayer(IGNIS_PHASES.crackDamage, TEXTS.bosses.ignis.cracks);
+    }
+
+    if (
+      this.phase === 3 &&
+      this.ignisState !== "phaseShift" &&
+      this.goldCollapsed < IGNIS_NEW_ATTACKS.goldCollapseMax &&
+      this.time.now >= this.nextGoldAt
+    ) {
+      this.nextGoldAt = this.time.now + IGNIS_NEW_ATTACKS.goldCollapseInterval;
+
+      if (collapseGoldPile(this)) {
+        this.goldCollapsed += 1;
+        audio.play("explosion");
+        this.statusText.setText(this.t(TEXTS.bosses.ignis.goldCollapse));
+      }
     }
 
     if (
@@ -1279,9 +1648,51 @@ export class HoardScene extends AreaScene {
       return true;
     }
 
+    pulseShards(this, 1 - this.ignis.health / this.ignis.maxHealth);
     this.checkPhaseChange();
 
     return true;
+  }
+
+  /** Fala curta de Ignis numa faixa sobre o jogo (sem pausar a luta). */
+  private ignisSay(line: Localized): void {
+    this.speech?.destroy();
+
+    const text = this.add
+      .text(
+        this.scale.width / 2,
+        64,
+        `${this.t(TEXTS.bosses.ignis.intro.speaker)}\n${this.t(line)}`,
+        {
+          fontFamily: "Georgia, serif",
+          fontSize: fontPx(17),
+          color: "#ffb070",
+          align: "center",
+          stroke: "#000000",
+          strokeThickness: 5,
+          wordWrap: { width: Math.min(720, this.scale.width - 80) },
+        },
+      )
+      .setOrigin(0.5, 0)
+      .setScrollFactor(0)
+      .setDepth(3400)
+      .setAlpha(0);
+
+    this.speech = text;
+    this.tweens.add({ targets: text, alpha: 1, duration: 300 });
+    this.tweens.add({
+      targets: text,
+      alpha: 0,
+      delay: 3600,
+      duration: 600,
+      onComplete: () => {
+        text.destroy();
+
+        if (this.speech === text) {
+          this.speech = undefined;
+        }
+      },
+    });
   }
 
   /** Muda de fase quando a vida passa dos limites (2/3 e 1/3). */
@@ -1291,6 +1702,7 @@ export class HoardScene extends AreaScene {
     if (this.phase === 1 && fraction <= IGNIS_PHASES.phase2At) {
       this.phase = 2;
       this.statusText.setText(this.t(TEXTS.bosses.ignis.takeoff));
+      this.ignisSay(TEXTS.bosses.ignis.phaseLines.phase2);
       this.startTakeoff();
     } else if (this.phase === 2 && fraction <= IGNIS_PHASES.phase3At) {
       this.startPhase3();
