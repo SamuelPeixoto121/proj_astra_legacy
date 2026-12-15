@@ -1007,6 +1007,10 @@ export const TEXTS = {
           en: "That light... it burns! Stop, please... stop!",
         },
       },
+      lastWords: {
+        pt: "Então é assim que a luz parece... de perto. Eu só queria... não ficar no escuro.",
+        en: "So this is what the light looks like... up close. I only wanted... not to be left in the dark.",
+      },
       stomp: {
         pt: "IGNIS VAI PISAR! ROLE QUANDO A ONDA CHEGAR!",
         en: "IGNIS IS ABOUT TO STOMP! ROLL WHEN THE WAVE REACHES YOU!",

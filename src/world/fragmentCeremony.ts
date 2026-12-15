@@ -55,6 +55,12 @@ export interface CeremonyOptions {
   follow?: Phaser.GameObjects.GameObject;
   /** Liga/desliga o "herói parado" da cena durante a cerimônia. */
   freeze?: (frozen: boolean) => void;
+  /**
+   * De onde cada cristal parte (na ordem Ruínas, Pântano, Picos, Vulcão e
+   * Cemitério), por exemplo os cristais que estavam no chão. Sem isto eles
+   * surgem na órbita.
+   */
+  from?: Array<{ x: number; y: number }>;
   /** Texto da dica de pular (já no idioma certo). */
   skipLabel?: string;
 }
@@ -238,7 +244,7 @@ export function playFragmentCeremony(
 
   const orbit = { radius: ORBIT_RADIUS, angle: -Math.PI / 2, spin: 0, squash: 0.55 };
 
-  const crystals = CRYSTALS.map(({ name, color }) => {
+  const crystals = CRYSTALS.map(({ name, color }, index) => {
     const container = track(scene.add.container(centerX, centerY).setDepth(DEPTH_FX + 2));
     const glow = scene.add
       .image(0, 0, "ceremony-orb")
@@ -250,19 +256,38 @@ export function playFragmentCeremony(
 
     sprite.play(animKey("ceremony-crystals", `shine-${name}`));
     container.add([glow, sprite]);
-    container.setScale(0);
+    const origin = options.from?.[index];
 
-    return { container, color, glow, shown: false };
+    // Vindo do chão, o cristal já está inteiro no lugar onde estava.
+    container.setScale(origin ? 1 : 0);
+
+    if (origin) {
+      container.setPosition(origin.x, origin.y).setDepth(DEPTH_FX + 2);
+    }
+
+    return { container, color, glow, shown: false, origin, fly: origin ? 0 : 1 };
   });
 
   const placeCrystals = (): void => {
     crystals.forEach((crystal, index) => {
       const angle = orbit.angle + (Math.PI * 2 * index) / crystals.length;
+      const orbitX = centerX + Math.cos(angle) * orbit.radius;
+      const orbitY = centerY + Math.sin(angle) * orbit.radius * orbit.squash;
 
-      crystal.container.setPosition(
-        centerX + Math.cos(angle) * orbit.radius,
-        centerY + Math.sin(angle) * orbit.radius * orbit.squash,
-      );
+      if (crystal.origin && crystal.fly < 1) {
+        // Voa do chão até a órbita, subindo em arco.
+        const t = crystal.fly;
+
+        crystal.container.setPosition(
+          crystal.origin.x + (orbitX - crystal.origin.x) * t,
+          crystal.origin.y + (orbitY - crystal.origin.y) * t - Math.sin(t * Math.PI) * 70,
+        );
+        crystal.container.setDepth(DEPTH_FX + 2);
+
+        return;
+      }
+
+      crystal.container.setPosition(orbitX, orbitY);
       // Quem está na frente (embaixo na elipse) fica por cima.
       crystal.container.setDepth(DEPTH_FX + 2 + Math.sin(angle));
     });
@@ -315,18 +340,28 @@ export function playFragmentCeremony(
 
       const angle = orbit.angle + (Math.PI * 2 * index) / crystals.length;
 
-      crystalFlash(
-        centerX + Math.cos(angle) * orbit.radius,
-        centerY + Math.sin(angle) * orbit.radius * orbit.squash,
-        crystal.color,
-      );
+      if (crystal.origin) {
+        crystalFlash(crystal.origin.x, crystal.origin.y, crystal.color);
+        scene.tweens.add({
+          targets: crystal,
+          fly: 1,
+          duration: 1100,
+          ease: "Sine.InOut",
+        });
+      } else {
+        crystalFlash(
+          centerX + Math.cos(angle) * orbit.radius,
+          centerY + Math.sin(angle) * orbit.radius * orbit.squash,
+          crystal.color,
+        );
 
-      scene.tweens.add({
-        targets: crystal.container,
-        scale: 1,
-        duration: 450,
-        ease: "Back.Out",
-      });
+        scene.tweens.add({
+          targets: crystal.container,
+          scale: 1,
+          duration: 450,
+          ease: "Back.Out",
+        });
+      }
       scene.tweens.add({
         targets: crystal.glow,
         scale: { from: 1, to: 1.4 },

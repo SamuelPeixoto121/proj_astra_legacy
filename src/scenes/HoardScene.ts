@@ -45,9 +45,14 @@ import {
   createHoardWorld,
   knockDownPillar,
   pulseShards,
+  takeShardsForCeremony,
 } from "../world/hoard";
 import { fontPx } from "../systems/preferences";
-import { createAstralFragment, revealAstralFragment } from "../world/astralFragment";
+import { playIgnisFall } from "../world/ignisFall";
+import {
+  createAstralFragment,
+  revealAstralFragment,
+} from "../world/astralFragment";
 import { playFragmentCeremony } from "../world/fragmentCeremony";
 import {
   createIgnis,
@@ -159,6 +164,8 @@ export class HoardScene extends AreaScene {
   private comboQueue: Array<"tail" | "breath"> = [];
   private comboActive = false;
   private rainStep = 0;
+  /** Durante o fogo cuspido do alto, ele vira a cabeça para o herói. */
+  private strafeAim = false;
   /** Pilares caídos (muros baixos que protegem do fogo). */
   private fallenPillars: Phaser.Geom.Rectangle[] = [];
   private nextGoldAt = 0;
@@ -231,6 +238,7 @@ export class HoardScene extends AreaScene {
   protected restoreAreaState(): void {
     if (reachedStage("complete")) {
       this.removeIgnis();
+      takeShardsForCeremony(this);
       this.placeCentralFragment(false);
     }
   }
@@ -465,6 +473,16 @@ export class HoardScene extends AreaScene {
   // Ignis: comum a todas as fases
   // ---------------------------------------------------------------------------
 
+  /** Ângulo de Ignis (voando) até o herói. */
+  private angleFromAir(): number {
+    const { container } = this.ignisSprite;
+
+    return Math.atan2(
+      this.player.body.y - container.y,
+      this.player.body.x - container.x,
+    );
+  }
+
   private angleToPlayer(): number {
     const { x, y } = this.ignis.sprite.body;
 
@@ -478,7 +496,8 @@ export class HoardScene extends AreaScene {
 
   /** Vira devagar na direção do herói (velocidade turnSpeed). */
   private turnTowardPlayer(factor = 1): void {
-    const maxStep = (IGNIS_STATS.turnSpeed * factor * this.game.loop.delta) / 1000;
+    const maxStep =
+      (IGNIS_STATS.turnSpeed * factor * this.game.loop.delta) / 1000;
 
     this.facing = Phaser.Math.Angle.RotateTo(
       this.facing,
@@ -718,7 +737,13 @@ export class HoardScene extends AreaScene {
       duration: windup,
       ease: "Quad.In",
     });
-    this.tweens.add({ targets: fx, coil: 1, flare: 0.6, duration: windup, ease: "Quad.In" });
+    this.tweens.add({
+      targets: fx,
+      coil: 1,
+      flare: 0.6,
+      duration: windup,
+      ease: "Quad.In",
+    });
 
     this.time.delayedCall(windup, () => this.stomp());
   }
@@ -737,7 +762,13 @@ export class HoardScene extends AreaScene {
     this.tweens.killTweensOf(fx);
     rig.setPosition(0, 0);
     fx.coil = -1;
-    this.tweens.add({ targets: fx, coil: 0, flare: 0, duration: 420, ease: "Quad.Out" });
+    this.tweens.add({
+      targets: fx,
+      coil: 0,
+      flare: 0,
+      duration: 420,
+      ease: "Quad.Out",
+    });
 
     audio.play("slam");
     this.cameras.main.shake(260, 0.009);
@@ -811,7 +842,12 @@ export class HoardScene extends AreaScene {
       duration: windup,
       ease: "Quad.In",
     });
-    this.tweens.add({ targets: fx, coil: 1, duration: windup, ease: "Quad.In" });
+    this.tweens.add({
+      targets: fx,
+      coil: 1,
+      duration: windup,
+      ease: "Quad.In",
+    });
 
     this.time.delayedCall(windup, () => this.claw());
   }
@@ -843,7 +879,12 @@ export class HoardScene extends AreaScene {
       onComplete: () => this.ignisSprite.rig.setPosition(0, 0),
     });
     this.ignisSprite.fx.coil = -1;
-    this.tweens.add({ targets: this.ignisSprite.fx, coil: 0, duration: 380, ease: "Quad.Out" });
+    this.tweens.add({
+      targets: this.ignisSprite.fx,
+      coil: 0,
+      duration: 380,
+      ease: "Quad.Out",
+    });
 
     createSlashEffect(this, x + dirX * 80, y + dirY * 80, dirX, dirY);
     createSlashEffect(
@@ -917,7 +958,13 @@ export class HoardScene extends AreaScene {
           yoyo: true,
           onComplete: () => rig.setPosition(0, 0),
         });
-        this.tweens.add({ targets: fx, tailBend: -1.4, coil: -1, flare: 1, duration: 160 });
+        this.tweens.add({
+          targets: fx,
+          tailBend: -1.4,
+          coil: -1,
+          flare: 1,
+          duration: 160,
+        });
         this.tweens.add({
           targets: fx,
           tailBend: 0,
@@ -929,7 +976,13 @@ export class HoardScene extends AreaScene {
         });
       },
     });
-    this.tweens.add({ targets: fx, tailBend: 1.1, coil: 1, duration: windup, ease: "Quad.In" });
+    this.tweens.add({
+      targets: fx,
+      tailBend: 1.1,
+      coil: 1,
+      duration: windup,
+      ease: "Quad.In",
+    });
   }
 
   private tailSweep(): void {
@@ -988,7 +1041,12 @@ export class HoardScene extends AreaScene {
       duration: windup,
       ease: "Sine.InOut",
     });
-    this.tweens.add({ targets: fx, coil: 1, duration: windup, ease: "Sine.InOut" });
+    this.tweens.add({
+      targets: fx,
+      coil: 1,
+      duration: windup,
+      ease: "Sine.InOut",
+    });
 
     this.time.delayedCall(windup, () => {
       if (this.ignisState !== "breathWindup") {
@@ -1008,7 +1066,11 @@ export class HoardScene extends AreaScene {
         ease: "Quad.Out",
       });
       this.tweens.killTweensOf(this.ignisSprite.fx);
-      this.tweens.add({ targets: this.ignisSprite.fx, coil: -0.8, duration: 180 });
+      this.tweens.add({
+        targets: this.ignisSprite.fx,
+        coil: -0.8,
+        duration: 180,
+      });
       audio.play("flame");
       audio.play("explosion");
     });
@@ -1025,9 +1087,20 @@ export class HoardScene extends AreaScene {
       this.resetMouth();
       // Volta à postura normal devagar.
       this.tweens.killTweensOf(this.ignisSprite.rig);
-      this.tweens.add({ targets: this.ignisSprite.rig, x: 0, y: 0, duration: 450, ease: "Sine.InOut" });
+      this.tweens.add({
+        targets: this.ignisSprite.rig,
+        x: 0,
+        y: 0,
+        duration: 450,
+        ease: "Sine.InOut",
+      });
       this.tweens.killTweensOf(this.ignisSprite.fx);
-      this.tweens.add({ targets: this.ignisSprite.fx, coil: 0, duration: 450, ease: "Sine.InOut" });
+      this.tweens.add({
+        targets: this.ignisSprite.fx,
+        coil: 0,
+        duration: 450,
+        ease: "Sine.InOut",
+      });
       this.recover();
       return;
     }
@@ -1044,7 +1117,8 @@ export class HoardScene extends AreaScene {
 
     if (
       Math.hypot(dx, dy) <= stats.breathRange &&
-      Math.abs(Phaser.Math.Angle.Wrap(angle - this.facing)) <= stats.breathArc &&
+      Math.abs(Phaser.Math.Angle.Wrap(angle - this.facing)) <=
+        stats.breathArc &&
       !this.fireBlocked(head.x, head.y)
     ) {
       this.damagePlayer(stats.breathDamage);
@@ -1177,10 +1251,20 @@ export class HoardScene extends AreaScene {
 
     this.moveInAir(point.x, point.y);
 
-    // Olha na direção em que voa (tangente da volta).
-    const next = this.flightPoint(this.flyAngle + 0.05);
+    if (this.strafeAim) {
+      // Cuspindo fogo: continua voando em volta, mas vira o corpo para o herói.
+      const target = this.angleFromAir();
+      const diff = Phaser.Math.Angle.Wrap(target - this.facing);
+      const step = 2.4 * delta;
 
-    this.facing = Math.atan2(next.y - point.y, next.x - point.x);
+      this.facing += Phaser.Math.Clamp(diff, -step, step);
+    } else {
+      // Olha na direção em que voa (tangente da volta).
+      const next = this.flightPoint(this.flyAngle + 0.05);
+
+      this.facing = Math.atan2(next.y - point.y, next.x - point.x);
+    }
+
     setIgnisFacing(this.ignisSprite, this.facing);
 
     if (this.ignisState !== "flying" || this.time.now < this.nextFlyAttackAt) {
@@ -1219,7 +1303,9 @@ export class HoardScene extends AreaScene {
     audio.play("warning");
 
     for (let i = 0; i < phases.barrageCount; i++) {
-      this.time.delayedCall(i * phases.barrageInterval, () => this.markFireball());
+      this.time.delayedCall(i * phases.barrageInterval, () =>
+        this.markFireball(),
+      );
     }
 
     // Volta a só voar depois da última bola de fogo.
@@ -1243,7 +1329,13 @@ export class HoardScene extends AreaScene {
     const phases = IGNIS_PHASES;
     const { x, y } = this.player.body;
 
-    this.dropFireball(x, y, phases.fireballRadius, phases.barrageWindup, phases.fireballDamage);
+    this.dropFireball(
+      x,
+      y,
+      phases.fireballRadius,
+      phases.barrageWindup,
+      phases.fireballDamage,
+    );
   }
 
   /** Voando, ele cospe uma rajada de fogo no herói enquanto dá a volta. */
@@ -1254,11 +1346,42 @@ export class HoardScene extends AreaScene {
 
     this.statusText.setText(this.t(TEXTS.bosses.ignis.strafe));
     audio.play("warning");
-    this.ignisSprite.mouthGlow.setFillStyle(0xffa040, 0.8).setScale(2);
+
+    // Aviso: vira para o herói, puxa o pescoço para trás e enche a boca de fogo.
+    const { mouthGlow, fx } = this.ignisSprite;
+
+    this.strafeAim = true;
+    mouthGlow.setFillStyle(0xffa040, 0).setScale(1);
+    this.tweens.add({
+      targets: mouthGlow,
+      scale: 2.2,
+      fillAlpha: 0.9,
+      duration: 700,
+      ease: "Quad.In",
+    });
+    this.tweens.add({
+      targets: fx,
+      coil: 1,
+      duration: 700,
+      ease: "Sine.InOut",
+    });
+    this.time.delayedCall(700, () => {
+      this.tweens.killTweensOf(fx);
+      this.tweens.add({
+        targets: fx,
+        coil: -0.6,
+        duration: 200,
+        ease: "Quad.Out",
+      });
+    });
 
     for (let i = 0; i < extra.strafeShots; i++) {
       this.time.delayedCall(700 + i * extra.strafeInterval, () => {
-        if (this.ignisState === "barrage") {
+        if (
+          this.ignisState === "barrage" &&
+          Math.abs(Phaser.Math.Angle.Wrap(this.angleFromAir() - this.facing)) <
+            0.35
+        ) {
           this.spitFire();
         }
       });
@@ -1267,7 +1390,15 @@ export class HoardScene extends AreaScene {
     const total = 700 + extra.strafeShots * extra.strafeInterval + 600;
 
     this.time.delayedCall(total, () => {
+      this.strafeAim = false;
       this.resetMouth();
+      this.tweens.killTweensOf(this.ignisSprite.fx);
+      this.tweens.add({
+        targets: this.ignisSprite.fx,
+        coil: 0,
+        duration: 450,
+        ease: "Sine.InOut",
+      });
 
       if (this.ignisState === "barrage") {
         this.ignisState = "flying";
@@ -1279,10 +1410,14 @@ export class HoardScene extends AreaScene {
   /** Uma bola de fogo veloz que sai da boca em direção ao herói. */
   private spitFire(): void {
     const extra = IGNIS_NEW_ATTACKS;
-    const { x, y } = this.ignisSprite.container;
-    const angle =
-      Math.atan2(this.player.body.y - y, this.player.body.x - x) +
-      Phaser.Math.FloatBetween(-extra.strafeSpread, extra.strafeSpread);
+    const { container } = this.ignisSprite;
+    // O fogo sai da boca, na direção para onde a cabeça aponta (que mira o herói).
+    const x =
+      container.x + Math.cos(this.facing) * HEAD_OFFSET * IGNIS_PHASES.flyScale;
+    const y =
+      container.y + Math.sin(this.facing) * HEAD_OFFSET * IGNIS_PHASES.flyScale;
+    const angle = this.facing;
+    void extra.strafeSpread;
     const reach = 900;
     const shot = this.add
       .circle(x, y, 11, 0xff7a2a)
@@ -1290,6 +1425,19 @@ export class HoardScene extends AreaScene {
       .setDepth(FLYING_DEPTH - 1);
 
     audio.play("flame");
+
+    // Coice do pescoço a cada cuspida e chamas na boca.
+    this.ignisSprite.fx.coil = -1;
+    this.tweens.add({
+      targets: this.ignisSprite.fx,
+      coil: -0.5,
+      duration: 150,
+      ease: "Quad.Out",
+    });
+
+    for (let i = 0; i < 3; i++) {
+      this.spawnFireParticle(x, y);
+    }
 
     this.tweens.add({
       targets: shot,
@@ -1327,7 +1475,11 @@ export class HoardScene extends AreaScene {
     const points: Array<{ x: number; y: number }> = [];
 
     // Os primeiros caem em cima do herói (obriga a se mexer); o resto cobre o salão.
-    for (let i = 0; i < extra.rainCount * 8 && points.length < extra.rainCount; i++) {
+    for (
+      let i = 0;
+      i < extra.rainCount * 8 && points.length < extra.rainCount;
+      i++
+    ) {
       const aimed = points.length < 5;
       const angle = Phaser.Math.FloatBetween(0, Math.PI * 2);
       const distance = Math.sqrt(Phaser.Math.FloatBetween(0, 1)) * 0.92;
@@ -1341,7 +1493,13 @@ export class HoardScene extends AreaScene {
             y: HOARD_ARENA.y + Math.sin(angle) * HOARD_ARENA.ry * distance,
           };
 
-      if (points.every((other) => Phaser.Math.Distance.Between(point.x, point.y, other.x, other.y) > 70)) {
+      if (
+        points.every(
+          (other) =>
+            Phaser.Math.Distance.Between(point.x, point.y, other.x, other.y) >
+            70,
+        )
+      ) {
         points.push(point);
       }
     }
@@ -1349,7 +1507,13 @@ export class HoardScene extends AreaScene {
     points.forEach((point, index) => {
       this.time.delayedCall(index * extra.rainInterval, () => {
         if (this.ignisState === "barrage") {
-          this.dropFireball(point.x, point.y, extra.rainRadius, extra.rainWindup, extra.rainDamage);
+          this.dropFireball(
+            point.x,
+            point.y,
+            extra.rainRadius,
+            extra.rainWindup,
+            extra.rainDamage,
+          );
         }
       });
     });
@@ -1421,8 +1585,16 @@ export class HoardScene extends AreaScene {
 
     // O fim do mergulho fica sempre dentro do salão.
     const end = {
-      x: Phaser.Math.Clamp(x + Math.cos(angle) * phases.diveLength, 150, HOARD_WIDTH - 150),
-      y: Phaser.Math.Clamp(y + Math.sin(angle) * phases.diveLength, 150, HOARD_HEIGHT - 150),
+      x: Phaser.Math.Clamp(
+        x + Math.cos(angle) * phases.diveLength,
+        150,
+        HOARD_WIDTH - 150,
+      ),
+      y: Phaser.Math.Clamp(
+        y + Math.sin(angle) * phases.diveLength,
+        150,
+        HOARD_HEIGHT - 150,
+      ),
     };
     const length = Phaser.Math.Distance.Between(x, y, end.x, end.y);
 
@@ -1452,7 +1624,8 @@ export class HoardScene extends AreaScene {
       scale: 1,
       duration: IGNIS_PHASES.diveTime,
       ease: "Quad.In",
-      onUpdate: () => this.flyShadow?.setPosition(container.x, container.y + 20),
+      onUpdate: () =>
+        this.flyShadow?.setPosition(container.x, container.y + 20),
       onComplete: () => this.landAfterDive(),
     });
   }
@@ -1473,7 +1646,12 @@ export class HoardScene extends AreaScene {
     }
 
     const { x: landX, y: landY } = this.ignisSprite.container;
-    const lying = knockDownPillar(this, landX, landY, IGNIS_NEW_ATTACKS.pillarFallRange);
+    const lying = knockDownPillar(
+      this,
+      landX,
+      landY,
+      IGNIS_NEW_ATTACKS.pillarFallRange,
+    );
 
     if (lying) {
       this.fallenPillars.push(lying);
@@ -1620,7 +1798,13 @@ export class HoardScene extends AreaScene {
     audio.play("warning");
 
     for (const point of points) {
-      createSlamWarning(this, point.x, point.y, phases.crackRadius, phases.crackWindup);
+      createSlamWarning(
+        this,
+        point.x,
+        point.y,
+        phases.crackRadius,
+        phases.crackWindup,
+      );
 
       this.time.delayedCall(phases.crackWindup, () => {
         if (this.ignisState === "defeated") {
@@ -1653,7 +1837,14 @@ export class HoardScene extends AreaScene {
       );
     }
 
-    const lava = this.add.ellipse(0, 2, radius * 1.4, radius * 0.8, 0xff5a1f, 0.9);
+    const lava = this.add.ellipse(
+      0,
+      2,
+      radius * 1.4,
+      radius * 0.8,
+      0xff5a1f,
+      0.9,
+    );
 
     crack.add([
       cracksAround,
@@ -1791,64 +1982,46 @@ export class HoardScene extends AreaScene {
     this.updateQuestDisplay();
     this.statusText.setText(this.t(TEXTS.bosses.ignis.defeated));
 
-    const { container, rig } = this.ignisSprite;
-    const { x, y } = container;
     const camera = this.cameras.main;
 
-    // A câmera vai até o centro do salão para mostrar o final.
+    // A queda: a luz dos fragmentos o atravessa e ele vira brasa e cinza.
     camera.stopFollow();
-    camera.pan(IGNIS_LANDING.x, IGNIS_LANDING.y + 40, 900, "Sine.easeInOut");
-
-    audio.play("roar");
-    camera.shake(1800, 0.01);
-
-    // Cambaleia e se desfaz em várias explosões, com ouro voando.
-    this.tweens.add({
-      targets: rig,
-      rotation: rig.rotation + 0.4,
-      duration: 160,
-      yoyo: true,
-      repeat: 4,
+    playIgnisFall(this, this.ignisSprite, {
+      roof: IGNIS_LANDING,
+      say: () => this.ignisSay(TEXTS.bosses.ignis.lastWords),
+      onGone: () => {
+        this.removeIgnis();
+        camera.pan(
+          IGNIS_LANDING.x,
+          IGNIS_LANDING.y + 40,
+          700,
+          "Sine.easeInOut",
+        );
+        this.time.delayedCall(900, () => this.startFragmentFinale());
+      },
     });
+  }
 
-    for (let i = 0; i < 5; i++) {
-      this.time.delayedCall(i * 320, () => {
-        const bx = x + Phaser.Math.Between(-90, 90);
-        const by = y + Phaser.Math.Between(-60, 60);
+  /** Depois que Ignis some, os cinco fragmentos se unem onde ele caiu. */
+  private startFragmentFinale(): void {
+    // Os cristais do chão são os que voam: eles saem de onde estavam.
+    const from = takeShardsForCeremony(this);
 
-        createDeathBurst(this, bx, by, this.ignis.style.deathColor);
-        createCoinBurst(this, bx, by, 14, 200);
-        audio.play("explosion");
-      });
-    }
+    playFragmentCeremony(
+      this,
+      IGNIS_LANDING.x,
+      IGNIS_LANDING.y,
+      IGNIS_LANDING,
+      () => {
+        this.placeCentralFragment(true);
+        audio.play("fragment");
+        audio.play("victory");
+        this.cameras.main.flash(1200, 255, 245, 210);
 
-    this.tweens.add({
-      targets: container,
-      alpha: 0,
-      scale: 1.2,
-      delay: 800,
-      duration: 1000,
-      onComplete: () => this.removeIgnis(),
-    });
-
-    // Os cinco fragmentos se unem onde Ignis caiu.
-    this.time.delayedCall(2300, () => {
-      playFragmentCeremony(
-        this,
-        IGNIS_LANDING.x,
-        IGNIS_LANDING.y,
-        IGNIS_LANDING,
-        () => {
-          this.placeCentralFragment(true);
-          audio.play("fragment");
-          audio.play("victory");
-          this.cameras.main.flash(1200, 255, 245, 210);
-
-          this.time.delayedCall(3000, () => this.startEnding());
-        },
-        { skipLabel: this.t(TEXTS.hints.skipCutscene) },
-      );
-    });
+        this.time.delayedCall(3000, () => this.startEnding());
+      },
+      { skipLabel: this.t(TEXTS.hints.skipCutscene), from },
+    );
   }
 
   /** O Fragmento Central, grande e brilhante, no centro do salão. */

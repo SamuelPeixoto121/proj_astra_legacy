@@ -20,7 +20,7 @@ export interface IgnisSprite extends CharacterSprite {
    * Efeitos de movimento que os ataques animam (tweens): curvatura da cauda
    * (-1 a 1), encolher/esticar o corpo (1 agacha, -1 estica) e abrir as asas.
    */
-  fx: { tailBend: number; coil: number; flare: number };
+  fx: { tailBend: number; coil: number; flare: number; glow: number };
 }
 
 const PS = PIXEL_SCALE;
@@ -36,11 +36,14 @@ class Piece {
   constructor(
     readonly fill: Phaser.GameObjects.Image,
     readonly out: Phaser.GameObjects.Image,
+    /** Cópia dourada e aditiva por cima: o brilho de dentro do corpo (fx.glow). */
+    readonly lit: Phaser.GameObjects.Image,
   ) {}
 
   setPosition(x: number, y: number): this {
     this.fill.setPosition(x, y);
     this.out.setPosition(x, y);
+    this.lit.setPosition(x, y);
 
     return this;
   }
@@ -48,6 +51,7 @@ class Piece {
   setRotation(angle: number): this {
     this.fill.setRotation(angle);
     this.out.setRotation(angle);
+    this.lit.setRotation(angle);
 
     return this;
   }
@@ -55,6 +59,7 @@ class Piece {
   setScale(x: number, y = x): this {
     this.fill.setScale(x, y);
     this.out.setScale(x, y);
+    this.lit.setScale(x, y);
 
     return this;
   }
@@ -62,6 +67,7 @@ class Piece {
   setFrame(frame: number): this {
     this.fill.setFrame(frame);
     this.out.setFrame(frame);
+    this.lit.setFrame(frame);
 
     return this;
   }
@@ -69,6 +75,7 @@ class Piece {
   setFlipY(flip: boolean): this {
     this.fill.setFlipY(flip);
     this.out.setFlipY(flip);
+    this.lit.setFlipY(flip);
 
     return this;
   }
@@ -88,7 +95,7 @@ export function createIgnis(
   physicsBody.setCollideWorldBounds(true);
   physicsBody.setImmovable(true);
 
-  const fx = { tailBend: 0, coil: 0, flare: 0 };
+  const fx = { tailBend: 0, coil: 0, flare: 0, glow: 0 };
   const container = scene.add.container(x, y);
   const rig = scene.add.container(0, 0);
 
@@ -113,7 +120,12 @@ export function createIgnis(
     const oy = size[1] ? (originY * size[1] + 1) / (size[1] + 2) : originY;
     const out = plain(`${key}-out`, frame, ox, oy);
 
-    return new Piece(fill, out);
+    const lit = plain(key, frame, originX, originY)
+      .setBlendMode(Phaser.BlendModes.ADD)
+      .setTint(0xffc860)
+      .setAlpha(0);
+
+    return new Piece(fill, out, lit);
   };
 
   // --- Partes ---------------------------------------------------------------
@@ -166,6 +178,16 @@ export function createIgnis(
 
   const shadow = scene.add.ellipse(-10, 16, 240, 110, 0x000000, 0.35);
 
+  const allPieces: Piece[] = [
+    hips,
+    belly,
+    chest,
+    ...neck,
+    head,
+    ...tail,
+    tailTip,
+    ...legs.flatMap((l) => [l.thigh, l.shin]),
+  ];
   const rearLegs = legs.filter((l) => !l.front);
   const frontLegs = legs.filter((l) => l.front);
   const fills: Phaser.GameObjects.GameObject[] = [
@@ -197,6 +219,7 @@ export function createIgnis(
     ...[...neck].reverse().map((p) => p.fill),
     wingsSpread,
     head.fill,
+    ...allPieces.map((p) => p.lit),
     mouthGlow,
   ]);
 
@@ -269,6 +292,12 @@ export function createIgnis(
 
   const animate = (time: number, delta: number): void => {
     const dt = Math.min(delta, 50) / 1000;
+    const glowAlpha = fx.glow > 0.001 ? Math.min(1, fx.glow) * (0.65 + 0.2 * Math.sin(time / 90)) : 0;
+
+    for (const piece of allPieces) {
+      piece.lit.setAlpha(glowAlpha);
+    }
+
     const moved = Math.hypot(container.x - lastX, container.y - lastY);
 
     if (moved > 150) tailWorld.length = 0; // teleporte: a cauda não estica

@@ -24,19 +24,21 @@ const GOLD_LIGHT = 0xf2cc5a;
 
 /** Espessura das paredes do salão. */
 const WALL = 50;
+/** Tamanho dos cristais (o mesmo da cena dos fragmentos). */
+const CRYSTAL_SCALE = 2;
 /** Largura da porta (embaixo, no meio). */
 const DOOR_WIDTH = 140;
 /** A montanha de ouro do meio, no alto, dá lugar ao trono. */
 const THRONE_PILE = 8;
 const THRONE = { x: HOARD_WIDTH / 2, y: 235 } as const;
 
-/** Cores dos cacos do Fragmento Central (uma por região do mundo). */
-const SHARDS = [
-  { x: 560, y: 262, color: 0x7be07b },
-  { x: 840, y: 262, color: 0x6fb8ff },
-  { x: 470, y: 640, color: 0xe8f2ff },
-  { x: 930, y: 640, color: 0xc48cf0 },
-  { x: 700, y: 880, color: 0xff7a5a },
+/** Os cinco cristais no chão (os mesmos da cena em que se unem), um por região. */
+export const HOARD_SHARDS = [
+  { x: 560, y: 262, color: 0xfee761, name: "ruins" },
+  { x: 840, y: 262, color: 0x8ff8e2, name: "swamp" },
+  { x: 470, y: 640, color: 0xbfe6ff, name: "peaks" },
+  { x: 930, y: 640, color: 0xd4b8ff, name: "graveyard" },
+  { x: 700, y: 880, color: 0xffb347, name: "volcano" },
 ] as const;
 
 /** Pilares perto da borda da arena (decoração com colisão, ficam transparentes quando o herói passa atrás). */
@@ -68,7 +70,9 @@ interface PileHandle {
 interface ShardGlow {
   x: number;
   y: number;
+  name: string;
   glow: Phaser.GameObjects.Image;
+  parts: Phaser.GameObjects.GameObject[];
 }
 
 interface HoardHandles {
@@ -168,35 +172,44 @@ function drawRoofLight(scene: Phaser.Scene): void {
 
 /** Pedaços do Fragmento Central partido, brilhando no chão. */
 function createShards(scene: Phaser.Scene): void {
-  SHARDS.forEach((shard, index) => {
-    scene.add
+  HOARD_SHARDS.forEach((shard, index) => {
+    const centerY = shard.y - 22;
+    const shadow = scene.add
       .ellipse(shard.x, shard.y - 2, 40, 12, 0x000000, 0.4)
       .setDepth(1);
 
     const glow = scene.add
-      .image(shard.x, shard.y - 22, "citadel-glow")
+      .image(shard.x, centerY, "citadel-glow")
       .setScale(1.5)
       .setTint(shard.color)
       .setAlpha(0.4)
       .setBlendMode(Phaser.BlendModes.ADD)
       .setDepth(shard.y + FEET_DEPTH_OFFSET - 1);
 
+    // O mesmo cristal da cena em que os cinco se unem.
     const image = scene.add
-      .image(shard.x, shard.y, "hoard-shards", index)
-      .setOrigin(0.5, 1)
-      .setScale(PIXEL_SCALE)
+      .sprite(shard.x, centerY, "ceremony-crystals", 0)
+      .setScale(CRYSTAL_SCALE)
       .setDepth(shard.y + FEET_DEPTH_OFFSET);
+
+    image.play(animKey("ceremony-crystals", `shine-${shard.name}`));
 
     // Brilho extra que a luta controla (acende quando Ignis apanha).
     const surge = scene.add
-      .image(shard.x, shard.y - 22, "citadel-glow")
+      .image(shard.x, centerY, "citadel-glow")
       .setScale(2)
       .setTint(0xffffff)
       .setAlpha(0)
       .setBlendMode(Phaser.BlendModes.ADD)
       .setDepth(shard.y + FEET_DEPTH_OFFSET + 1);
 
-    handles(scene).shards.push({ x: shard.x, y: shard.y, glow: surge });
+    handles(scene).shards.push({
+      x: shard.x,
+      y: centerY,
+      name: shard.name,
+      glow: surge,
+      parts: [shadow, glow, image, surge],
+    });
 
     scene.tweens.add({
       targets: glow,
@@ -208,14 +221,42 @@ function createShards(scene: Phaser.Scene): void {
       ease: "Sine.InOut",
     });
     scene.tweens.add({
-      targets: image,
-      y: shard.y - 4,
+      targets: [image, glow, surge],
+      y: centerY - 4,
       duration: 1700 + index * 130,
       yoyo: true,
       repeat: -1,
       ease: "Sine.InOut",
     });
   });
+}
+
+/**
+ * Tira os cristais do chão (a cena dos fragmentos os coloca no ar no mesmo
+ * lugar) e devolve onde estavam, na ordem da cena: Ruínas, Pântano, Picos,
+ * Vulcão e Cemitério.
+ */
+export function takeShardsForCeremony(
+  scene: Phaser.Scene,
+): Array<{ x: number; y: number }> {
+  const order = ["ruins", "swamp", "peaks", "volcano", "graveyard"];
+  const list = handles(scene).shards;
+  const points = order.map((name) => {
+    const found = list.find((shard) => shard.name === name);
+
+    return { x: found?.x ?? HOARD_WIDTH / 2, y: found?.y ?? 500 };
+  });
+
+  for (const shard of list) {
+    shard.parts.forEach((part) => {
+      scene.tweens.killTweensOf(part);
+      part.destroy();
+    });
+  }
+
+  list.length = 0;
+
+  return points;
 }
 
 // ---------------------------------------------------------------------------

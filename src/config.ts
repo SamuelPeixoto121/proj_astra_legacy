@@ -1236,7 +1236,7 @@ export const IGNIS_NEW_ATTACKS = {
   strafeShots: 14,
   strafeInterval: 190,
   strafeSpeed: 420,
-  strafeSpread: 0.14,
+  strafeSpread: 0,
   strafeRadius: 24,
   strafeDamage: 14,
   comboCooldown: 11000,
