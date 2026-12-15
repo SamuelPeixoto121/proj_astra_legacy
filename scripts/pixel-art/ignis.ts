@@ -96,16 +96,7 @@ export function head(open: boolean): PixelCanvas {
     }
   };
 
-  // pescoço afinando para a cabeça
-  for (let x = 0; x < 16; x++) {
-    const half = 5.5 + (x < 4 ? -1.5 + x * 0.4 : 0.2);
-
-    for (let y = 0; y < H; y++) {
-      const ny = (y - cy) / half;
-
-      if (Math.abs(ny) <= 1) c.set(x, y, pick(SC, scaleTone(x, y, 3.2 - ny * 1.3)));
-    }
-  }
+  // (o pescoço é feito de segmentos separados, que se mexem no jogo)
 
   const jaw = open ? 4 : 0;
 
@@ -158,6 +149,78 @@ export function head(open: boolean): PixelCanvas {
   // crista dourada no meio da cabeça
   for (let x = 12; x < 28; x += 3) c.set(x, cy, GD[x % 2 ? 1 : 2]);
 
+  outline(c, OUTL);
+
+  return c;
+}
+
+// ---------------------------------------------------------------- tronco em partes
+/** 26x27: 0 peito, 1 barriga, 2 quadril. Cada parte se curva separada. */
+export function trunkSegment(kind: number): PixelCanvas {
+  const c = new PixelCanvas(26, 27);
+  const rx = [10.5, 11.5, 10][kind];
+  const ry = [11.5, 12.2, 10.2][kind];
+  const cx = 12.5;
+  const cy = 13;
+
+  for (let y = 0; y < 27; y++) {
+    for (let x = 0; x < 26; x++) {
+      const nx = (x - cx) / rx;
+      const ny = (y - cy) / ry;
+
+      if (nx * nx + ny * ny > 1) continue;
+
+      let tone = 3.4 - ny * 1.5 - Math.abs(nx) ** 3 * 1.1;
+
+      if (Math.abs(ny) < 0.3) tone += 0.7;
+      c.set(x, y, pick(SC, scaleTone(x + kind * 5, y, tone)));
+    }
+  }
+  spike(c, 12, 13, kind === 0);
+  if (kind === 1) {
+    spike(c, 7, 13);
+    spike(c, 17, 13);
+  }
+  outline(c, OUTL);
+
+  return c;
+}
+
+/** Coxa: 10x8, sai do quadril (origem à esquerda) até o joelho. */
+export function thigh(): PixelCanvas {
+  const c = new PixelCanvas(10, 8);
+
+  for (let y = 0; y < 8; y++) {
+    for (let x = 0; x < 10; x++) {
+      const nx = (x - 4.5) / 5;
+      const ny = (y - 3.5) / (3.2 + (4.5 - x) * 0.08);
+
+      if (nx * nx + ny * ny <= 1) c.set(x, y, pick(SC, scaleTone(x, y, 2.9 - ny * 1.1)));
+    }
+  }
+  outline(c, OUTL);
+
+  return c;
+}
+
+/** Canela e pé com garras: 14x8, do joelho (esquerda) até as garras. */
+export function shin(): PixelCanvas {
+  const c = new PixelCanvas(14, 8);
+
+  for (let x = 0; x < 11; x++) {
+    const half = x < 7 ? 3 - x * 0.1 : 3.4 + (x - 7) * 0.2;
+
+    for (let y = 0; y < 8; y++) {
+      const ny = (y - 3.5) / half;
+
+      if (Math.abs(ny) <= 1) c.set(x, y, pick(SC, scaleTone(x + 3, y, 2.5 - ny * 1.0)));
+    }
+  }
+  [1, 3, 5].forEach((y, k) => {
+    rect(c, 10, y, 3, 1, BONE[3]);
+    c.set(12 + (k === 1 ? 1 : 0), y, BONE[2]);
+    c.set(10, y, BONE[2]);
+  });
   outline(c, OUTL);
 
   return c;
@@ -256,60 +319,74 @@ export function wingFolded(): PixelCanvas {
   return c;
 }
 
-/** Asa aberta (lado de baixo; o de cima é o espelho): 54x58, ombro no alto. */
-export function wingOpen(): PixelCanvas {
-  const W = 56;
+/** Quadros da batida da asa (lado de baixo; o de cima é o espelho): 64x60. */
+export const WING_FRAMES = 8;
+
+export function wingOpen(frame = 0): PixelCanvas {
+  const W = 64;
   const H = 60;
   const c = new PixelCanvas(W, H);
+  const T = (frame / WING_FRAMES) * Math.PI * 2;
+  // f: quanto a asa está estendida (batida para cima encurta vista de cima);
+  // sweep: a ponta fica para trás da base.
+  const f = 0.6 + 0.4 * Math.cos(T);
+  const sweep = Math.sin(T) * 8;
+  const P = ([x, y]: [number, number]): [number, number] => [x + 10 + sweep * (y / 58), y * f];
+
   const shoulderL: [number, number] = [31, 1];
   const shoulderR: [number, number] = [54, 3];
   const tip: [number, number] = [38, 58];
   const back: [number, number] = [1, 45];
-
-  // borda de trás com 3 "bicos" (dedos) e curvas entre eles
-  const pts: [number, number][] = [shoulderL, shoulderR, tip];
+  const raw: [number, number][] = [shoulderL, shoulderR, tip];
   const fingers: [number, number][] = [];
 
   for (let k = 1; k <= 3; k++) {
     const t = k / 4;
     const bx = tip[0] + (back[0] - tip[0]) * t;
     const by = tip[1] + (back[1] - tip[1]) * t;
-    // entre dedos a borda entra em direção ao ombro
     const mx = tip[0] + (back[0] - tip[0]) * (t - 0.125);
     const my = tip[1] + (back[1] - tip[1]) * (t - 0.125);
 
-    pts.push([mx + (shoulderL[0] - mx) * 0.14, my + (shoulderL[1] - my) * 0.14]);
-    pts.push([bx, by]);
+    raw.push([mx + (shoulderL[0] - mx) * 0.14, my + (shoulderL[1] - my) * 0.14]);
+    raw.push([bx, by]);
     fingers.push([bx, by]);
   }
-  pts.push([back[0] + (shoulderL[0] - back[0]) * 0.1, back[1] + (shoulderL[1] - back[1]) * 0.1 - 2]);
-  pts.push(back);
+  raw.push([back[0] + (shoulderL[0] - back[0]) * 0.1, back[1] + (shoulderL[1] - back[1]) * 0.1 - 2]);
+  raw.push(back);
 
-  const wrist: [number, number] = [46, 4];
+  const pts = raw.map(P);
+  const wrist = P([46, 4]);
+  const shade = (1 - f) * -0.9;
 
   for (let y = 0; y < H; y++) {
     for (let x = 0; x < W; x++) {
       if (!inPolygon(x + 0.5, y + 0.5, pts)) continue;
 
-      // mais escuro perto do ombro, mais claro e vermelho na ponta
-      const d = Math.hypot(x - 40, y - 4) / 55;
+      const d = Math.hypot(x - 50, y - 4) / 55;
 
-      c.set(x, y, pick(WM, 1.4 + d * 2.3 + (BAYER[y % 4][x % 4] / 16 - 0.5) * 0.8 + (hash(x >> 1, y >> 1, 4) - 0.5) * 0.5));
+      c.set(
+        x,
+        y,
+        pick(WM, 1.4 + d * 2.3 + shade + (BAYER[y % 4][x % 4] / 16 - 0.5) * 0.8 + (hash(x >> 1, y >> 1, 4) - 0.5) * 0.5),
+      );
     }
   }
 
-  // ossos: braço (ombro → ponta) e dedos (pulso → bicos)
-  line(c, shoulderL[0] + 6, 2, tip[0], tip[1], BONE[1]);
-  line(c, shoulderL[0] + 6, 3, tip[0], tip[1] - 1, BONE[2]);
-  line(c, shoulderR[0] - 2, 4, tip[0] + 1, tip[1], BONE[0]);
-  [...fingers, back].forEach(([fx, fy]) => {
-    line(c, wrist[0] - 4, wrist[1], fx, fy, BONE[1]);
-    line(c, wrist[0] - 4, wrist[1] + 1, fx, fy, BONE[0]);
+  const tipP = P(tip);
+  const sL = P(shoulderL);
+  const sR = P(shoulderR);
+  const bone = (a: [number, number], b: [number, number], col: string): void =>
+    line(c, Math.round(a[0]), Math.round(a[1]), Math.round(b[0]), Math.round(b[1]), col);
+
+  bone([sL[0] + 6, sL[1] + 1], tipP, BONE[1]);
+  bone([sL[0] + 6, sL[1] + 2], [tipP[0], tipP[1] - 1], BONE[2]);
+  bone([sR[0] - 2, sR[1] + 1], [tipP[0] + 1, tipP[1]], BONE[0]);
+  [...fingers.map(P), P(back)].forEach((fp) => {
+    bone([wrist[0] - 4, wrist[1]], fp, BONE[1]);
+    bone([wrist[0] - 4, wrist[1] + 1], fp, BONE[0]);
   });
-  // garra do pulso e pontas
-  rect(c, 52, 1, 3, 3, BONE[3]);
-  c.set(54, 0, BONE[3]);
-  [...fingers, back, tip].forEach(([fx, fy]) => c.set(Math.round(fx), Math.round(fy), BONE[3]));
+  rect(c, Math.round(sR[0]) - 2, Math.max(0, Math.round(sR[1]) - 2), 3, 3, BONE[3]);
+  [...fingers.map(P), P(back), tipP].forEach(([fx, fy]) => c.set(Math.round(fx), Math.round(fy), BONE[3]));
   outline(c, OUTL);
 
   return c;

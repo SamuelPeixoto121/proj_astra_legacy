@@ -3637,11 +3637,11 @@
     "columns": 5,
     "anims": {}
   },
-  "ignis-body": {
-    "file": "sprites/ignis-body.png",
-    "frameWidth": 48,
-    "frameHeight": 30,
-    "columns": 1,
+  "ignis-trunk": {
+    "file": "sprites/ignis-trunk.png",
+    "frameWidth": 26,
+    "frameHeight": 27,
+    "columns": 3,
     "anims": {}
   },
   "ignis-head": {
@@ -3658,10 +3658,17 @@
     "columns": 9,
     "anims": {}
   },
-  "ignis-leg": {
-    "file": "sprites/ignis-leg.png",
+  "ignis-thigh": {
+    "file": "sprites/ignis-thigh.png",
+    "frameWidth": 10,
+    "frameHeight": 8,
+    "columns": 1,
+    "anims": {}
+  },
+  "ignis-shin": {
+    "file": "sprites/ignis-shin.png",
     "frameWidth": 14,
-    "frameHeight": 12,
+    "frameHeight": 8,
     "columns": 1,
     "anims": {}
   },
@@ -3674,9 +3681,9 @@
   },
   "ignis-wing-open": {
     "file": "sprites/ignis-wing-open.png",
-    "frameWidth": 56,
+    "frameWidth": 64,
     "frameHeight": 60,
-    "columns": 1,
+    "columns": 8,
     "anims": {}
   },
   "graveyard-torch-unlit": {

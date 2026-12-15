@@ -416,16 +416,7 @@ export class HoardScene extends AreaScene {
     this.tweens.killTweensOf(wings);
     wings.setScale(1);
     setIgnisWings(this.ignisSprite, spread);
-
-    if (spread) {
-      this.tweens.add({
-        targets: wings,
-        scaleY: { from: 1, to: 0.6 },
-        duration: 260,
-        yoyo: true,
-        repeat: -1,
-      });
-    }
+    // (as asas abertas batem sozinhas, quadro a quadro, em characters/ignis.ts)
   }
 
   // ---------------------------------------------------------------------------
