@@ -398,6 +398,17 @@ export class HoardScene extends AreaScene {
     void landedAt;
   }
 
+  /** Tira o corpo de qualquer pose de ataque (recuo, agachado, cauda curva). */
+  private resetIgnisPose(): void {
+    const { rig, fx } = this.ignisSprite;
+
+    this.tweens.killTweensOf(fx);
+    rig.setPosition(0, 0);
+    fx.tailBend = 0;
+    fx.coil = 0;
+    fx.flare = 0;
+  }
+
   /** Abre as asas (batendo) para voar ou dobra para ficar no chão. */
   private spreadWings(spread: boolean): void {
     const wings = this.ignisSprite.wingsSpread;
@@ -579,13 +590,17 @@ export class HoardScene extends AreaScene {
 
     const windup = this.cooldown(IGNIS_STATS.clawWindup);
 
-    // Recua o corpo antes do golpe (o aviso).
+    // Recua e se agacha antes do golpe (o aviso).
+    const { rig, fx } = this.ignisSprite;
+
     this.tweens.add({
-      targets: this.ignisSprite.rig,
-      scaleX: 0.9,
+      targets: rig,
+      x: -Math.cos(this.facing) * 22,
+      y: -Math.sin(this.facing) * 22,
       duration: windup,
       ease: "Quad.In",
     });
+    this.tweens.add({ targets: fx, coil: 1, duration: windup, ease: "Quad.In" });
 
     this.time.delayedCall(windup, () => this.claw());
   }
@@ -602,7 +617,22 @@ export class HoardScene extends AreaScene {
 
     this.lastClawAt = this.time.now;
     this.tweens.killTweensOf(this.ignisSprite.rig);
+    this.tweens.killTweensOf(this.ignisSprite.fx);
     this.ignisSprite.rig.setScale(1);
+
+    // O golpe: o corpo se joga para frente e depois volta ao lugar.
+    this.tweens.add({
+      targets: this.ignisSprite.rig,
+      x: dirX * 40,
+      y: dirY * 40,
+      duration: 110,
+      ease: "Quad.Out",
+      yoyo: true,
+      hold: 60,
+      onComplete: () => this.ignisSprite.rig.setPosition(0, 0),
+    });
+    this.ignisSprite.fx.coil = -1;
+    this.tweens.add({ targets: this.ignisSprite.fx, coil: 0, duration: 380, ease: "Quad.Out" });
 
     createSlashEffect(this, x + dirX * 80, y + dirY * 80, dirX, dirY);
     createSlashEffect(
@@ -630,16 +660,21 @@ export class HoardScene extends AreaScene {
   private startTail(): void {
     this.ignisState = "tail";
 
-    const { rig } = this.ignisSprite;
+    const { rig, fx } = this.ignisSprite;
+    const windup = this.cooldown(IGNIS_STATS.tailWindup);
+    const dirX = Math.cos(this.facing);
+    const dirY = Math.sin(this.facing);
 
     this.statusText.setText(this.t(TEXTS.bosses.ignis.tail));
     audio.play("warning");
 
-    // Torce o corpo para trás (aviso) e depois gira uma volta inteira.
+    // Aviso: agacha, recua e curva a cauda para o lado, torcendo o corpo.
     this.tweens.add({
       targets: rig,
       rotation: this.facing - 0.6,
-      duration: this.cooldown(IGNIS_STATS.tailWindup),
+      x: -dirX * 24,
+      y: -dirY * 24,
+      duration: windup,
       ease: "Quad.In",
       onComplete: () => {
         if (this.ignisState !== "tail") {
@@ -648,6 +683,7 @@ export class HoardScene extends AreaScene {
 
         this.tailSweep();
 
+        // O giro: o corpo avança no meio da volta e a cauda chicoteia atrás.
         this.tweens.add({
           targets: rig,
           rotation: this.facing - 0.6 + Math.PI * 2,
@@ -661,8 +697,28 @@ export class HoardScene extends AreaScene {
             }
           },
         });
+        this.tweens.add({
+          targets: rig,
+          x: dirX * 36,
+          y: dirY * 36,
+          duration: 200,
+          ease: "Quad.Out",
+          yoyo: true,
+          onComplete: () => rig.setPosition(0, 0),
+        });
+        this.tweens.add({ targets: fx, tailBend: -1.4, coil: -1, flare: 1, duration: 160 });
+        this.tweens.add({
+          targets: fx,
+          tailBend: 0,
+          coil: 0,
+          flare: 0,
+          delay: 260,
+          duration: 420,
+          ease: "Sine.InOut",
+        });
       },
     });
+    this.tweens.add({ targets: fx, tailBend: 1.1, coil: 1, duration: windup, ease: "Quad.In" });
   }
 
   private tailSweep(): void {
@@ -810,6 +866,7 @@ export class HoardScene extends AreaScene {
     const { x, y } = this.ignis.sprite.body;
 
     this.tweens.killTweensOf(this.ignisSprite.rig);
+    this.resetIgnisPose();
     this.ignisSprite.rig.setScale(1);
     this.resetMouth();
 
@@ -1381,6 +1438,7 @@ export class HoardScene extends AreaScene {
     audio.setDrums(false);
     this.tweens.killTweensOf(this.ignisSprite.container);
     this.tweens.killTweensOf(this.ignisSprite.rig);
+    this.resetIgnisPose();
     this.tweens.killTweensOf(this.ignisSprite.wingsSpread);
     this.tweens.killTweensOf(this.ignisSprite.mouthGlow);
     this.flyShadow?.destroy();

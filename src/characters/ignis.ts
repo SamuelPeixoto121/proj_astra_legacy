@@ -15,6 +15,11 @@ export interface IgnisSprite extends CharacterSprite {
   wingsSpread: Phaser.GameObjects.Container;
   /** Brilho na boca (cresce antes do sopro de fogo). */
   mouthGlow: Phaser.GameObjects.Arc;
+  /**
+   * Efeitos de movimento que os ataques animam (tweens): curvatura da cauda
+   * (-1 a 1), encolher/esticar o corpo (1 agacha, -1 estica) e abrir as asas.
+   */
+  fx: { tailBend: number; coil: number; flare: number };
 }
 
 const PS = PIXEL_SCALE;
@@ -34,6 +39,7 @@ export function createIgnis(
   physicsBody.setCollideWorldBounds(true);
   physicsBody.setImmovable(true);
 
+  const fx = { tailBend: 0, coil: 0, flare: 0 };
   const container = scene.add.container(x, y);
   const rig = scene.add.container(0, 0);
 
@@ -107,6 +113,8 @@ export function createIgnis(
   let turn = 0; // velocidade de giro suavizada (rad por quadro)
   let headLag = 0; // a cabeça demora para acompanhar o giro
   let tailLag = 0; // a cauda balança para o lado oposto ao giro
+  let bodyLag = 0; // o torso demora para acompanhar a cabeça
+  let turning = 0; // 0 a 1: quanto ele está girando
 
   const animate = (time: number, delta: number): void => {
     const dt = Math.min(delta, 50) / 1000;
@@ -121,13 +129,19 @@ export function createIgnis(
 
     lastRot = rig.rotation;
     turn += (dRot - turn) * 0.2;
-    headLag += (-turn * 9 - headLag) * 0.1;
-    headLag = Phaser.Math.Clamp(headLag, -0.6, 0.6);
-    tailLag += (turn * 14 - tailLag) * 0.08;
-    tailLag = Phaser.Math.Clamp(tailLag, -1, 1);
+    // A cabeça vai na frente do giro, o corpo vem atrás e a cauda chicoteia.
+    headLag += (turn * 22 - headLag) * 0.12;
+    headLag = Phaser.Math.Clamp(headLag, -0.7, 0.7);
+    bodyLag += (-turn * 16 - bodyLag) * 0.1;
+    bodyLag = Phaser.Math.Clamp(bodyLag, -0.35, 0.35);
+    tailLag += (turn * 16 - tailLag) * 0.08;
+    tailLag = Phaser.Math.Clamp(tailLag, -1.2, 1.2);
+    // Girar também é andar: as patas dão passinhos para virar o corpo.
+    turning += (Math.min(1, Math.abs(dRot) * 40) - turning) * 0.15;
+    walk += Math.abs(dRot) * 14;
 
     const t = time / 1000;
-    const amp = 1 + speed * 0.9;
+    const amp = 1 + speed * 0.9 + turning * 0.6;
 
     // Cauda: onda contínua + balanço de inércia que cresce até a ponta.
     let px = -62;
@@ -136,7 +150,7 @@ export function createIgnis(
 
     tail.forEach((seg, i) => {
       const wave = Math.sin(t * 2.2 - i * 0.7) * (0.1 + i * 0.012) * amp;
-      const swing = tailLag * (0.05 + i * 0.03);
+      const swing = tailLag * (0.05 + i * 0.03) + fx.tailBend * (0.04 + i * 0.025);
 
       angle += wave * 0.6 + swing;
       px += Math.cos(angle) * 20;
@@ -150,21 +164,32 @@ export function createIgnis(
     // Patas: passo para frente e para trás, levantando o pé (cresce um pouco).
     for (const leg of legs) {
       const cycle = Math.sin(walk + leg.phase);
+      const move = Math.max(speed, turning);
       const lift = Math.max(0, Math.cos(walk + leg.phase));
 
-      leg.img.x = leg.baseX + cycle * (3 + speed * 9);
-      leg.img.setScale(PS * (1 + lift * 0.12 * (0.4 + speed)));
-      leg.img.setRotation(cycle * 0.12 * (0.3 + speed) * (leg.img.flipY ? -1 : 1));
+      leg.img.x = leg.baseX + cycle * (3 + move * 9);
+      leg.img.setScale(PS * (1 + lift * 0.12 * (0.4 + move)));
+      leg.img.setRotation(cycle * 0.12 * (0.3 + move) * (leg.img.flipY ? -1 : 1));
     }
 
     // Corpo: respira, balança de um lado ao outro e quica a cada passo.
     const bob = Math.abs(Math.sin(walk * 1)) * speed * 0.025;
 
-    bodyImage.setScale(PS * (1 + Math.sin(t * 2) * 0.014 + bob));
-    bodyImage.setRotation(Math.sin(walk) * 0.04 * speed + Math.sin(t * 0.9) * 0.012);
+    const grow = 1 + Math.sin(t * 2) * 0.014 + bob;
+
+    bodyImage.setScale(
+      PS * grow * (1 - fx.coil * 0.1 + turning * 0.02),
+      PS * grow * (1 + fx.coil * 0.08 - turning * 0.02),
+    );
+    bodyImage.setRotation(
+      Math.sin(walk) * 0.04 * Math.max(speed, turning * 0.8) +
+        Math.sin(t * 0.9) * 0.012 +
+        bodyLag,
+    );
 
     // Cabeça e pescoço: giram em volta do ombro, com atraso no giro.
-    const headAngle = headLag + Math.sin(t * 1.3) * 0.05 + Math.sin(walk) * 0.04 * speed;
+    const headAngle =
+      headLag - fx.coil * 0.12 + Math.sin(t * 1.3) * 0.05 + Math.sin(walk) * 0.04 * speed;
 
     headImage
       .setPosition(44 + Math.cos(headAngle) * 60, Math.sin(headAngle) * 60)
@@ -175,7 +200,9 @@ export function createIgnis(
     wingsFolded.each((w: Phaser.GameObjects.Image, i: number) => {
       const sign = i === 0 ? -1 : 1;
 
-      w.setRotation(sign * Math.sin(t * 1.7 + i) * 0.03 + sign * speed * 0.04);
+      w.setRotation(
+        sign * Math.sin(t * 1.7 + i) * 0.03 + sign * (speed * 0.04 + fx.flare * 0.25 + turning * 0.06),
+      );
     });
     wingsSpread.each((w: Phaser.GameObjects.Image, i: number) => {
       const sign = i === 0 ? -1 : 1;
@@ -187,7 +214,7 @@ export function createIgnis(
   scene.events.on("update", animate);
   container.once("destroy", () => scene.events.off("update", animate));
 
-  return { container, body, rig, wingsFolded, wingsSpread, mouthGlow };
+  return { container, body, rig, wingsFolded, wingsSpread, mouthGlow, fx };
 }
 
 /** Abre (voo) ou dobra (chão) as asas. */
