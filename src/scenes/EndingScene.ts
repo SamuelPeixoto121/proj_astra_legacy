@@ -13,7 +13,30 @@ import { audio } from "../audio/engine";
 import type { MusicTrackId } from "../audio/music";
 import { progress } from "../systems/progress";
 import { fontPx } from "../systems/preferences";
+import {
+  HEALING_PLATES,
+  playRegionHealing,
+  type HealingRegion,
+  type RegionHealing,
+} from "../world/regionHealing";
 import { ENDING_SCENE_KEY, TITLE_SCENE_KEY } from "./areas";
+
+/**
+ * Os passos do desfecho: textos sobre fundo escuro (os números são as
+ * posições em TEXTS.ending.epilogue) e as cenas de cura de cada região.
+ */
+type Step = { text: number } | { region: HealingRegion };
+
+const STEPS: Step[] = [
+  { text: 0 },
+  { text: 1 },
+  { region: "forest" },
+  { region: "swamp" },
+  { region: "peaks" },
+  { region: "graveyard" },
+  { region: "volcano" },
+  { text: 3 },
+];
 
 export interface EndingSceneData {
   /** Chave da cena da área que foi pausada. */
@@ -42,6 +65,7 @@ export class EndingScene extends Phaser.Scene {
   private finalTitle!: Phaser.GameObjects.Text;
   private hint!: Phaser.GameObjects.Text;
   private paragraphIndex = 0;
+  private healing?: RegionHealing;
   /** Toque/clique na tela desde o último quadro (vale como Enter). */
   private tapped = false;
   private paragraphTimer?: Phaser.Time.TimerEvent;
@@ -54,6 +78,16 @@ export class EndingScene extends Phaser.Scene {
 
   constructor() {
     super(ENDING_SCENE_KEY);
+  }
+
+  preload(): void {
+    for (const [region, file] of Object.entries(HEALING_PLATES)) {
+      const key = `ending-plate-${region}`;
+
+      if (!this.textures.exists(key)) {
+        this.load.image(key, `${import.meta.env.BASE_URL}${file}`);
+      }
+    }
   }
 
   create(data: EndingSceneData): void {
@@ -105,7 +139,8 @@ export class EndingScene extends Phaser.Scene {
         color: "#8a7c60",
       })
       .setOrigin(0.5)
-      .setAlpha(0);
+      .setAlpha(0)
+      .setDepth(20);
 
     this.setupKeys();
     this.tapped = false;
@@ -169,13 +204,19 @@ export class EndingScene extends Phaser.Scene {
   /** Mostra o parágrafo atual: aparece, fica um tempo e some. */
   private showParagraph(): void {
     const paragraphs = this.t(TEXTS.ending.epilogue);
+    const step = STEPS[this.paragraphIndex];
 
-    if (this.paragraphIndex >= paragraphs.length) {
+    if (!step) {
       this.startCredits();
       return;
     }
 
-    this.paragraph.setText(paragraphs[this.paragraphIndex]).setAlpha(0);
+    if ("region" in step) {
+      this.showRegion(step.region);
+      return;
+    }
+
+    this.paragraph.setText(paragraphs[step.text]).setAlpha(0);
 
     this.tweens.add({
       targets: this.paragraph,
@@ -187,6 +228,34 @@ export class EndingScene extends Phaser.Scene {
       PARAGRAPH.fade + PARAGRAPH.hold,
       () => this.nextParagraph(),
     );
+  }
+
+  /** Uma cena de cura: a luz chega à região e ela volta à vida. */
+  private showRegion(region: HealingRegion): void {
+    const info = TEXTS.ending.regions[region];
+
+    this.paragraph.setAlpha(0);
+    this.healing = playRegionHealing(this, region, {
+      title: this.t(info.title),
+      caption: this.t(info.caption),
+      fontPx,
+      onDone: () => {
+        this.healing = undefined;
+        this.paragraphIndex += 1;
+        this.showParagraph();
+      },
+    });
+  }
+
+  /** Esc no desfecho: pula direto para os créditos. */
+  private skipToCredits(): void {
+    this.paragraphTimer?.remove();
+    this.paragraphTimer = undefined;
+    this.healing?.destroy();
+    this.healing = undefined;
+    this.tweens.killTweensOf(this.paragraph);
+    this.paragraph.setAlpha(0);
+    this.startCredits();
   }
 
   /** Some com o parágrafo atual e passa para o próximo. */
@@ -347,12 +416,25 @@ export class EndingScene extends Phaser.Scene {
       return;
     }
 
+    if (
+      this.phase === "epilogue" &&
+      Phaser.Input.Keyboard.JustDown(this.keys.title)
+    ) {
+      this.skipToCredits();
+      return;
+    }
+
     if (!advance) {
       return;
     }
 
     // Enter/Espaço pula o parágrafo ou os créditos.
     if (this.phase === "epilogue") {
+      if (this.healing) {
+        this.healing.skip();
+        return;
+      }
+
       // Só pula se há um parágrafo na tela.
       if (this.paragraphTimer) {
         this.nextParagraph();

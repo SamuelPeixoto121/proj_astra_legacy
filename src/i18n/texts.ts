@@ -1244,6 +1244,43 @@ export const TEXTS = {
         "In Dawnvale, the Elder looked up at the clear sky and smiled. Astra's long night had come to an end.",
       ],
     },
+    regions: {
+      forest: {
+        title: { pt: "FLORESTA E RUÍNAS", en: "FOREST AND RUINS" },
+        caption: {
+          pt: "A corrupção deixou a floresta. As árvores voltaram a ser verdes e o santuário das ruínas voltou a brilhar.",
+          en: "The corruption left the forest. The trees turned green again and the sanctuary ruins glowed once more.",
+        },
+      },
+      swamp: {
+        title: { pt: "PÂNTANO SOMBRIO", en: "SHADOW SWAMP" },
+        caption: {
+          pt: "A névoa deixou o pântano. A água voltou a ficar clara e as criaturas das sombras adormeceram.",
+          en: "The mist left the swamp. The water ran clear again and the creatures of the shadows fell asleep.",
+        },
+      },
+      peaks: {
+        title: { pt: "PICOS CONGELADOS", en: "FROZEN PEAKS" },
+        caption: {
+          pt: "A nevasca se acalmou nos picos. O gelo parou de ranger e o silêncio voltou às montanhas.",
+          en: "The blizzard calmed over the peaks. The ice stopped groaning and silence returned to the mountains.",
+        },
+      },
+      graveyard: {
+        title: { pt: "CEMITÉRIO DE DRAGÕES", en: "DRAGON GRAVEYARD" },
+        caption: {
+          pt: "No Cemitério de Dragões, os espíritos inquietos finalmente descansaram em paz.",
+          en: "In the Dragon Graveyard, the restless spirits finally found peace.",
+        },
+      },
+      volcano: {
+        title: { pt: "TERRAS VULCÂNICAS", en: "VOLCANIC LANDS" },
+        caption: {
+          pt: "O fogo adormeceu nas terras vulcânicas, e o chão parou de tremer.",
+          en: "The fire fell asleep in the volcanic lands, and the ground stopped shaking.",
+        },
+      },
+    },
     credits: {
       pt: [
         "ASTRA LEGACY",
