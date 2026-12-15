@@ -30,27 +30,27 @@ export const CITADEL_WALL_SIZE = { width: 14, height: Math.ceil(CITADEL_HEIGHT /
 
 const hex = (h: string): [number, number, number] => { const n = parseInt(h.slice(1), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; };
 const toHex = (r: number, g: number, b: number): string => "#" + [r, g, b].map((v) => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, "0")).join("");
-const mix = (a: string, b: string, t: number): string => { const x = hex(a), y = hex(b); return toHex(x[0] + (y[0] - x[0]) * t, x[1] + (y[1] - x[1]) * t, x[2] + (y[2] - x[2]) * t); };
-const hash = (x: number, y: number, s = 0): number => { let h = (x * 374761393 + y * 668265263 + s * 2246822519 + 977) | 0; h = (h ^ (h >>> 13)) * 1274126177; return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
-const vnoise = (x: number, y: number, s = 0): number => { const xi = Math.floor(x), yi = Math.floor(y), fx = x - xi, fy = y - yi, u = fx * fx * (3 - 2 * fx), v = fy * fy * (3 - 2 * fy); return hash(xi, yi, s) * (1 - u) * (1 - v) + hash(xi + 1, yi, s) * u * (1 - v) + hash(xi, yi + 1, s) * (1 - u) * v + hash(xi + 1, yi + 1, s) * u * v; };
-const fbm = (x: number, y: number, s = 0): number => vnoise(x / 30, y / 30, s) * 0.55 + vnoise(x / 9, y / 9, s + 1) * 0.3 + vnoise(x / 3, y / 3, s + 2) * 0.15;
-const BAYER = [[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]];
-const pick = (pal: readonly string[], v: number): string => pal[Math.max(0, Math.min(pal.length - 1, Math.round(v)))];
-const rect = (c: PixelCanvas, x: number, y: number, w: number, h: number, col: string): void => { for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) c.set(Math.round(x + i), Math.round(y + j), col); };
-const erase = (c: PixelCanvas, x: number, y: number): void => { if (c.inside(x, y)) c.data[y * c.width + x] = null; };
-const disc = (c: PixelCanvas, cx: number, cy: number, rx: number, ry: number, col: string): void => { for (let y = Math.floor(cy - ry); y <= cy + ry; y++) for (let x = Math.floor(cx - rx); x <= cx + rx; x++) if (((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2 <= 1) c.set(x, y, col); };
+export const mix = (a: string, b: string, t: number): string => { const x = hex(a), y = hex(b); return toHex(x[0] + (y[0] - x[0]) * t, x[1] + (y[1] - x[1]) * t, x[2] + (y[2] - x[2]) * t); };
+export const hash = (x: number, y: number, s = 0): number => { let h = (x * 374761393 + y * 668265263 + s * 2246822519 + 977) | 0; h = (h ^ (h >>> 13)) * 1274126177; return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
+export const vnoise = (x: number, y: number, s = 0): number => { const xi = Math.floor(x), yi = Math.floor(y), fx = x - xi, fy = y - yi, u = fx * fx * (3 - 2 * fx), v = fy * fy * (3 - 2 * fy); return hash(xi, yi, s) * (1 - u) * (1 - v) + hash(xi + 1, yi, s) * u * (1 - v) + hash(xi, yi + 1, s) * (1 - u) * v + hash(xi + 1, yi + 1, s) * u * v; };
+export const fbm = (x: number, y: number, s = 0): number => vnoise(x / 30, y / 30, s) * 0.55 + vnoise(x / 9, y / 9, s + 1) * 0.3 + vnoise(x / 3, y / 3, s + 2) * 0.15;
+export const BAYER = [[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]];
+export const pick = (pal: readonly string[], v: number): string => pal[Math.max(0, Math.min(pal.length - 1, Math.round(v)))];
+export const rect = (c: PixelCanvas, x: number, y: number, w: number, h: number, col: string): void => { for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) c.set(Math.round(x + i), Math.round(y + j), col); };
+export const erase = (c: PixelCanvas, x: number, y: number): void => { if (c.inside(x, y)) c.data[y * c.width + x] = null; };
+export const disc = (c: PixelCanvas, cx: number, cy: number, rx: number, ry: number, col: string): void => { for (let y = Math.floor(cy - ry); y <= cy + ry; y++) for (let x = Math.floor(cx - rx); x <= cx + rx; x++) if (((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2 <= 1) c.set(x, y, col); };
 
 // ---------------------------------------------------------------- paleta
-const OUT = "#120d0b";
+export const OUT = "#120d0b";
 const EARTH = ["#1a1512", "#211b17", "#2a221d", "#332a24"] as const; // terra queimada
 const COBBLE = ["#2c2420", "#3d332d", "#51453d", "#6a5b50"] as const; // rua calçada
-const STONE = ["#2a2320", "#3d332e", "#554842", "#75665c"] as const; // paredes (escuro → claro)
-const WOOD = ["#150e0b", "#241711", "#3a2619", "#58392a"] as const; // vigas queimadas
+export const STONE = ["#2a2320", "#3d332e", "#554842", "#75665c"] as const; // paredes (escuro → claro)
+export const WOOD = ["#150e0b", "#241711", "#3a2619", "#58392a"] as const; // vigas queimadas
 const ROOF = ["#2a1713", "#43221b", "#5f3025", "#7d4331"] as const; // telhas
-const GOLD = { dim: "#6e5a32", mid: "#9a8048", light: "#c9a85c" };
-const EMBER = { dark: "#8a2a10", mid: "#e0561f", light: "#ff8a2a", hot: "#ffc15a" };
-const BANNER = ["#3a0e0e", "#6a1818", "#962626"] as const;
-const SOOT = "#0c0807";
+export const GOLD = { dim: "#6e5a32", mid: "#9a8048", light: "#c9a85c" };
+export const EMBER = { dark: "#8a2a10", mid: "#e0561f", light: "#ff8a2a", hot: "#ffc15a" };
+export const BANNER = ["#3a0e0e", "#6a1818", "#962626"] as const;
+export const SOOT = "#0c0807";
 
 // ---------------------------------------------------------------- geometria
 type Pt = { readonly x: number; readonly y: number };
@@ -201,7 +201,7 @@ export function citadelGround(): PixelCanvas {
 
 // ---------------------------------------------------------------- paredes e casas
 /** Parede de tijolos/pedras com luz da esquerda, sombra da direita e fuligem no alto. */
-function bricks(c: PixelCanvas, x0: number, y0: number, w: number, h: number, seed: number, sootAmount = 0.4): void {
+export function bricks(c: PixelCanvas, x0: number, y0: number, w: number, h: number, seed: number, sootAmount = 0.4): void {
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
     const row = Math.floor(y / 4), off = (row % 2) * 3, bx = Math.floor((x + off) / 6), seam = y % 4 === 3 || (x + off) % 6 === 5;
     let col: string;

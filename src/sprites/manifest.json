@@ -3581,6 +3581,104 @@
     "columns": 1,
     "anims": {}
   },
+  "hoard-ground": {
+    "file": "sprites/hoard-ground.png",
+    "frameWidth": 467,
+    "frameHeight": 367,
+    "columns": 1,
+    "anims": {}
+  },
+  "hoard-walls": {
+    "file": "sprites/hoard-walls.png",
+    "frameWidth": 467,
+    "frameHeight": 367,
+    "columns": 1,
+    "anims": {}
+  },
+  "hoard-gold": {
+    "file": "sprites/hoard-gold.png",
+    "frameWidth": 112,
+    "frameHeight": 67,
+    "columns": 11,
+    "anims": {}
+  },
+  "hoard-throne": {
+    "file": "sprites/hoard-throne.png",
+    "frameWidth": 50,
+    "frameHeight": 58,
+    "columns": 1,
+    "anims": {}
+  },
+  "hoard-torch": {
+    "file": "sprites/hoard-torch.png",
+    "frameWidth": 14,
+    "frameHeight": 28,
+    "columns": 4,
+    "anims": {
+      "burn": {
+        "row": 0,
+        "frames": 4,
+        "fps": 8,
+        "loop": true
+      }
+    }
+  },
+  "hoard-debris": {
+    "file": "sprites/hoard-debris.png",
+    "frameWidth": 14,
+    "frameHeight": 8,
+    "columns": 3,
+    "anims": {}
+  },
+  "hoard-shards": {
+    "file": "sprites/hoard-shards.png",
+    "frameWidth": 11,
+    "frameHeight": 15,
+    "columns": 5,
+    "anims": {}
+  },
+  "ignis-body": {
+    "file": "sprites/ignis-body.png",
+    "frameWidth": 48,
+    "frameHeight": 30,
+    "columns": 1,
+    "anims": {}
+  },
+  "ignis-head": {
+    "file": "sprites/ignis-head.png",
+    "frameWidth": 40,
+    "frameHeight": 27,
+    "columns": 2,
+    "anims": {}
+  },
+  "ignis-tail": {
+    "file": "sprites/ignis-tail.png",
+    "frameWidth": 16,
+    "frameHeight": 16,
+    "columns": 9,
+    "anims": {}
+  },
+  "ignis-leg": {
+    "file": "sprites/ignis-leg.png",
+    "frameWidth": 14,
+    "frameHeight": 12,
+    "columns": 1,
+    "anims": {}
+  },
+  "ignis-wing-folded": {
+    "file": "sprites/ignis-wing-folded.png",
+    "frameWidth": 42,
+    "frameHeight": 14,
+    "columns": 1,
+    "anims": {}
+  },
+  "ignis-wing-open": {
+    "file": "sprites/ignis-wing-open.png",
+    "frameWidth": 56,
+    "frameHeight": 60,
+    "columns": 1,
+    "anims": {}
+  },
   "graveyard-torch-unlit": {
     "file": "sprites/graveyard-torch-unlit.png",
     "frameWidth": 16,

@@ -1,89 +1,103 @@
 // Cenário do Salão do Tesouro: o interior do castelo, onde Ignis guarda o
-// ouro roubado de Astra. Chão de pedra coberto de moedas, montanhas de ouro
-// encostadas nas paredes (com joias, cálices, coroas e baús), brilhos
-// piscando no ouro, paredes com colunas e estandartes, e um buraco no teto
-// por onde entra uma luz avermelhada (e por onde Ignis desce).
+// ouro roubado de Astra, em pixel art (arte em scripts/pixel-art/hoard.ts).
+// Chão de lajes com o símbolo de Astra rachado no centro e o tapete real
+// rasgado; paredes com pilastras, estandartes e tochas; montanhas de ouro
+// encostadas nas paredes; o trono do rei, destruído, ao fundo; pilares, cacos
+// do teto e os pedaços do Fragmento Central brilhando no chão; e a luz
+// avermelhada que entra pelo buraco no teto (por onde Ignis desce).
 
 import Phaser from "phaser";
 import {
-  HOARD_ARENA,
   HOARD_GOLD_PILES,
   HOARD_HEIGHT,
   HOARD_WIDTH,
   IGNIS_LANDING,
-  TILE_SIZE,
 } from "../config";
-import { createSeededRandom, isInEllipse } from "./geometry";
-import { createAshfall } from "./weather";
-import { addTriangle } from "../utils/shapes";
+import { FEET_DEPTH_OFFSET, PIXEL_SCALE, animKey } from "../sprites/pixelSprites";
+import { createSeededRandom } from "./geometry";
+import { createLightAsh, ensureGlowTexture } from "./citadel";
+import { registerOccluder } from "./seeThrough";
 
 const GOLD_DARK = 0x9a6a14;
 const GOLD = 0xd4a22a;
 const GOLD_LIGHT = 0xf2cc5a;
-const STONE_DARK = 0x221d1b;
-const STONE = 0x3a332f;
-const BANNER = 0x7a1c1c;
-const GEMS = [0xd83a4a, 0x3ab0d8, 0x4ad86a, 0xb06ad8];
 
 /** Espessura das paredes do salão. */
 const WALL = 50;
 /** Largura da porta (embaixo, no meio). */
 const DOOR_WIDTH = 140;
+/** A montanha de ouro do meio, no alto, dá lugar ao trono. */
+const THRONE_PILE = 8;
+const THRONE = { x: HOARD_WIDTH / 2, y: 235 } as const;
+
+/** Cores dos cacos do Fragmento Central (uma por região do mundo). */
+const SHARDS = [
+  { x: 560, y: 262, color: 0x7be07b },
+  { x: 840, y: 262, color: 0x6fb8ff },
+  { x: 470, y: 640, color: 0xe8f2ff },
+  { x: 930, y: 640, color: 0xc48cf0 },
+  { x: 700, y: 880, color: 0xff7a5a },
+] as const;
+
+/** Pilares perto da borda da arena (decoração com colisão, ficam transparentes quando o herói passa atrás). */
+const PILLARS = [
+  { x: 330, y: 340 },
+  { x: 1070, y: 340 },
+  { x: 330, y: 740 },
+  { x: 1070, y: 740 },
+] as const;
 
 export function createHoardWorld(
   scene: Phaser.Scene,
 ): Phaser.GameObjects.Rectangle[] {
-  drawFloor(scene);
+  ensureGlowTexture(scene);
+
+  scene.add
+    .image(0, 0, "hoard-ground", 0)
+    .setOrigin(0)
+    .setScale(PIXEL_SCALE)
+    .setDepth(-1000);
+
   drawRoofLight(scene);
 
-  const obstacles = [...createWalls(scene), ...createGoldPiles(scene)];
+  const obstacles = [
+    ...createWalls(scene),
+    ...createGoldPiles(scene),
+    createThrone(scene),
+    ...createPillars(scene),
+  ];
 
-  drawScatteredCoins(scene);
+  createShards(scene);
+  createLightAsh(scene, HOARD_WIDTH);
 
   return obstacles;
 }
 
 // ---------------------------------------------------------------------------
-// Chão e luz do teto
+// Luz do teto e cacos caídos
 // ---------------------------------------------------------------------------
 
-function drawFloor(scene: Phaser.Scene): void {
-  const graphics = scene.add.graphics();
-
-  graphics.fillStyle(0x1a1614, 1);
-  graphics.fillRect(0, 0, HOARD_WIDTH, HOARD_HEIGHT);
-
-  const colors = [0x2a2420, 0x26201d, 0x2e2723, 0x231e1b];
-
-  for (let y = 0; y < HOARD_HEIGHT; y += TILE_SIZE) {
-    for (let x = 0; x < HOARD_WIDTH; x += TILE_SIZE) {
-      graphics.fillStyle(colors[(x * 3 + y * 7) % 4], 1);
-      graphics.fillRect(x + 2, y + 2, TILE_SIZE - 4, TILE_SIZE - 4);
-    }
-  }
-
-  // Tapete real rasgado do portão até o centro.
-  graphics.fillStyle(0x4a1414, 0.9);
-  graphics.fillRect(HOARD_WIDTH / 2 - 50, IGNIS_LANDING.y + 120, 100, HOARD_HEIGHT);
-  graphics.fillStyle(0xb8862a, 0.6);
-  graphics.fillRect(HOARD_WIDTH / 2 - 50, IGNIS_LANDING.y + 120, 6, HOARD_HEIGHT);
-  graphics.fillRect(HOARD_WIDTH / 2 + 44, IGNIS_LANDING.y + 120, 6, HOARD_HEIGHT);
-}
-
-/** Luz avermelhada que entra pelo buraco no teto, com cinzas caindo. */
+/** Luz avermelhada que entra pelo buraco no teto (brilho macio em degraus). */
 function drawRoofLight(scene: Phaser.Scene): void {
   const { x, y } = IGNIS_LANDING;
-  const light = scene.add.container(x, y).setDepth(1);
-
-  light.add([
-    scene.add.ellipse(0, 0, 560, 360, 0xff8a4a, 0.07),
-    scene.add.ellipse(0, 0, 400, 260, 0xffb070, 0.08),
-    scene.add.ellipse(0, 0, 240, 150, 0xffe0a0, 0.07),
-  ]);
+  const outer = scene.add
+    .image(x, y, "citadel-glow")
+    .setDisplaySize(660, 430)
+    .setTint(0xff9a55)
+    .setAlpha(0.3)
+    .setBlendMode(Phaser.BlendModes.ADD)
+    .setDepth(5);
+  const inner = scene.add
+    .image(x, y, "citadel-glow")
+    .setDisplaySize(330, 215)
+    .setTint(0xffd9a0)
+    .setAlpha(0.22)
+    .setBlendMode(Phaser.BlendModes.ADD)
+    .setDepth(5);
 
   scene.tweens.add({
-    targets: light,
-    alpha: { from: 0.75, to: 1 },
+    targets: [outer, inner],
+    alpha: { from: 0.2, to: 0.42 },
     duration: 2200,
     yoyo: true,
     repeat: -1,
@@ -93,26 +107,63 @@ function drawRoofLight(scene: Phaser.Scene): void {
   // Telhas e pedras caídas do teto, em volta da luz.
   const random = createSeededRandom(911);
 
-  for (let i = 0; i < 14; i++) {
+  for (let i = 0; i < 12; i++) {
     const angle = random(Math.PI * 2);
-    const distance = 170 + random(80);
+    const distance = 175 + random(85);
+    const dx = x + Math.cos(angle) * distance * 1.4;
+    const dy = y + Math.sin(angle) * distance;
 
     scene.add
-      .ellipse(
-        x + Math.cos(angle) * distance * 1.4,
-        y + Math.sin(angle) * distance,
-        10 + random(14),
-        6 + random(8),
-        STONE,
-      )
+      .image(dx, dy, "hoard-debris", Math.floor(random(3)))
+      .setOrigin(0.5, 1)
+      .setScale(PIXEL_SCALE)
       .setDepth(2);
   }
+}
 
-  createAshfall(scene);
+/** Pedaços do Fragmento Central partido, brilhando no chão. */
+function createShards(scene: Phaser.Scene): void {
+  SHARDS.forEach((shard, index) => {
+    scene.add
+      .ellipse(shard.x, shard.y - 2, 40, 12, 0x000000, 0.4)
+      .setDepth(1);
+
+    const glow = scene.add
+      .image(shard.x, shard.y - 22, "citadel-glow")
+      .setScale(1.5)
+      .setTint(shard.color)
+      .setAlpha(0.4)
+      .setBlendMode(Phaser.BlendModes.ADD)
+      .setDepth(shard.y + FEET_DEPTH_OFFSET - 1);
+
+    const image = scene.add
+      .image(shard.x, shard.y, "hoard-shards", index)
+      .setOrigin(0.5, 1)
+      .setScale(PIXEL_SCALE)
+      .setDepth(shard.y + FEET_DEPTH_OFFSET);
+
+    scene.tweens.add({
+      targets: glow,
+      alpha: { from: 0.22, to: 0.55 },
+      scale: { from: 1.3, to: 1.7 },
+      duration: 1300 + index * 170,
+      yoyo: true,
+      repeat: -1,
+      ease: "Sine.InOut",
+    });
+    scene.tweens.add({
+      targets: image,
+      y: shard.y - 4,
+      duration: 1700 + index * 130,
+      yoyo: true,
+      repeat: -1,
+      ease: "Sine.InOut",
+    });
+  });
 }
 
 // ---------------------------------------------------------------------------
-// Paredes
+// Paredes e tochas
 // ---------------------------------------------------------------------------
 
 function createStaticObstacle(
@@ -128,46 +179,24 @@ function createStaticObstacle(
   return obstacle;
 }
 
-/** Paredes de pedra com colunas, tochas e estandartes; porta embaixo. */
+/** Paredes de pedra com pilastras e estandartes (uma imagem só, por cima de tudo); porta embaixo. */
 function createWalls(scene: Phaser.Scene): Phaser.GameObjects.Rectangle[] {
-  const walls = scene.add.container(0, 0).setDepth(HOARD_HEIGHT + 100);
   const doorLeft = HOARD_WIDTH / 2 - DOOR_WIDTH / 2;
   const doorRight = HOARD_WIDTH / 2 + DOOR_WIDTH / 2;
 
-  // Topo e laterais.
-  walls.add([
-    scene.add.rectangle(HOARD_WIDTH / 2, WALL / 2, HOARD_WIDTH, WALL, STONE_DARK),
-    scene.add.rectangle(WALL / 2, HOARD_HEIGHT / 2, WALL, HOARD_HEIGHT, STONE_DARK),
-    scene.add.rectangle(HOARD_WIDTH - WALL / 2, HOARD_HEIGHT / 2, WALL, HOARD_HEIGHT, STONE_DARK),
-    // Parede de baixo, com a porta no meio.
-    scene.add.rectangle(doorLeft / 2, HOARD_HEIGHT - WALL / 2, doorLeft, WALL, STONE_DARK),
-    scene.add.rectangle(
-      (doorRight + HOARD_WIDTH) / 2,
-      HOARD_HEIGHT - WALL / 2,
-      HOARD_WIDTH - doorRight,
-      WALL,
-      STONE_DARK,
-    ),
-  ]);
+  scene.add
+    .image(0, 0, "hoard-walls", 0)
+    .setOrigin(0)
+    .setScale(PIXEL_SCALE)
+    .setDepth(HOARD_HEIGHT + 100);
 
-  // Colunas ao longo das paredes, com tochas e estandartes alternados.
   for (let x = 150; x < HOARD_WIDTH - 100; x += 220) {
-    walls.add([
-      scene.add.rectangle(x, WALL - 4, 40, 30, STONE),
-      scene.add.rectangle(x + 110, WALL + 18, 26, 40, BANNER),
-      addTriangle(scene, [x + 97, WALL + 38, x + 110, WALL + 38, x + 103, WALL + 50], BANNER),
-      addTriangle(scene, [x + 110, WALL + 38, x + 123, WALL + 38, x + 117, WALL + 48], BANNER),
-    ]);
-    addSconce(scene, x, WALL + 8);
+    addTorch(scene, x + 55, WALL + 6);
   }
 
   for (let y = 180; y < HOARD_HEIGHT - 120; y += 220) {
-    walls.add([
-      scene.add.rectangle(WALL - 4, y, 30, 40, STONE),
-      scene.add.rectangle(HOARD_WIDTH - WALL + 4, y, 30, 40, STONE),
-    ]);
-    addSconce(scene, WALL + 10, y);
-    addSconce(scene, HOARD_WIDTH - WALL - 10, y);
+    addTorch(scene, WALL + 12, y);
+    addTorch(scene, HOARD_WIDTH - WALL - 12, y);
   }
 
   return [
@@ -185,103 +214,103 @@ function createWalls(scene: Phaser.Scene): Phaser.GameObjects.Rectangle[] {
   ];
 }
 
-/** Tocha presa na parede, com chama tremulando e brilho no chão. */
-function addSconce(scene: Phaser.Scene, x: number, y: number): void {
-  scene.add.ellipse(x, y + 16, 90, 50, 0xffa04a, 0.08).setDepth(3);
-
-  const flame = scene.add.container(x, y).setDepth(HOARD_HEIGHT + 110);
-
-  flame.add([
-    addTriangle(scene, [-6, 2, 6, 2, 0, -16], 0xff6a2a),
-    addTriangle(scene, [-3, 2, 3, 2, 0, -10], 0xffc15a),
-  ]);
+/** Tocha presa na parede, com chama em pixel art e brilho macio no chão. */
+function addTorch(scene: Phaser.Scene, x: number, y: number): void {
+  const glow = scene.add
+    .image(x, y + 20, "citadel-glow")
+    .setDisplaySize(170, 120)
+    .setTint(0xff8a3a)
+    .setAlpha(0.3)
+    .setBlendMode(Phaser.BlendModes.ADD)
+    .setDepth(6);
 
   scene.tweens.add({
-    targets: flame,
-    scaleY: { from: 0.85, to: 1.15 },
-    duration: 200 + (x % 7) * 20,
+    targets: glow,
+    alpha: { from: 0.2, to: 0.38 },
+    duration: 260 + (x % 7) * 30,
     yoyo: true,
     repeat: -1,
+    ease: "Sine.InOut",
   });
+
+  const torch = scene.add
+    .sprite(x, y + 26, "hoard-torch", 0)
+    .setOrigin(0.5, 1)
+    .setScale(PIXEL_SCALE)
+    .setDepth(HOARD_HEIGHT + 110);
+
+  torch.play({ key: animKey("hoard-torch", "burn"), startFrame: Math.floor(x) % 4 });
 }
 
 // ---------------------------------------------------------------------------
-// Ouro
+// Ouro, trono e pilares
 // ---------------------------------------------------------------------------
 
-/** Montanhas de ouro em camadas, com moedas, joias, cálices, coroas e baús. */
+/** Montanhas de ouro em pixel art (cada uma tem um desenho próprio) e o brilho que pisca nelas. */
 function createGoldPiles(scene: Phaser.Scene): Phaser.GameObjects.Rectangle[] {
   const random = createSeededRandom(2718);
+  const obstacles: Phaser.GameObjects.Rectangle[] = [];
 
-  return HOARD_GOLD_PILES.map((pile) => {
-    const container = scene.add.container(pile.x, pile.y);
+  HOARD_GOLD_PILES.forEach((pile, index) => {
+    if (index === THRONE_PILE) {
+      return;
+    }
+
     const { rx, ry } = pile;
 
-    container.add([
-      scene.add.ellipse(6, ry * 0.25, rx * 2.1, ry * 1.6, 0x000000, 0.35),
-      scene.add.ellipse(0, 0, rx * 2, ry * 1.5, GOLD_DARK),
-      scene.add.ellipse(-rx * 0.05, -ry * 0.12, rx * 1.6, ry * 1.15, GOLD),
-      scene.add.ellipse(-rx * 0.1, -ry * 0.25, rx * 1.0, ry * 0.7, GOLD_LIGHT),
-    ]);
-
-    // Moedas soltas por cima.
-    for (let i = 0; i < 18; i++) {
-      const angle = random(Math.PI * 2);
-      const distance = random(0.85);
-
-      container.add(
-        scene.add.ellipse(
-          Math.cos(angle) * rx * distance,
-          Math.sin(angle) * ry * 0.7 * distance - 4,
-          7,
-          4,
-          random(1) < 0.5 ? GOLD_LIGHT : 0xffe9a0,
-        ),
-      );
-    }
-
-    // Joias, um cálice, uma coroa e um baú.
-    for (let i = 0; i < 3; i++) {
-      container.add(
-        scene.add.polygon(
-          (random(1) - 0.5) * rx,
-          (random(1) - 0.5) * ry * 0.6,
-          [0, -5, 4, 0, 0, 5, -4, 0],
-          GEMS[i % GEMS.length],
-        ),
-      );
-    }
-
-    const cx = (random(1) - 0.5) * rx * 0.8;
-    const cy = (random(1) - 0.5) * ry * 0.5;
-
-    container.add([
-      // Cálice.
-      scene.add.rectangle(cx, cy, 4, 10, GOLD_LIGHT),
-      scene.add.ellipse(cx, cy - 7, 12, 6, GOLD_LIGHT),
-      scene.add.rectangle(cx, cy + 5, 10, 3, GOLD_DARK),
-      // Coroa.
-      scene.add.rectangle(cx + rx * 0.5, cy + 6, 20, 7, GOLD_LIGHT),
-      addTriangle(scene, [cx + rx * 0.5 - 10, cy + 3, cx + rx * 0.5 - 4, cy + 3, cx + rx * 0.5 - 7, cy - 5], GOLD_LIGHT),
-      addTriangle(scene, [cx + rx * 0.5 - 3, cy + 3, cx + rx * 0.5 + 3, cy + 3, cx + rx * 0.5, cy - 7], GOLD_LIGHT),
-      addTriangle(scene, [cx + rx * 0.5 + 4, cy + 3, cx + rx * 0.5 + 10, cy + 3, cx + rx * 0.5 + 7, cy - 5], GOLD_LIGHT),
-      // Baú aberto.
-      scene.add.rectangle(-cx, -cy + 10, 30, 18, 0x5a3a1e),
-      scene.add.rectangle(-cx, -cy + 3, 30, 4, GOLD_DARK),
-      scene.add.ellipse(-cx, -cy + 2, 24, 8, GOLD_LIGHT),
-    ]);
+    scene.add
+      .ellipse(pile.x + 6, pile.y + ry * 0.55, rx * 2.1, ry * 0.9, 0x000000, 0.35)
+      .setDepth(1);
 
     // As montanhas são baixas e ficam nas paredes: a profundidade vem da
     // borda de cima. Assim Ignis (enorme) passa por cima delas, e não por baixo.
-    container.setDepth(pile.y - ry);
+    scene.add
+      .image(pile.x, pile.y + ry * 0.7, "hoard-gold", index)
+      .setOrigin(0.5, 1)
+      .setScale(PIXEL_SCALE)
+      .setDepth(pile.y - ry);
 
     addSparkles(scene, pile, random);
+    obstacles.push(createStaticObstacle(scene, pile.x, pile.y, rx * 1.5, ry * 0.9));
+  });
 
-    return createStaticObstacle(scene, pile.x, pile.y, rx * 1.5, ry * 0.9);
+  return obstacles;
+}
+
+/** O trono do rei, quebrado, no fundo do salão. */
+function createThrone(scene: Phaser.Scene): Phaser.GameObjects.Rectangle {
+  const { x, y } = THRONE;
+
+  scene.add.ellipse(x + 4, y - 6, 170, 30, 0x000000, 0.4).setDepth(1);
+
+  const image = scene.add
+    .image(x, y, "hoard-throne", 0)
+    .setOrigin(0.5, 1)
+    .setScale(PIXEL_SCALE)
+    .setDepth(y + FEET_DEPTH_OFFSET);
+
+  registerOccluder(scene, image);
+
+  return createStaticObstacle(scene, x, y - 36, 130, 60);
+}
+
+function createPillars(scene: Phaser.Scene): Phaser.GameObjects.Rectangle[] {
+  return PILLARS.map(({ x, y }) => {
+    scene.add.ellipse(x + 3, y - 3, 64, 18, 0x000000, 0.4).setDepth(1);
+
+    const image = scene.add
+      .image(x, y, "citadel-pillars", 0)
+      .setOrigin(0.5, 1)
+      .setScale(PIXEL_SCALE)
+      .setDepth(y + FEET_DEPTH_OFFSET);
+
+    registerOccluder(scene, image);
+
+    return createStaticObstacle(scene, x, y - 12, 40, 24);
   });
 }
 
-/** Brilhos que piscam sobre o ouro, cada um no seu ritmo. */
+/** Brilhos (quadradinhos em cruz) que piscam sobre o ouro, cada um no seu ritmo. */
 function addSparkles(
   scene: Phaser.Scene,
   pile: { x: number; y: number; rx: number; ry: number },
@@ -291,14 +320,17 @@ function addSparkles(
     const angle = random(Math.PI * 2);
     const distance = random(0.8);
     const sparkle = scene.add
-      .polygon(
+      .container(
         pile.x + Math.cos(angle) * pile.rx * distance,
-        pile.y + Math.sin(angle) * pile.ry * 0.6 * distance - 6,
-        [0, -6, 1.5, -1.5, 6, 0, 1.5, 1.5, 0, 6, -1.5, 1.5, -6, 0, -1.5, -1.5],
-        0xffffff,
+        pile.y + Math.sin(angle) * pile.ry * 0.6 * distance - 10,
       )
       .setDepth(pile.y - pile.ry + 1)
       .setAlpha(0);
+
+    sparkle.add([
+      scene.add.rectangle(0, 0, PIXEL_SCALE * 3, PIXEL_SCALE, 0xfff6c0),
+      scene.add.rectangle(0, 0, PIXEL_SCALE, PIXEL_SCALE * 3, 0xfff6c0),
+    ]);
 
     scene.tweens.add({
       targets: sparkle,
@@ -310,25 +342,6 @@ function addSparkles(
       delay: random(3000),
       repeatDelay: 1500 + random(3000),
     });
-  }
-}
-
-/** Moedas espalhadas pelo chão (mais perto das paredes, menos no centro). */
-function drawScatteredCoins(scene: Phaser.Scene): void {
-  const graphics = scene.add.graphics().setDepth(2);
-  const random = createSeededRandom(1618);
-
-  for (let i = 0; i < 420; i++) {
-    const x = WALL + random(HOARD_WIDTH - WALL * 2);
-    const y = WALL + random(HOARD_HEIGHT - WALL * 2);
-
-    // No meio da arena as moedas ficam mais raras.
-    if (isInEllipse(x, y, HOARD_ARENA, -80) && random(1) < 0.8) {
-      continue;
-    }
-
-    graphics.fillStyle(random(1) < 0.5 ? GOLD : GOLD_LIGHT, 0.9);
-    graphics.fillEllipse(x, y, 6, 3.5);
   }
 }
 
@@ -355,7 +368,7 @@ export function createCoinBurst(
     const angle = Phaser.Math.FloatBetween(0, Math.PI * 2);
     const distance = Phaser.Math.FloatBetween(radius * 0.3, radius);
     const coin = scene.add
-      .ellipse(x, y, 7, 4, i % 2 ? GOLD : GOLD_LIGHT)
+      .rectangle(x, y, 6, 3, i % 2 ? GOLD : GOLD_LIGHT)
       .setDepth(y + 200);
     const duration = Phaser.Math.Between(500, 800);
 

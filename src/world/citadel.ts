@@ -125,7 +125,7 @@ export function createCitadelWorld(scene: Phaser.Scene): CitadelWorld {
  * caindo devagar (bem mais discreta que a das Terras Vulcânicas, sem rajadas).
  * Vive no mundo (a câmera passa por ela), não colada na tela.
  */
-function createLightAsh(scene: Phaser.Scene): void {
+export function createLightAsh(scene: Phaser.Scene, width: number = CITADEL_WIDTH): void {
   const key = "citadel-ash-pixel";
 
   if (!scene.textures.exists(key)) {
@@ -139,7 +139,7 @@ function createLightAsh(scene: Phaser.Scene): void {
 
   const ash = scene.add
     .particles(0, 0, key, {
-      x: { min: -40, max: CITADEL_WIDTH + 40 },
+      x: { min: -40, max: width + 40 },
       y: -10,
       lifespan: 40000,
       speedY: { min: 22, max: 42 },

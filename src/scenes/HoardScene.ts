@@ -56,6 +56,7 @@ import {
   createSlashEffect,
 } from "../effects/combatEffects";
 import { audio } from "../audio/engine";
+import { createCinematic, type Cinematic } from "../world/ignisIntro";
 import { AREA_SCENE_KEYS, ENDING_SCENE_KEY } from "./areas";
 import type { EndingSceneData } from "./EndingScene";
 import { AreaScene } from "./AreaScene";
@@ -112,6 +113,9 @@ export class HoardScene extends AreaScene {
   private ignisSprite!: IgnisSprite;
   private ignis!: Boss;
   private ignisState: IgnisState = "waiting";
+  private cinematic?: Cinematic;
+  /** A cena de chegada completa só passa uma vez por sessão. */
+  private static introSeen = false;
   private phase: 1 | 2 | 3 = 1;
   /** Para onde Ignis olha (radianos; 0 = direita). */
   private facing = Math.PI / 2;
@@ -218,24 +222,76 @@ export class HoardScene extends AreaScene {
   // A descida de Ignis
   // ---------------------------------------------------------------------------
 
-  /** O herói para, a câmera mostra o centro e Ignis desce pelo teto. */
+  /** Cinemática: barras, falas, o teto estremece e Ignis desce. */
   private startDescent(): void {
     this.ignisState = "descending";
     this.playerFrozen = true;
 
     const { x, y } = IGNIS_LANDING;
+    const camera = this.cameras.main;
+    const intro = TEXTS.bosses.ignis.intro;
+
+    // Na primeira vez a cena é completa; depois (ao tentar de novo) é curta.
+    const short = HoardScene.introSeen;
+    HoardScene.introSeen = true;
+
+    const cinematic = createCinematic(this);
+    this.cinematic = cinematic;
+
+    camera.stopFollow();
+    camera.pan(x, y + 60, 700, "Sine.easeInOut");
+    cinematic.barsIn();
+    this.statusText.setText(this.t(TEXTS.bosses.ignis.descending));
+    audio.play("roar");
+    camera.shake(900, 0.003);
+
+    const say = (
+      who: "speaker" | "hero",
+      line: "line1" | "line2" | "line3" | "line4",
+      ms: number,
+    ): void => {
+      cinematic.say(
+        this.t(intro[who]),
+        this.t(intro[line]),
+        who === "speaker" ? "#ffb070" : "#bfe6ff",
+        ms,
+      );
+    };
+
+    let delay = 800;
+
+    if (!short) {
+      this.time.delayedCall(delay, () => say("speaker", "line1", 3200));
+      delay += 3600;
+      this.time.delayedCall(delay, () => say("hero", "line2", 2600));
+      delay += 3000;
+    }
+
+    this.time.delayedCall(delay, () => this.dropIgnis(short));
+  }
+
+  /** O teto racha, a sombra cresce e Ignis cai no centro do salão. */
+  private dropIgnis(short: boolean): void {
+    const { x, y } = IGNIS_LANDING;
     const { shadowTime, flightTime } = IGNIS_DESCENT;
     const camera = this.cameras.main;
     const { container } = this.ignisSprite;
+    const intro = TEXTS.bosses.ignis.intro;
 
-    // A câmera vai até o centro do salão para mostrar a descida.
-    // (O pan da câmera usa o nome completo da suavização.)
-    camera.stopFollow();
-    camera.pan(x, y + 60, 700, "Sine.easeInOut");
-
-    this.statusText.setText(this.t(TEXTS.bosses.ignis.descending));
     audio.play("roar");
-    camera.shake(shadowTime + flightTime, 0.004);
+    camera.shake(shadowTime + flightTime, 0.005);
+
+    if (!short) {
+      this.cinematic?.say(
+        this.t(intro.speaker),
+        this.t(intro.line3),
+        "#ffb070",
+        shadowTime + flightTime - 300,
+      );
+    }
+
+    // Pedaços do teto caem em volta do centro enquanto a sombra cresce.
+    this.cinematic?.fallingDebris(x, y, shadowTime + flightTime);
 
     // A sombra cresce no chão: algo enorme está chegando.
     const shadow = this.add
@@ -297,6 +353,34 @@ export class HoardScene extends AreaScene {
     audio.play("roar");
 
     this.ignis.nameText.setText(this.t(TEXTS.bosses.ignis.name));
+
+    // Depois do impacto: última fala, título do chefe e só então a luta.
+    const cinematic = this.cinematic;
+    const long = !!cinematic && cinematic.hasSpoken();
+    const intro = TEXTS.bosses.ignis.intro;
+
+    if (cinematic && long) {
+      cinematic.say(
+        this.t(intro.speaker),
+        this.t(intro.line4),
+        "#ffb070",
+        2400,
+      );
+    }
+
+    cinematic?.title(this.t(TEXTS.bosses.ignis.name), long ? 2600 : 1400);
+
+    this.time.delayedCall(long ? 3000 : 1600, () => {
+      cinematic?.barsOut();
+      this.cinematic = undefined;
+      this.beginFight(now);
+    });
+  }
+
+  /** A luta começa: o herói se move e Ignis passa a atacar. */
+  private beginFight(landedAt: number): void {
+    const camera = this.cameras.main;
+
     this.startBossFight(this.ignis);
     this.statusText.setText(this.t(TEXTS.bosses.ignis.landed));
     audio.setDrums(true);
@@ -305,10 +389,13 @@ export class HoardScene extends AreaScene {
     camera.startFollow(this.player.body, true, 0.08, 0.08);
     this.playerFrozen = false;
 
+    const now = this.time.now;
+
     this.ignisState = "idle";
     this.lastClawAt = now;
     this.lastTailAt = now;
     this.lastBreathAt = now - IGNIS_STATS.breathCooldown + 1500;
+    void landedAt;
   }
 
   /** Abre as asas (batendo) para voar ou dobra para ficar no chão. */

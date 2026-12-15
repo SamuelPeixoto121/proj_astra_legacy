@@ -973,6 +973,26 @@ export const TEXTS = {
         pt: "O CHÃO TREME... ALGO ENORME ESTÁ DESCENDO PELO TETO!",
         en: "THE GROUND SHAKES... SOMETHING HUGE IS COMING DOWN THROUGH THE ROOF!",
       },
+      intro: {
+        speaker: { pt: "IGNIS", en: "IGNIS" },
+        hero: { pt: "HERÓI", en: "HERO" },
+        line1: {
+          pt: "Então foi você quem reuniu os fragmentos de Astra... pequena luz teimosa.",
+          en: "So it was you who gathered the fragments of Astra... stubborn little light.",
+        },
+        line2: {
+          pt: "Astra não vai se apagar. Não enquanto eu estiver de pé.",
+          en: "Astra will not go out. Not while I still stand.",
+        },
+        line3: {
+          pt: "Este reino foi meu por mil anos. Esta noite, a última chama se apaga!",
+          en: "This kingdom was mine for a thousand years. Tonight, the last flame dies!",
+        },
+        line4: {
+          pt: "Venha, herói. Mostre se a esperança ainda vale alguma coisa.",
+          en: "Come, hero. Show me if hope is still worth anything.",
+        },
+      },
       landed: {
         pt: "IGNIS DESCEU DO CÉU! A BATALHA FINAL COMEÇOU!",
         en: "IGNIS HAS DESCENDED! THE FINAL BATTLE BEGINS!",
