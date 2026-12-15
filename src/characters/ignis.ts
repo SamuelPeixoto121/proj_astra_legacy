@@ -135,7 +135,9 @@ export function createIgnis(
   const neck = [0, 1, 2].map((i) => part("ignis-tail", i));
   // A cabeça gira em volta da junta com o pescoço (14 de 40 pixels).
   const head = part("ignis-head", 0, 14 / 40, 0.5, [40, 27]);
-  const mouthGlow = scene.add.circle(0, 0, 12, 0xffa040, 0);
+  // A boca aberta (fillAlpha) só serve para abrir a mandíbula; a bola
+  // laranja em si não é desenhada (as chamas saem da boca no lugar dela).
+  const mouthGlow = scene.add.circle(0, 0, 12, 0xffa040, 0).setAlpha(0);
   const tail = Array.from({ length: TAIL_SEGMENTS }, (_, i) => part("ignis-tail", i));
   const tailTip = part("ignis-tail", 8);
 

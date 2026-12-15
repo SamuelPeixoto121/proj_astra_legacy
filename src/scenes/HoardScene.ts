@@ -50,6 +50,17 @@ import {
 import { fontPx } from "../systems/preferences";
 import { playIgnisFall } from "../world/ignisFall";
 import {
+  breathJet,
+  clawSlash,
+  fireTrail,
+  fireballBurst,
+  fireballHead,
+  mouthEmbers,
+  stompImpact,
+  stompWaveFlame,
+  tailWhip,
+} from "../effects/ignisEffects";
+import {
   createAstralFragment,
   revealAstralFragment,
 } from "../world/astralFragment";
@@ -67,7 +78,6 @@ import {
   createImpactEffect,
   createShockwave,
   createSlamWarning,
-  createSlashEffect,
 } from "../effects/combatEffects";
 import { audio } from "../audio/engine";
 import { createCinematic, type Cinematic } from "../world/ignisIntro";
@@ -773,6 +783,7 @@ export class HoardScene extends AreaScene {
     audio.play("slam");
     this.cameras.main.shake(260, 0.009);
     createCoinBurst(this, x, y, 20, 150);
+    stompImpact(this, x, y);
 
     // A onda: um anel que cresce a partir dele. Só machuca quem está nele
     // (rolar na hora certa deixa passar).
@@ -795,6 +806,10 @@ export class HoardScene extends AreaScene {
         ring.setRadius(state.r);
         inner.setRadius(Math.max(4, state.r - 12));
         ring.setAlpha(1 - state.r / (extra.stompRingMax * 1.25));
+
+        if (Math.random() < 0.7) {
+          stompWaveFlame(this, x, y, state.r);
+        }
 
         if (this.ignisState === "defeated") {
           return;
@@ -886,14 +901,7 @@ export class HoardScene extends AreaScene {
       ease: "Quad.Out",
     });
 
-    createSlashEffect(this, x + dirX * 80, y + dirY * 80, dirX, dirY);
-    createSlashEffect(
-      this,
-      x + dirX * 95 - dirY * 25,
-      y + dirY * 95 + dirX * 25,
-      dirX,
-      dirY,
-    );
+    clawSlash(this, x, y, dirX, dirY);
     audio.play("swing");
     this.cameras.main.shake(100, 0.004);
 
@@ -993,6 +1001,7 @@ export class HoardScene extends AreaScene {
 
     createShockwave(this, x, y, stats.tailRadius);
     createCoinBurst(this, x, y, 16, stats.tailRadius);
+    tailWhip(this, x, y, stats.tailRadius, this.facing);
     audio.play("slam");
 
     if (this.distanceToPlayer(x, y) <= stats.tailRadius) {
@@ -1022,6 +1031,7 @@ export class HoardScene extends AreaScene {
 
     this.statusText.setText(this.t(TEXTS.bosses.ignis.breath));
     audio.play("warning");
+    this.mouthSparks(windup);
 
     this.tweens.add({
       targets: this.ignisSprite.mouthGlow,
@@ -1139,6 +1149,23 @@ export class HoardScene extends AreaScene {
     );
   }
 
+  /** Brasas saindo da boca enquanto ele junta fogo (no lugar de uma bola de luz). */
+  private mouthSparks(ms: number): void {
+    this.time.addEvent({
+      delay: 60,
+      repeat: Math.floor(ms / 60),
+      callback: () => {
+        if (this.ignisState === "defeated") {
+          return;
+        }
+
+        const { tx, ty } = this.ignisSprite.mouthGlow.getWorldTransformMatrix();
+
+        mouthEmbers(this, tx, ty, FLYING_DEPTH - 3);
+      },
+    });
+  }
+
   private resetMouth(): void {
     const { mouthGlow } = this.ignisSprite;
 
@@ -1149,29 +1176,8 @@ export class HoardScene extends AreaScene {
   /** Uma bola de fogo que sai da boca e se espalha pelo cone. */
   private spawnFireParticle(x: number, y: number): void {
     const stats = IGNIS_STATS;
-    const angle =
-      this.facing + Phaser.Math.FloatBetween(-stats.breathArc, stats.breathArc);
-    const distance = stats.breathRange * Phaser.Math.FloatBetween(0.5, 1);
-    const flame = this.add
-      .circle(
-        x,
-        y,
-        Phaser.Math.Between(6, 11),
-        Phaser.Utils.Array.GetRandom(FIRE_COLORS),
-        0.9,
-      )
-      .setDepth(y + 150);
 
-    this.tweens.add({
-      targets: flame,
-      x: x + Math.cos(angle) * distance,
-      y: y + Math.sin(angle) * distance,
-      scale: 2.6,
-      alpha: 0,
-      duration: 420,
-      ease: "Quad.Out",
-      onComplete: () => flame.destroy(),
-    });
+    breathJet(this, x, y, this.facing, stats.breathArc, stats.breathRange);
   }
 
   // ---------------------------------------------------------------------------
@@ -1351,6 +1357,7 @@ export class HoardScene extends AreaScene {
     const { mouthGlow, fx } = this.ignisSprite;
 
     this.strafeAim = true;
+    this.mouthSparks(700);
     mouthGlow.setFillStyle(0xffa040, 0).setScale(1);
     this.tweens.add({
       targets: mouthGlow,
@@ -1419,10 +1426,7 @@ export class HoardScene extends AreaScene {
     const angle = this.facing;
     void extra.strafeSpread;
     const reach = 900;
-    const shot = this.add
-      .circle(x, y, 11, 0xff7a2a)
-      .setStrokeStyle(3, 0xffd27a)
-      .setDepth(FLYING_DEPTH - 1);
+    const shot = fireballHead(this, x, y, FLYING_DEPTH - 1, 0.8);
 
     audio.play("flame");
 
@@ -1446,15 +1450,13 @@ export class HoardScene extends AreaScene {
       duration: (reach / extra.strafeSpeed) * 1000,
       ease: "Linear",
       onUpdate: () => {
-        if (Math.random() < 0.5) {
-          this.spawnFireParticle(shot.x, shot.y);
-        }
+        fireTrail(this, shot.x, shot.y, FLYING_DEPTH - 2, 0.9);
 
         if (
           this.ignisState !== "defeated" &&
           this.distanceToPlayer(shot.x, shot.y) <= extra.strafeRadius
         ) {
-          createImpactEffect(this, shot.x, shot.y, 0xff7a2a, 8, 40);
+          fireballBurst(this, shot.x, shot.y, 40);
           shot.destroy();
           this.damagePlayer(extra.strafeDamage);
         }
@@ -1539,11 +1541,7 @@ export class HoardScene extends AreaScene {
     createSlamWarning(this, x, y, radius, windup);
 
     // A bola de fogo cai do alto nos últimos instantes do aviso.
-    const fireball = this.add
-      .circle(x, y - 420, 14, 0xff6a2a)
-      .setStrokeStyle(4, 0xffc15a)
-      .setDepth(FLYING_DEPTH - 1)
-      .setAlpha(0);
+    const fireball = fireballHead(this, x, y - 420, FLYING_DEPTH - 1).setAlpha(0);
 
     this.tweens.add({
       targets: fireball,
@@ -1552,6 +1550,7 @@ export class HoardScene extends AreaScene {
       delay: windup - 160,
       duration: 160,
       ease: "Quad.In",
+      onUpdate: () => fireTrail(this, fireball.x, fireball.y, FLYING_DEPTH - 2),
       onComplete: () => {
         fireball.destroy();
 
@@ -1559,7 +1558,7 @@ export class HoardScene extends AreaScene {
           return;
         }
 
-        createImpactEffect(this, x, y, 0xff7a2a, 12, radius);
+        fireballBurst(this, x, y, radius);
         createShockwave(this, x, y, radius);
         audio.play("slam");
 
