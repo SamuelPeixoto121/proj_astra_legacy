@@ -1012,8 +1012,12 @@ export const TEXTS = {
         en: "IGNIS IS ABOUT TO STOMP! ROLL WHEN THE WAVE REACHES YOU!",
       },
       rain: {
-        pt: "CHUVA DE FOGO! PROCURE O ESPAÇO SEGURO!",
-        en: "FIRE RAIN! FIND THE SAFE SPACE!",
+        pt: "CHUVA DE FOGO! FIQUE ATENTO AOS AVISOS NO CHÃO!",
+        en: "FIRE RAIN! WATCH THE WARNINGS ON THE GROUND!",
+      },
+      strafe: {
+        pt: "IGNIS CUSPE FOGO DO ALTO! NÃO PARE DE SE MOVER!",
+        en: "IGNIS SPITS FIRE FROM ABOVE! KEEP MOVING!",
       },
       combo: {
         pt: "IGNIS ENLOUQUECEU! UMA SEQUÊNCIA DE GOLPES!",

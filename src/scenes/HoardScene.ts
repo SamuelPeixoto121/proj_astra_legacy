@@ -142,7 +142,14 @@ export class HoardScene extends AreaScene {
   private flyShadow?: Phaser.GameObjects.Ellipse;
   private nextFlyAttackAt = 0;
   /** Ordem dos ataques no ar: bolas de fogo, mergulho, chuva de fogo, mergulho. */
-  private flyOrder: Array<"barrage" | "dive" | "rain"> = ["barrage", "dive", "rain", "dive"];
+  private flyOrder: Array<"barrage" | "dive" | "rain" | "strafe"> = [
+    "barrage",
+    "strafe",
+    "dive",
+    "rain",
+    "strafe",
+    "dive",
+  ];
   private flyOrderIndex = 0;
   private groundedUntil = 0;
 
@@ -1188,6 +1195,8 @@ export class HoardScene extends AreaScene {
       this.startBarrage();
     } else if (attack === "rain") {
       this.startRain();
+    } else if (attack === "strafe") {
+      this.startStrafe();
     } else {
       this.startDiveWindup();
     }
@@ -1237,6 +1246,75 @@ export class HoardScene extends AreaScene {
     this.dropFireball(x, y, phases.fireballRadius, phases.barrageWindup, phases.fireballDamage);
   }
 
+  /** Voando, ele cospe uma rajada de fogo no herói enquanto dá a volta. */
+  private startStrafe(): void {
+    this.ignisState = "barrage";
+
+    const extra = IGNIS_NEW_ATTACKS;
+
+    this.statusText.setText(this.t(TEXTS.bosses.ignis.strafe));
+    audio.play("warning");
+    this.ignisSprite.mouthGlow.setFillStyle(0xffa040, 0.8).setScale(2);
+
+    for (let i = 0; i < extra.strafeShots; i++) {
+      this.time.delayedCall(700 + i * extra.strafeInterval, () => {
+        if (this.ignisState === "barrage") {
+          this.spitFire();
+        }
+      });
+    }
+
+    const total = 700 + extra.strafeShots * extra.strafeInterval + 600;
+
+    this.time.delayedCall(total, () => {
+      this.resetMouth();
+
+      if (this.ignisState === "barrage") {
+        this.ignisState = "flying";
+        this.nextFlyAttackAt = this.time.now + IGNIS_PHASES.attackDelay;
+      }
+    });
+  }
+
+  /** Uma bola de fogo veloz que sai da boca em direção ao herói. */
+  private spitFire(): void {
+    const extra = IGNIS_NEW_ATTACKS;
+    const { x, y } = this.ignisSprite.container;
+    const angle =
+      Math.atan2(this.player.body.y - y, this.player.body.x - x) +
+      Phaser.Math.FloatBetween(-extra.strafeSpread, extra.strafeSpread);
+    const reach = 900;
+    const shot = this.add
+      .circle(x, y, 11, 0xff7a2a)
+      .setStrokeStyle(3, 0xffd27a)
+      .setDepth(FLYING_DEPTH - 1);
+
+    audio.play("flame");
+
+    this.tweens.add({
+      targets: shot,
+      x: x + Math.cos(angle) * reach,
+      y: y + Math.sin(angle) * reach,
+      duration: (reach / extra.strafeSpeed) * 1000,
+      ease: "Linear",
+      onUpdate: () => {
+        if (Math.random() < 0.5) {
+          this.spawnFireParticle(shot.x, shot.y);
+        }
+
+        if (
+          this.ignisState !== "defeated" &&
+          this.distanceToPlayer(shot.x, shot.y) <= extra.strafeRadius
+        ) {
+          createImpactEffect(this, shot.x, shot.y, 0xff7a2a, 8, 40);
+          shot.destroy();
+          this.damagePlayer(extra.strafeDamage);
+        }
+      },
+      onComplete: () => shot.destroy(),
+    });
+  }
+
   /** Chuva de fogo: bolas por todo o salão, deixando um espaço seguro. */
   private startRain(): void {
     this.ignisState = "barrage";
@@ -1246,45 +1324,27 @@ export class HoardScene extends AreaScene {
     this.statusText.setText(this.t(TEXTS.bosses.ignis.rain));
     audio.play("warning");
 
-    // O lugar seguro: um círculo sem fogo, sorteado dentro do salão.
-    const safeAngle = Phaser.Math.FloatBetween(0, Math.PI * 2);
-    const safe = {
-      x: HOARD_ARENA.x + Math.cos(safeAngle) * HOARD_ARENA.rx * 0.55,
-      y: HOARD_ARENA.y + Math.sin(safeAngle) * HOARD_ARENA.ry * 0.55,
-    };
     const points: Array<{ x: number; y: number }> = [];
 
-    for (let i = 0; i < extra.rainCount * 6 && points.length < extra.rainCount; i++) {
+    // Os primeiros caem em cima do herói (obriga a se mexer); o resto cobre o salão.
+    for (let i = 0; i < extra.rainCount * 8 && points.length < extra.rainCount; i++) {
+      const aimed = points.length < 5;
       const angle = Phaser.Math.FloatBetween(0, Math.PI * 2);
       const distance = Math.sqrt(Phaser.Math.FloatBetween(0, 1)) * 0.92;
-      const point = {
-        x: HOARD_ARENA.x + Math.cos(angle) * HOARD_ARENA.rx * distance,
-        y: HOARD_ARENA.y + Math.sin(angle) * HOARD_ARENA.ry * distance,
-      };
+      const point = aimed
+        ? {
+            x: this.player.body.x + Phaser.Math.FloatBetween(-130, 130),
+            y: this.player.body.y + Phaser.Math.FloatBetween(-110, 110),
+          }
+        : {
+            x: HOARD_ARENA.x + Math.cos(angle) * HOARD_ARENA.rx * distance,
+            y: HOARD_ARENA.y + Math.sin(angle) * HOARD_ARENA.ry * distance,
+          };
 
-      const clear =
-        Phaser.Math.Distance.Between(point.x, point.y, safe.x, safe.y) > 120 &&
-        points.every((other) => Phaser.Math.Distance.Between(point.x, point.y, other.x, other.y) > 95);
-
-      if (clear) {
+      if (points.every((other) => Phaser.Math.Distance.Between(point.x, point.y, other.x, other.y) > 70)) {
         points.push(point);
       }
     }
-
-    // Um círculo claro no chão mostra onde ficar.
-    const safeRing = this.add
-      .circle(safe.x, safe.y, 95)
-      .setStrokeStyle(4, 0x9be8ff, 0.8)
-      .setFillStyle(0x9be8ff, 0.1)
-      .setDepth(6);
-
-    this.tweens.add({
-      targets: safeRing,
-      alpha: 0,
-      delay: extra.rainWindup + points.length * extra.rainInterval,
-      duration: 500,
-      onComplete: () => safeRing.destroy(),
-    });
 
     points.forEach((point, index) => {
       this.time.delayedCall(index * extra.rainInterval, () => {
@@ -1316,7 +1376,7 @@ export class HoardScene extends AreaScene {
 
     // A bola de fogo cai do alto nos últimos instantes do aviso.
     const fireball = this.add
-      .circle(x, y - 320, 14, 0xff6a2a)
+      .circle(x, y - 420, 14, 0xff6a2a)
       .setStrokeStyle(4, 0xffc15a)
       .setDepth(FLYING_DEPTH - 1)
       .setAlpha(0);
@@ -1325,8 +1385,8 @@ export class HoardScene extends AreaScene {
       targets: fireball,
       y,
       alpha: 1,
-      delay: windup - 300,
-      duration: 300,
+      delay: windup - 160,
+      duration: 160,
       ease: "Quad.In",
       onComplete: () => {
         fireball.destroy();
