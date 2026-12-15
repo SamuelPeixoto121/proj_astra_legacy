@@ -4,7 +4,7 @@
 // abertas no voo). O desenho inteiro gira para onde ele olha (0 rad = olhando
 // para a direita; a cabeça fica no lado +x).
 
-import type Phaser from "phaser";
+import Phaser from "phaser";
 import type { CharacterSprite } from "./types";
 import { PIXEL_SCALE } from "../sprites/pixelSprites";
 
@@ -84,12 +84,12 @@ export function createIgnis(
 
   rig.add([
     scene.add.ellipse(-10, 16, 240, 110, 0x000000, 0.35), // sombra
-    wingsSpread,
     tailTip,
     ...[...tail].reverse(),
     ...legs.map((l) => l.img),
-    wingsFolded,
     bodyImage,
+    wingsFolded,
+    wingsSpread,
     headImage,
     mouthGlow,
   ]);
@@ -97,48 +97,91 @@ export function createIgnis(
   container.add(rig);
   container.setDepth(y + 60);
 
-  // Animação: cauda ondulando, patas andando, respiração e mandíbula.
+  // Animação: tudo reage ao movimento (inércia na cabeça e na cauda, passos
+  // com balanço, respiração e asas dobradas que se mexem).
   let lastX = x;
   let lastY = y;
+  let lastRot = rig.rotation;
   let walk = 0;
   let speed = 0;
+  let turn = 0; // velocidade de giro suavizada (rad por quadro)
+  let headLag = 0; // a cabeça demora para acompanhar o giro
+  let tailLag = 0; // a cauda balança para o lado oposto ao giro
 
   const animate = (time: number, delta: number): void => {
+    const dt = Math.min(delta, 50) / 1000;
     const moved = Math.hypot(container.x - lastX, container.y - lastY);
 
     lastX = container.x;
     lastY = container.y;
-    speed += (Math.min(1, moved / Math.max(1, delta * 0.2)) - speed) * 0.15;
-    walk += (delta / 1000) * (2 + speed * 8);
+    speed += (Math.min(1, moved / Math.max(1, delta * 0.25)) - speed) * 0.12;
+    walk += dt * (1.6 + speed * 7);
+
+    const dRot = Phaser.Math.Angle.Wrap(rig.rotation - lastRot);
+
+    lastRot = rig.rotation;
+    turn += (dRot - turn) * 0.2;
+    headLag += (-turn * 9 - headLag) * 0.1;
+    headLag = Phaser.Math.Clamp(headLag, -0.6, 0.6);
+    tailLag += (turn * 14 - tailLag) * 0.08;
+    tailLag = Phaser.Math.Clamp(tailLag, -1, 1);
 
     const t = time / 1000;
-    const amp = 1 + speed * 0.8;
+    const amp = 1 + speed * 0.9;
+
+    // Cauda: onda contínua + balanço de inércia que cresce até a ponta.
     let px = -62;
     let py = 0;
     let angle = Math.PI;
 
     tail.forEach((seg, i) => {
-      const bend = Math.sin(t * 2.2 - i * 0.7) * (0.12 + i * 0.012) * amp;
+      const wave = Math.sin(t * 2.2 - i * 0.7) * (0.1 + i * 0.012) * amp;
+      const swing = tailLag * (0.05 + i * 0.03);
 
-      angle += bend * 0.6;
-      const step = 20;
-
-      px += Math.cos(angle) * step;
-      py += Math.sin(angle) * step;
+      angle += wave * 0.6 + swing;
+      px += Math.cos(angle) * 20;
+      py += Math.sin(angle) * 20;
       seg.setPosition(px, py).setRotation(angle - Math.PI);
     });
-    tailTip.setPosition(px + Math.cos(angle) * 18, py + Math.sin(angle) * 18);
-    tailTip.setRotation(angle - Math.PI);
+    tailTip
+      .setPosition(px + Math.cos(angle) * 18, py + Math.sin(angle) * 18)
+      .setRotation(angle - Math.PI);
 
+    // Patas: passo para frente e para trás, levantando o pé (cresce um pouco).
     for (const leg of legs) {
-      const stride = Math.sin(walk + leg.phase) * 5 * (0.3 + speed);
+      const cycle = Math.sin(walk + leg.phase);
+      const lift = Math.max(0, Math.cos(walk + leg.phase));
 
-      leg.img.x = leg.baseX + stride;
+      leg.img.x = leg.baseX + cycle * (3 + speed * 9);
+      leg.img.setScale(PS * (1 + lift * 0.12 * (0.4 + speed)));
+      leg.img.setRotation(cycle * 0.12 * (0.3 + speed) * (leg.img.flipY ? -1 : 1));
     }
 
-    bodyImage.setScale(PS * (1 + Math.sin(t * 2) * 0.012));
-    headImage.y = Math.sin(t * 1.6) * 2;
-    headImage.setFrame(mouthGlow.fillAlpha > 0.05 ? 1 : 0);
+    // Corpo: respira, balança de um lado ao outro e quica a cada passo.
+    const bob = Math.abs(Math.sin(walk * 1)) * speed * 0.025;
+
+    bodyImage.setScale(PS * (1 + Math.sin(t * 2) * 0.014 + bob));
+    bodyImage.setRotation(Math.sin(walk) * 0.04 * speed + Math.sin(t * 0.9) * 0.012);
+
+    // Cabeça e pescoço: giram em volta do ombro, com atraso no giro.
+    const headAngle = headLag + Math.sin(t * 1.3) * 0.05 + Math.sin(walk) * 0.04 * speed;
+
+    headImage
+      .setPosition(44 + Math.cos(headAngle) * 60, Math.sin(headAngle) * 60)
+      .setRotation(headAngle)
+      .setFrame(mouthGlow.fillAlpha > 0.05 ? 1 : 0);
+
+    // Asas dobradas mexem de leve (respirando); as abertas ganham um balanço.
+    wingsFolded.each((w: Phaser.GameObjects.Image, i: number) => {
+      const sign = i === 0 ? -1 : 1;
+
+      w.setRotation(sign * Math.sin(t * 1.7 + i) * 0.03 + sign * speed * 0.04);
+    });
+    wingsSpread.each((w: Phaser.GameObjects.Image, i: number) => {
+      const sign = i === 0 ? -1 : 1;
+
+      w.setRotation(sign * Math.sin(t * 3) * 0.05);
+    });
   };
 
   scene.events.on("update", animate);
