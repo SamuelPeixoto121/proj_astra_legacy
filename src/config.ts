@@ -47,17 +47,20 @@ export const AREA_FADE_TIME = 350;
 export const AREA_BANNER = { fade: 700, hold: 1800 } as const;
 
 // Herói. Rolamento (Shift):
-// - rollSpeed/rollDuration: velocidade e duração (ms) do rolamento;
+// - rollSpeed/rollDuration: velocidade média e duração (ms) do rolamento (ele
+//   sai rápido e vai freando, como um mergulho);
+// - rollInvulnerable: quanto do rolamento (ms, desde o começo) o herói não
+//   recebe dano; no resto ele já está se levantando e pode ser atingido;
 // - rollCooldown: tempo mínimo (ms) entre o início de dois rolamentos.
-// Durante o rolamento o herói não recebe dano.
 // O dano e a velocidade do golpe vêm da arma equipada (WEAPON_STATS).
 export const PLAYER_STATS = {
   maxHealth: 100,
   speed: 220,
   invulnerabilityTime: 850,
-  rollSpeed: 470,
-  rollDuration: 300,
-  rollCooldown: 750,
+  rollSpeed: 510,
+  rollDuration: 340,
+  rollInvulnerable: 250,
+  rollCooldown: 650,
 } as const;
 
 // Equipamentos (cada chefe deixa um item ao ser derrotado):

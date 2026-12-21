@@ -260,8 +260,12 @@ export abstract class AreaScene extends Phaser.Scene {
   private lastDrinkAt = -10000;
   private victory = false;
 
-  /** Até quando (ms) o herói está rolando. */
+  /** Até quando (ms) o herói está invencível no rolamento. */
   private rollingUntil = 0;
+  /** Até quando (ms) o herói ainda está se movendo no rolamento (o fim é vulnerável). */
+  private rollMoveUntil = 0;
+  private rollStartedAt = 0;
+  private lastRollFxAt = 0;
   private lastRollAt = -10000;
   private rollDirection = { x: 0, y: 1 };
 
@@ -486,6 +490,7 @@ export abstract class AreaScene extends Phaser.Scene {
     this.lastDamageAt = -10000;
     this.lastDrinkAt = -10000;
     this.rollingUntil = 0;
+    this.rollMoveUntil = 0;
     this.lastRollAt = -10000;
     this.bossFightHits = 0;
     this.bossFightPotions = 0;
@@ -2113,7 +2118,7 @@ export abstract class AreaScene extends Phaser.Scene {
       return;
     }
 
-    if (this.isRolling()) {
+    if (this.time.now < this.rollMoveUntil) {
       this.updateRoll();
     } else {
       this.updatePlayerMovement();
@@ -2317,7 +2322,7 @@ export abstract class AreaScene extends Phaser.Scene {
     }
   }
 
-  /** true durante o rolamento (o herói fica invencível). */
+  /** true durante a parte invencível do rolamento (o fim dele já é vulnerável). */
   protected isRolling(): boolean {
     return this.time.now < this.rollingUntil;
   }
@@ -2335,7 +2340,10 @@ export abstract class AreaScene extends Phaser.Scene {
 
     this.lastRollAt = now;
     audio.play("roll");
-    this.rollingUntil = now + PLAYER_STATS.rollDuration;
+    this.rollStartedAt = now;
+    this.lastRollFxAt = 0;
+    this.rollingUntil = now + PLAYER_STATS.rollInvulnerable;
+    this.rollMoveUntil = now + PLAYER_STATS.rollDuration;
     // Como no PoE2: rola para onde as teclas WASD apontam; sem tecla, para o mouse.
     const keys = this.readMoveKeys();
     const keyLength = Math.hypot(keys.x, keys.y);
@@ -2347,32 +2355,97 @@ export abstract class AreaScene extends Phaser.Scene {
 
     const { container, body } = this.player;
 
-    // O herói vira uma bola girando (animação do sprite) e fica translúcido.
+    // O herói vira uma bola girando (animação do sprite) e fica translúcido
+    // enquanto está invencível; ao voltar a ficar sólido, já está se levantando.
     this.tweens.killTweensOf(container);
     container.setAlpha(0.75);
     animatePlayerRoll(this.player, PLAYER_STATS.rollDuration);
 
-    this.time.delayedCall(PLAYER_STATS.rollDuration, () => {
+    this.time.delayedCall(PLAYER_STATS.rollInvulnerable, () => {
       if (container.active) {
         container.setAlpha(1);
       }
     });
 
-    // Poeira na saída.
-    createImpactEffect(this, body.x, body.y + 10, 0x8a7a6a, 6, 18);
+    // Nuvem de poeira na saída, jogada para trás.
+    createImpactEffect(this, body.x, body.y + 10, 0x8a7a6a, 8, 22);
+    this.rollDust(-0.5);
+
+    this.time.delayedCall(PLAYER_STATS.rollDuration, () => {
+      if (container.active) {
+        this.rollDust(0.6);
+      }
+    });
+  }
+
+  /** Poeirinha nos pés (sobe e some). `kick` > 0 espalha mais. */
+  private rollDust(kick: number): void {
+    const { x, y } = this.player.body;
+
+    for (let i = 0; i < 4; i++) {
+      const puff = this.add
+        .circle(
+          x - this.rollDirection.x * 8 + Phaser.Math.Between(-5, 5),
+          y + 12 + Phaser.Math.Between(-2, 3),
+          Phaser.Math.Between(3, 5),
+          0xcfd6e6,
+          0.55,
+        )
+        .setDepth(y + 1);
+
+      this.tweens.add({
+        targets: puff,
+        x: puff.x + (Phaser.Math.Between(-14, 14) + this.rollDirection.x * -kick * 20),
+        y: puff.y - Phaser.Math.Between(6, 14),
+        scale: 1.8,
+        alpha: 0,
+        duration: 340,
+        onComplete: () => puff.destroy(),
+      });
+    }
+  }
+
+  /** Cópia azulada do herói que fica para trás e some (rastro do rolamento). */
+  private rollAfterimage(): void {
+    const { container, sprite, body } = this.player;
+
+    const ghost = this.add
+      .image(container.x + sprite.x, container.y + sprite.y, sprite.texture.key, sprite.frame.name)
+      .setOrigin(sprite.originX, sprite.originY)
+      .setScale(sprite.scaleX, sprite.scaleY)
+      .setTint(0x9ad0ff)
+      .setAlpha(0.45)
+      .setDepth(body.y + 40);
+
+    this.tweens.add({
+      targets: ghost,
+      alpha: 0,
+      scale: ghost.scaleX * 0.85,
+      duration: 240,
+      onComplete: () => ghost.destroy(),
+    });
   }
 
   private updateRoll(): void {
     const { container, body } = this.player;
+    const now = this.time.now;
+    const t = Math.min(1, (now - this.rollStartedAt) / PLAYER_STATS.rollDuration);
+    // Sai rápido e vai freando (a média continua sendo rollSpeed).
+    const speed = PLAYER_STATS.rollSpeed * (1.3 - 0.6 * t);
 
-    // Velocidade constante na direção travada (árvores ainda bloqueiam).
+    // Direção travada (árvores ainda bloqueiam).
     this.getPhysicsBody(this.player).setVelocity(
-      this.rollDirection.x * PLAYER_STATS.rollSpeed,
-      this.rollDirection.y * PLAYER_STATS.rollSpeed,
+      this.rollDirection.x * speed,
+      this.rollDirection.y * speed,
     );
 
     container.setPosition(body.x, body.y);
     container.setDepth(body.y + 50);
+
+    if (now - this.lastRollFxAt >= 45 && t < 0.9) {
+      this.lastRollFxAt = now;
+      this.rollAfterimage();
+    }
   }
 
   /**
