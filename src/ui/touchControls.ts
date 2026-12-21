@@ -98,6 +98,11 @@ function isTouch(pointer: Phaser.Input.Pointer): boolean {
   );
 }
 
+/** Celular/tablet (tela de toque) agora? Outras telas usam isto para mostrar botões em vez de teclas. */
+export function isTouchMode(): boolean {
+  return touchMode;
+}
+
 export class TouchControls {
   private readonly scene: Phaser.Scene;
   private readonly pressed = new Set<TouchAction>();
@@ -105,6 +110,8 @@ export class TouchControls {
   private readonly base: Phaser.GameObjects.Arc;
   private readonly knob: Phaser.GameObjects.Arc;
 
+  /** Escondidos (por exemplo, na tela de derrota, que tem botões próprios). */
+  private hidden = false;
   /** Dedo que está no joystick (null = nenhum). */
   private joystickPointer: number | null = null;
   private vector = { x: 0, y: 0 };
@@ -161,6 +168,22 @@ export class TouchControls {
     return this.pressed.delete(action);
   }
 
+  /** Esconde (ou mostra) o joystick e os botões; ao esconder, descarta toques guardados. */
+  setHidden(hidden: boolean): void {
+    this.hidden = hidden;
+
+    if (hidden) {
+      this.pressed.clear();
+    }
+
+    this.updateVisibility();
+  }
+
+  /** Descarta os toques guardados (para uma tela nova não "herdar" toques antigos). */
+  clearPending(): void {
+    this.pressed.clear();
+  }
+
   /** Atualiza os textos dos botões (depois de trocar o idioma). */
   refresh(): void {
     for (const button of this.buttons) {
@@ -194,7 +217,7 @@ export class TouchControls {
       .setDepth(DEPTH + 1);
 
     circle.on(Phaser.Input.Events.GAMEOBJECT_POINTER_DOWN, () => {
-      if (!touchMode) {
+      if (!touchMode || this.hidden) {
         return;
       }
 
@@ -223,8 +246,8 @@ export class TouchControls {
 
   private updateVisibility(): void {
     for (const { circle, label } of this.buttons) {
-      circle.setVisible(touchMode);
-      label.setVisible(touchMode);
+      circle.setVisible(touchMode && !this.hidden);
+      label.setVisible(touchMode && !this.hidden);
     }
 
     if (!touchMode || this.joystickPointer === null) {
@@ -241,6 +264,7 @@ export class TouchControls {
     // Toque em botão, joystick ocupado ou fora da parte esquerda: ignora.
     if (
       !touchMode ||
+      this.hidden ||
       over.length > 0 ||
       this.joystickPointer !== null ||
       pointer.x > this.scene.scale.width * JOYSTICK.areaWidth
@@ -285,8 +309,8 @@ export class TouchControls {
 
     this.joystickPointer = null;
     this.vector = { x: 0, y: 0 };
-    this.base.setPosition(x, y).setAlpha(JOYSTICK.restAlpha).setVisible(touchMode);
-    this.knob.setPosition(x, y).setAlpha(JOYSTICK.restAlpha).setVisible(touchMode);
+    this.base.setPosition(x, y).setAlpha(JOYSTICK.restAlpha).setVisible(touchMode && !this.hidden);
+    this.knob.setPosition(x, y).setAlpha(JOYSTICK.restAlpha).setVisible(touchMode && !this.hidden);
   }
 
   /** Tecla de jogo apertada: volta ao modo teclado (os botões somem). */

@@ -1607,6 +1607,14 @@ export const TEXTS = {
   },
 
   endScreen: {
+    // Botões da tela de derrota/vitória no celular (no teclado valem R, N, Enter e Esc).
+    buttons: {
+      checkpoint: { pt: "Voltar ao último checkpoint", en: "Return to last checkpoint" },
+      newGame: { pt: "Começar um novo jogo", en: "Start a new game" },
+      newGameConfirm: { pt: "Toque de novo: apaga o progresso!", en: "Tap again: this erases your progress!" },
+      title: { pt: "Tela inicial", en: "Title screen" },
+      keepExploring: { pt: "Continuar explorando", en: "Keep exploring" },
+    },
     victory: {
       pt: "VITÓRIA!\n\nIgnis foi derrotado e o Fragmento Central voltou a brilhar.\n\nEnter  •  Continuar explorando\nEsc  •  Tela inicial",
       en: "VICTORY!\n\nIgnis has been defeated and the Central Fragment shines again.\n\nEnter  •  Keep exploring\nEsc  •  Title screen",

@@ -50,7 +50,7 @@ import {
 import { drawBossHealthBar, showBossUi, type Boss } from "../systems/bosses";
 import { addDeflects, type AchievementId } from "../systems/achievements";
 import { announceAchievement } from "../ui/achievementToast";
-import { TouchControls, type TouchAction } from "../ui/touchControls";
+import { TouchControls, isTouchMode, type TouchAction } from "../ui/touchControls";
 import { isShortcut } from "../utils/keys";
 import {
   formatRunTime,
@@ -248,6 +248,10 @@ export abstract class AreaScene extends Phaser.Scene {
 
   private gameOverOverlay?: Phaser.GameObjects.Rectangle;
   private gameOverText?: Phaser.GameObjects.Text;
+  /** Botões da tela de derrota/vitória no celular. */
+  private gameOverButtons: Phaser.GameObjects.Container[] = [];
+  private gameOverAt = 0;
+  private newGameArmedAt = 0;
 
   private playerHealth: number = PLAYER_STATS.maxHealth;
   private lastAttackAt = -10000;
@@ -507,6 +511,7 @@ export abstract class AreaScene extends Phaser.Scene {
     this.victory = false;
     this.gameOverOverlay = undefined;
     this.gameOverText = undefined;
+    this.gameOverButtons = [];
 
     this.dialogueOpen = false;
     this.dialogueSource = undefined;
@@ -643,6 +648,7 @@ export abstract class AreaScene extends Phaser.Scene {
 
     this.gameOverOverlay?.setSize(gameSize.width, gameSize.height);
     this.gameOverText?.setPosition(gameSize.width / 2, gameSize.height / 2);
+    this.layoutGameOverButtons();
     this.areaBanner?.setPosition(gameSize.width / 2, gameSize.height * 0.3);
   }
 
@@ -1932,8 +1938,14 @@ export abstract class AreaScene extends Phaser.Scene {
   protected showGameOver(isVictory: boolean): void {
     this.gameOver = true;
     this.victory = isVictory;
+    this.gameOverAt = this.time.now;
+    this.newGameArmedAt = 0;
 
     this.physics.world.pause();
+
+    // Toques guardados de antes (de tanto atacar) não podem escolher nada por você.
+    this.touch.clearPending();
+    this.touch.setHidden(true);
 
     audio.stopMusic();
     audio.play(isVictory ? "victory" : "defeat");
@@ -1969,6 +1981,111 @@ export abstract class AreaScene extends Phaser.Scene {
       .setOrigin(0.5)
       .setScrollFactor(0)
       .setDepth(5001);
+
+    if (isTouchMode()) {
+      this.createGameOverButtons();
+    }
+  }
+
+  /**
+   * No celular não há R, N, Enter nem Esc: a tela de derrota/vitória ganha
+   * botões. Eles só respondem depois de um instante (para um toque de ataque
+   * na hora da morte não escolher nada) e "Novo jogo" pede confirmação.
+   */
+  private createGameOverButtons(): void {
+    const texts = TEXTS.endScreen.buttons;
+    const specs: Array<{ label: Localized; action: () => void }> = this.victory
+      ? [
+          { label: texts.keepExploring, action: () => this.continueExploring() },
+          { label: texts.title, action: () => this.goToTitle() },
+        ]
+      : [
+          { label: texts.checkpoint, action: () => startFromSave(this) },
+          { label: texts.newGame, action: () => this.confirmNewGame() },
+          { label: texts.title, action: () => this.goToTitle() },
+        ];
+
+    // O texto passa a ser só o título (as linhas com teclas somem).
+    this.gameOverText?.setText(this.getEndScreenMessage().split("\n\n").slice(0, this.victory ? 2 : 1).join("\n\n"));
+
+    this.gameOverButtons = specs.map(({ label, action }) => {
+      const box = this.add
+        .rectangle(0, 0, 300, 44, 0x111710, 0.92)
+        .setStrokeStyle(2, 0xc2a76b, 0.9)
+        .setScrollFactor(0)
+        .setInteractive();
+      const text = this.add
+        .text(0, 0, this.t(label), {
+          fontFamily: "Georgia, serif",
+          fontSize: fontPx(16),
+          fontStyle: "bold",
+          color: "#f0dfac",
+          align: "center",
+          wordWrap: { width: 280 },
+        })
+        .setOrigin(0.5)
+        .setScrollFactor(0);
+      const button = this.add
+        .container(0, 0, [box, text])
+        .setScrollFactor(0)
+        .setDepth(5002)
+        .setData("label", label)
+        .setData("text", text);
+
+      box.on(Phaser.Input.Events.GAMEOBJECT_POINTER_DOWN, () => {
+        // Ainda "esquentando": ignora o toque.
+        if (!this.gameOver || this.time.now - this.gameOverAt < 700) {
+          return;
+        }
+
+        box.setFillStyle(0xc2a76b, 0.5);
+        this.time.delayedCall(120, () => box.active && box.setFillStyle(0x111710, 0.92));
+        action();
+      });
+
+      return button;
+    });
+
+    this.layoutGameOverButtons();
+  }
+
+  /** "Novo jogo" apaga o save: pede um segundo toque em até 3 segundos. */
+  private confirmNewGame(): void {
+    const now = this.time.now;
+
+    if (now - this.newGameArmedAt <= 3000 && this.newGameArmedAt > 0) {
+      this.startNewGame();
+      return;
+    }
+
+    this.newGameArmedAt = now;
+
+    const button = this.gameOverButtons[1];
+    const text = button?.getData("text") as Phaser.GameObjects.Text | undefined;
+
+    text?.setText(this.t(TEXTS.endScreen.buttons.newGameConfirm)).setColor("#ff9a8a");
+    this.time.delayedCall(3000, () => {
+      if (text?.active) {
+        text.setText(this.t(TEXTS.endScreen.buttons.newGame)).setColor("#f0dfac");
+      }
+    });
+  }
+
+  /** Título no alto e os botões empilhados embaixo dele. */
+  private layoutGameOverButtons(): void {
+    if (this.gameOverButtons.length === 0) {
+      return;
+    }
+
+    const { width, height } = this.scale;
+    const gap = 54;
+    const total = (this.gameOverButtons.length - 1) * gap;
+    const bottom = height - 40;
+
+    this.gameOverText?.setPosition(width / 2, Math.max(70, bottom - total - 90));
+    this.gameOverButtons.forEach((button, index) => {
+      button.setPosition(width / 2, bottom - total + index * gap);
+    });
   }
 
   /** Fecha a tela de vitória: o jogo continua de onde parou. */
@@ -1978,8 +2095,12 @@ export abstract class AreaScene extends Phaser.Scene {
 
     this.gameOverOverlay?.destroy();
     this.gameOverText?.destroy();
+    this.gameOverButtons.forEach((button) => button.destroy());
     this.gameOverOverlay = undefined;
     this.gameOverText = undefined;
+    this.gameOverButtons = [];
+    this.touch.setHidden(false);
+    this.touch.clearPending();
 
     this.physics.world.resume();
     audio.setMusic(this.musicTrack);
@@ -2065,20 +2186,19 @@ export abstract class AreaScene extends Phaser.Scene {
     }
 
     if (this.gameOver) {
-      // No toque, Atacar ou Usar fazem a ação principal da tela (Enter/R).
-      const touchedAttack = this.touch.consume("attack");
-      const touchedUse = this.touch.consume("interact");
-      const touched = touchedAttack || touchedUse;
+      // No celular, quem escolhe são os botões da tela (createGameOverButtons).
+      // Os toques de Atacar/Usar não escolhem nada (ficam escondidos e são descartados).
+      this.touch.clearPending();
 
       if (this.victory) {
         // Enter: fecha a tela de vitória e continua explorando.
-        if (Phaser.Input.Keyboard.JustDown(this.continueKey) || touched) {
+        if (Phaser.Input.Keyboard.JustDown(this.continueKey)) {
           this.continueExploring();
         }
       } else if (Phaser.Input.Keyboard.JustDown(this.newGameKey)) {
         // N: apaga o save e começa do zero.
         this.startNewGame();
-      } else if (Phaser.Input.Keyboard.JustDown(this.restartKey) || touched) {
+      } else if (Phaser.Input.Keyboard.JustDown(this.restartKey)) {
         // R: volta ao último save.
         startFromSave(this);
       }
