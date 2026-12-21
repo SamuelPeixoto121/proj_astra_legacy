@@ -214,7 +214,9 @@ export abstract class AreaScene extends Phaser.Scene {
   private wasd!: Record<"W" | "A" | "S" | "D", Phaser.Input.Keyboard.Key>;
   private attackKey!: Phaser.Input.Keyboard.Key;
   private rollKey!: Phaser.Input.Keyboard.Key;
-  private altRollKey!: Phaser.Input.Keyboard.Key;
+  /** Shift: segurar para correr. */
+  private sprintKey!: Phaser.Input.Keyboard.Key;
+  private lastSprintDustAt = 0;
   /** true depois que o mouse mexeu ou clicou: o herói passa a mirar para o cursor (como no PoE2). */
   private aimActive = false;
   private guardGraphics?: Phaser.GameObjects.Graphics;
@@ -556,7 +558,7 @@ export abstract class AreaScene extends Phaser.Scene {
 
     this.attackKey = keyboard.addKey(KeyCodes.J);
     this.rollKey = keyboard.addKey(KeyCodes.SPACE);
-    this.altRollKey = keyboard.addKey(KeyCodes.SHIFT);
+    this.sprintKey = keyboard.addKey(KeyCodes.SHIFT);
 
     // Mouse: mexer mira o herói para o cursor; o botão esquerdo ataca.
     this.aimActive = false;
@@ -2124,11 +2126,10 @@ export abstract class AreaScene extends Phaser.Scene {
       this.updatePlayerMovement();
 
       const rollPressed = this.justPressed(this.rollKey, "roll");
-      const altRollPressed = Phaser.Input.Keyboard.JustDown(this.altRollKey);
       const pointer = this.input.activePointer;
       const mouseAttack = this.aimActive && !pointer.wasTouch && pointer.leftButtonDown() && !pointer.rightButtonDown();
 
-      if (rollPressed || altRollPressed) {
+      if (rollPressed) {
         this.startRoll();
       } else if (!this.isGuarding() && (this.justPressed(this.attackKey, "attack") || mouseAttack)) {
         this.attack();
@@ -2212,8 +2213,14 @@ export abstract class AreaScene extends Phaser.Scene {
       updatePlayerDirection(this.player, x, y);
     }
 
+    // Shift segurado: corre (não vale defendendo nem parado).
+    const sprinting = moving && this.sprintKey.isDown && !this.isGuarding();
     // Defendendo, o herói anda mais devagar.
-    const speed = getHeroStats().speed * this.getPlayerSpeedMultiplier() * (this.isGuarding() ? 0.5 : 1);
+    const speed =
+      getHeroStats().speed *
+      this.getPlayerSpeedMultiplier() *
+      (this.isGuarding() ? 0.5 : 1) *
+      (sprinting ? PLAYER_STATS.sprintMultiplier : 1);
     const body = this.getPhysicsBody(this.player);
     const traction = this.getPlayerTraction();
 
@@ -2237,6 +2244,13 @@ export abstract class AreaScene extends Phaser.Scene {
     fadeOccluders(this, this.player.body.x, this.player.body.y - 8, this.player.container.depth);
 
     animatePlayerWalk(this.player, moving, this.time.now, this.isGuarding());
+    // Correndo, as pernas se mexem mais rápido e sobe uma poeirinha.
+    this.player.sprite.anims.timeScale = sprinting ? 1.5 : 1;
+
+    if (sprinting && this.time.now - this.lastSprintDustAt >= 120) {
+      this.lastSprintDustAt = this.time.now;
+      this.rollDust(0.2, { x, y }, 2);
+    }
   }
 
   /** Botão direito do mouse segurado: o herói ergue o escudo (não rolando, nem no toque). */
@@ -2292,7 +2306,7 @@ export abstract class AreaScene extends Phaser.Scene {
 
   /** Persegue o herói e ataca quando ele está ao alcance. */
   // ---------------------------------------------------------------------------
-  // Rolamento (Espaço)
+  // Rolamento (Espaço) e corrida (Shift)
   // ---------------------------------------------------------------------------
 
   /**
@@ -2339,6 +2353,7 @@ export abstract class AreaScene extends Phaser.Scene {
     }
 
     this.lastRollAt = now;
+    this.player.sprite.anims.timeScale = 1;
     audio.play("roll");
     this.rollStartedAt = now;
     this.lastRollFxAt = 0;
@@ -2379,13 +2394,13 @@ export abstract class AreaScene extends Phaser.Scene {
   }
 
   /** Poeirinha nos pés (sobe e some). `kick` > 0 espalha mais. */
-  private rollDust(kick: number): void {
+  private rollDust(kick: number, dir = this.rollDirection, count = 4): void {
     const { x, y } = this.player.body;
 
-    for (let i = 0; i < 4; i++) {
+    for (let i = 0; i < count; i++) {
       const puff = this.add
         .circle(
-          x - this.rollDirection.x * 8 + Phaser.Math.Between(-5, 5),
+          x - dir.x * 8 + Phaser.Math.Between(-5, 5),
           y + 12 + Phaser.Math.Between(-2, 3),
           Phaser.Math.Between(3, 5),
           0xcfd6e6,
@@ -2395,7 +2410,7 @@ export abstract class AreaScene extends Phaser.Scene {
 
       this.tweens.add({
         targets: puff,
-        x: puff.x + (Phaser.Math.Between(-14, 14) + this.rollDirection.x * -kick * 20),
+        x: puff.x + (Phaser.Math.Between(-14, 14) + dir.x * -kick * 20),
         y: puff.y - Phaser.Math.Between(6, 14),
         scale: 1.8,
         alpha: 0,

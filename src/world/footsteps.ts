@@ -27,8 +27,8 @@ export type GroundSurface = "grass" | "dirt" | "stone" | "mud" | "water" | "snow
  * (4 quadros a 8 por segundo = 4 passos por segundo, a 220 px/s).
  */
 const STEP_DISTANCE = 55;
-/** Acima disso (px por quadro) é rolamento: solta mais partículas. */
-const ROLL_SPEED = 5;
+/** Acima disso (px por quadro) é rolamento: solta mais partículas (correr, a ~340 px/s, fica abaixo). */
+const ROLL_SPEED = 7.5;
 /** Os pés ficam um pouco abaixo do centro do corpo do herói. */
 const FEET_BELOW_BODY = 14;
 
