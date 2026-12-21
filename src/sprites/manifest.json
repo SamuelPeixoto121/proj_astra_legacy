@@ -2797,8 +2797,8 @@
   },
   "frost-colossus": {
     "file": "sprites/frost-colossus.png",
-    "frameWidth": 104,
-    "frameHeight": 118,
+    "frameWidth": 160,
+    "frameHeight": 158,
     "columns": 6,
     "anims": {
       "dormant": {

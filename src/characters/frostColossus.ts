@@ -51,7 +51,7 @@ export function createFrostColossus(
   armorForm.add(scene.add.ellipse(0, 18, 104, 22, 0x5f6f80, 0.5)); // sombra
 
   // Pés na linha 102 da arte, 20 px abaixo do centro do corpo. O chefe é desenhado com pixels de 2x2 (menor que o resto).
-  const armor = addPixelSprite(scene, armorForm, "frost-colossus", 102, 20).setScale(BOSS_SCALE);
+  const armor = addPixelSprite(scene, armorForm, "frost-colossus", 142, 20).setScale(BOSS_SCALE);
 
   playPixelAnim(armor, "dormant");
 

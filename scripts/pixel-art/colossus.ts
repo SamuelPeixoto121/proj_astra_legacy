@@ -27,7 +27,7 @@ function outline(c: PixelCanvas) { const s = c.data.map((v) => v !== null); cons
   for (let y = 0; y < c.height; y++) for (let x = 0; x < c.width; x++) { if (s[y * c.width + x]) continue; if ([[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => c.inside(x + dx, y + dy) && s[(y + dy) * c.width + x + dx])) o.set(x, y, P.contorno); } return o; }
 
 const BW = 76, MX = 14, MY = 26; // largura do corpo e margem (a espada e os braços saem do corpo)
-const FW = 104, FH = 118, OX = 14, OY = 22;
+const FW = 160, FH = 158, OX = 42, OY = 62; // quadro folgado: a espada (56 px) nunca é cortada na borda
 const mx = (x: number, w = 1) => BW - 1 - x - (w - 1);
 const mirror = (c: PixelCanvas, x: number, y: number, w: number, h: number, r: R) => { rect(c, x, y, w, h, r); rect(c, mx(x, w), y, w, h, r); };
 
