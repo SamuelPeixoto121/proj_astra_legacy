@@ -648,21 +648,21 @@ export const PEAKS_KNIGHT_SPAWNS = [
 //    estilhaços em círculo (burst*) e investida (dash*). Depois da
 //    investida ele fica tonto por dashRecover ms.
 export const FROST_BOSS_STATS = {
-  maxHealth: 400,
+  maxHealth: 520,
   xp: 90,
   hitRange: 100,
   wakeRange: 320,
   sightRange: 900,
   // Fase 1
-  speed: 55,
+  speed: 68,
   stopDistance: 60,
-  slamTriggerRange: 95,
+  slamTriggerRange: 105,
   slamWindup: 850,
   slamRadius: 100,
   slamDamage: 26,
-  slamCooldown: 1800,
-  spikeMinRange: 160,
-  spikeCooldown: 4000,
+  slamCooldown: 3000,
+  spikeMinRange: 80,
+  spikeCooldown: 5000,
   spikeWindup: 800,
   spikeCount: 7,
   spikeSpacing: 55,
@@ -689,6 +689,44 @@ export const FROST_BOSS_STATS = {
   dashDamage: 24,
   dashHitRange: 42,
   dashRecover: 1300,
+} as const;
+
+// Retrabalho do chefe do gelo: ataques novos e ritmo (todos os tempos em ms).
+export const FROST_BOSS_NEW = {
+  // Chuva de estalactites (fase 1): círculos perto do herói que enchem e caem.
+  rainMinRange: 0,
+  rainCooldown: 6500,
+  rainCount: 9,
+  rainInterval: 150,
+  rainWindup: 900,
+  rainRadius: 40,
+  rainDamage: 16,
+  rainSpread: 190,
+  // Golpe no chão com anel de espinhos (a cada 2 golpes).
+  slamSpikeCount: 8,
+  slamSpikeRadius: 150,
+  slamSpikeDelay: 650,
+  // Onda gélida (fase 2): anel que se expande; role por cima.
+  novaCooldown: 7000,
+  novaWindup: 900,
+  novaMaxRadius: 380,
+  novaTime: 1250,
+  novaWidth: 24,
+  novaDamage: 18,
+  // Teletransporte (fase 2): some e reaparece atrás do herói, soltando uma rajada.
+  blinkCooldown: 9000,
+  blinkOut: 380,
+  blinkWarn: 750,
+  blinkDistance: 150,
+  // Espiral de estilhaços (alterna com o círculo).
+  spiralArms: 3,
+  spiralShots: 14,
+  spiralInterval: 90,
+  // Fúria: abaixo disso os ataques ficam mais rápidos.
+  enrageAt: 0.25,
+  enrageSpeed: 0.7,
+  // Pausa mínima entre dois ataques (evita golpes em sequência injustos).
+  attackGap: 900,
 } as const;
 
 export const FROST_BOSS_POSITION = { x: 1440, y: 450 } as const;

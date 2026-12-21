@@ -1376,7 +1376,7 @@ export abstract class AreaScene extends Phaser.Scene {
     return false;
   }
 
-  private hitsObstacle(x: number, y: number): boolean {
+  protected hitsObstacle(x: number, y: number): boolean {
     return this.obstacles.some((obstacle) => {
       const body = obstacle.body as Phaser.Physics.Arcade.StaticBody | null;
 

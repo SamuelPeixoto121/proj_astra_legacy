@@ -1221,6 +1221,22 @@ export const TEXTS = {
         pt: "O ESPÍRITO ESTÁ TONTO! ATAQUE AGORA!",
         en: "THE SPIRIT IS DAZED! ATTACK NOW!",
       },
+      rain: {
+        pt: "ESTALACTITES! FIQUE EM MOVIMENTO!",
+        en: "ICICLES! KEEP MOVING!",
+      },
+      nova: {
+        pt: "ONDA GÉLIDA! ROLE POR CIMA DO ANEL!",
+        en: "FROST WAVE! ROLL OVER THE RING!",
+      },
+      blink: {
+        pt: "O ESPÍRITO SUMIU! CUIDADO ÀS SUAS COSTAS!",
+        en: "THE SPIRIT VANISHED! WATCH YOUR BACK!",
+      },
+      enraged: {
+        pt: "O ESPÍRITO ENLOUQUECEU DE FÚRIA!",
+        en: "THE SPIRIT IS ENRAGED!",
+      },
       defeated: {
         pt: "ESPÍRITO DO INVERNO DERROTADO! O TERCEIRO FRAGMENTO FOI LIBERTADO.",
         en: "WINTER SPIRIT DEFEATED! THE THIRD FRAGMENT HAS BEEN RELEASED.",

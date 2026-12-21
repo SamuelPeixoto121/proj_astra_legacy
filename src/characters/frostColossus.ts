@@ -15,6 +15,8 @@ export interface FrostColossusSprite extends CharacterSprite {
   spiritForm: Phaser.GameObjects.Container;
   /** Sprite em pixel art da armadura (dormant / idle / walk / slam). */
   armor: Phaser.GameObjects.Sprite;
+  /** Sprite em pixel art do núcleo do espírito (idle / hurt). */
+  spirit: Phaser.GameObjects.Sprite;
   /** Brilho do núcleo do espírito (cresce quando ele prepara um ataque). */
   spiritGlow: Phaser.GameObjects.Arc;
   /** Já despertou? (sem isso ele fica parado e apagado) */
@@ -25,6 +27,7 @@ export interface FrostColossusSprite extends CharacterSprite {
 const BOSS_SCALE = 2;
 const ICE_LIGHT = 0xbfe6ff;
 const GLOW_ON = 0x7fffff;
+const SPIRIT_SCALE = 1.5;
 
 export function createFrostColossus(
   scene: Phaser.Scene,
@@ -76,9 +79,21 @@ export function createFrostColossus(
   ]);
 
   // O centro da bolinha (linha 12 da arte) fica 18 px acima do centro do corpo.
-  playPixelAnim(addPixelSprite(scene, spiritForm, "frost-spirit", 12, -18), "idle");
+  const spirit = addPixelSprite(scene, spiritForm, "frost-spirit", 12, -18);
 
+  playPixelAnim(spirit, "idle");
+
+  // O espírito é maior que a bolinha original e flutua para cima e para baixo.
+  spiritForm.setScale(SPIRIT_SCALE);
   spiritForm.setVisible(false);
+  scene.tweens.add({
+    targets: spiritForm,
+    y: { from: -4, to: 5 },
+    duration: 900,
+    yoyo: true,
+    repeat: -1,
+    ease: "Sine.InOut",
+  });
 
   // Os estilhaços giram sem parar (só aparecem na segunda forma).
   scene.tweens.add({
@@ -91,7 +106,7 @@ export function createFrostColossus(
   container.add([armorForm, spiritForm]);
   container.setDepth(y + 20);
 
-  return { container, body, armorForm, spiritForm, armor, spiritGlow, awake: false };
+  return { container, body, armorForm, spiritForm, armor, spirit, spiritGlow, awake: false };
 }
 
 /** Acende (desperta) ou apaga os olhos e o núcleo do Colosso. */
@@ -128,4 +143,17 @@ export function playFrostColossusMove(
 export function showFrostSpiritForm(sprite: FrostColossusSprite): void {
   sprite.armorForm.setVisible(false);
   sprite.spiritForm.setVisible(true);
+}
+
+/** O chefe pisca de branco ao levar um golpe (só quando não está no meio de um aviso de ataque). */
+export function playFrostColossusHurt(sprite: FrostColossusSprite, scene: Phaser.Scene): void {
+  if (sprite.spiritForm.visible) {
+    playPixelAnim(sprite.spirit, "hurt");
+    scene.time.delayedCall(220, () => {
+      if (sprite.spirit.active) playPixelAnim(sprite.spirit, "idle");
+    });
+    return;
+  }
+
+  playPixelAnim(sprite.armor, "hurt");
 }

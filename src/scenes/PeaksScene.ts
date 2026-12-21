@@ -9,11 +9,14 @@
 // a nevasca deixa as bordas da tela esbranquiçadas.
 //
 // O chefe tem duas fases:
-// 1) Colosso de Gelo: lento. Perto, golpeia o chão (círculo vermelho);
-//    longe, solta uma linha de espinhos de gelo na direção do herói.
-// 2) Com metade da vida, a armadura se parte e sobra o Espírito do Inverno:
-//    rápido, solta estilhaços em círculo e avança em linha reta. Depois da
-//    investida fica tonto: é a hora de atacar.
+// 1) Colosso de Gelo: lento. Perto, golpeia o chão (de dois em dois golpes
+//    sai também um anel de espinhos); longe, solta uma linha de espinhos de
+//    gelo na direção do herói ou faz chover estalactites ao redor dele.
+// 2) Com metade da vida, a armadura estoura e sobra o Espírito do Inverno:
+//    rápido, solta estilhaços (em círculo ou em espiral), uma onda gélida que
+//    se rola por cima, some e reaparece atrás do herói, e avança em linha
+//    reta. Depois da investida fica tonto: é a hora de atacar. Com 25% da
+//    vida ele enlouquece e ataca mais rápido.
 
 import { createForestLighting, GLOW_TEXTURE, type ForestLight } from "../world/forestLighting";
 import type { HeroAmbience } from "../world/heroGrounding";
@@ -21,6 +24,7 @@ import type Phaser from "phaser";
 import {
   FRAGMENT_COLLECT_RANGE,
   FROST_BOSS_ITEM_POSITION,
+  FROST_BOSS_NEW,
   FROST_BOSS_POSITION,
   FROST_BOSS_STATS,
   PEAKS_FIRE_PORTAL_POSITION,
@@ -63,6 +67,7 @@ import {
   setFrostColossusAwake,
   setFrostColossusMoving,
   playFrostColossusMove,
+  playFrostColossusHurt,
   showFrostSpiritForm,
   type FrostColossusSprite,
 } from "../characters/frostColossus";
@@ -77,6 +82,13 @@ import {
   createShockwave,
   createSlamWarning,
 } from "../effects/combatEffects";
+import {
+  armorShatter,
+  frostNovaRing,
+  iceAfterimage,
+  icicleFall,
+  snowPuff,
+} from "../effects/frostEffects";
 import { audio } from "../audio/engine";
 import { AREA_SCENE_KEYS } from "./areas";
 import { AreaScene } from "./AreaScene";
@@ -98,6 +110,9 @@ type ColossusState =
   | "transforming"
   | "spirit"
   | "burstWindup"
+  | "rainWindup"
+  | "novaWindup"
+  | "blinking"
   | "dashWindup"
   | "dashing"
   | "dizzy"
@@ -137,6 +152,17 @@ export class PeaksScene extends AreaScene {
   private lastBurstAt = 0;
   private lastDashAt = 0;
   private dashDirection = { x: 0, y: 0 };
+  private lastRainAt = 0;
+  private lastNovaAt = 0;
+  private lastBlinkAt = 0;
+  /** Quando o último ataque terminou (pausa mínima entre ataques). */
+  private attackEndedAt = 0;
+  private lastGhostAt = 0;
+  /** Quantos golpes no chão já fez (o anel de espinhos sai de dois em dois). */
+  private slamCount = 0;
+  private slamRing: Array<{ x: number; y: number }> = [];
+  private spiralNext = false;
+  private enraged = false;
 
   constructor() {
     super(AREA_SCENE_KEYS.peaks);
@@ -235,6 +261,7 @@ export class PeaksScene extends AreaScene {
 
     this.colossusState = "dormant";
     this.spiritPhase = false;
+    this.enraged = false;
   }
 
   protected setupAreaPhysics(obstacles: Phaser.GameObjects.Rectangle[]): void {
@@ -500,14 +527,25 @@ export class PeaksScene extends AreaScene {
         setFrostColossusMoving(this.colossusSprite, distance > stats.stopDistance);
         drawBossHealthBar(this.colossus);
 
+        if (!this.canStartAttack(now)) {
+          return;
+        }
+
+        const more = FROST_BOSS_NEW;
+
         if (
           distance <= stats.slamTriggerRange &&
-          now - this.lastSlamAt >= stats.slamCooldown
+          now - this.lastSlamAt >= this.cooldown(stats.slamCooldown)
         ) {
           this.startSlam();
         } else if (
+          distance >= more.rainMinRange &&
+          now - this.lastRainAt >= this.cooldown(more.rainCooldown)
+        ) {
+          this.startRain();
+        } else if (
           distance >= stats.spikeMinRange &&
-          now - this.lastSpikeAt >= stats.spikeCooldown
+          now - this.lastSpikeAt >= this.cooldown(stats.spikeCooldown)
         ) {
           this.startSpikes();
         }
@@ -525,12 +563,22 @@ export class PeaksScene extends AreaScene {
 
         drawBossHealthBar(this.colossus);
 
+        if (!this.canStartAttack(now)) {
+          return;
+        }
+
+        const more = FROST_BOSS_NEW;
+
         if (
           distance >= stats.dashMinRange &&
-          now - this.lastDashAt >= stats.dashCooldown
+          now - this.lastDashAt >= this.cooldown(stats.dashCooldown)
         ) {
           this.startDashWindup(distance);
-        } else if (now - this.lastBurstAt >= stats.burstCooldown) {
+        } else if (now - this.lastNovaAt >= this.cooldown(more.novaCooldown)) {
+          this.startNova();
+        } else if (now - this.lastBlinkAt >= this.cooldown(more.blinkCooldown)) {
+          this.startBlink();
+        } else if (now - this.lastBurstAt >= this.cooldown(stats.burstCooldown)) {
           this.startBurst();
         }
         return;
@@ -539,6 +587,12 @@ export class PeaksScene extends AreaScene {
       case "dashing":
         this.syncCharacter(this.colossus.sprite, 20);
         drawBossHealthBar(this.colossus);
+
+        // Rastro luminoso atrás do espírito.
+        if (now - this.lastGhostAt > 45) {
+          this.lastGhostAt = now;
+          iceAfterimage(this, x, y);
+        }
 
         if (this.distanceToPlayer(x, y) <= stats.dashHitRange) {
           this.damagePlayer(stats.dashDamage);
@@ -549,6 +603,9 @@ export class PeaksScene extends AreaScene {
       case "spikeWindup":
       case "transforming":
       case "burstWindup":
+      case "rainWindup":
+      case "novaWindup":
+      case "blinking":
       case "dashWindup":
       case "dizzy":
         // Parado (preparando um ataque, tonto ou se transformando).
@@ -561,11 +618,31 @@ export class PeaksScene extends AreaScene {
     }
   }
 
+  /** Tempo de espera entre ataques: encurta quando o espírito está furioso. */
+  private cooldown(ms: number): number {
+    return this.enraged ? ms * FROST_BOSS_NEW.enrageSpeed : ms;
+  }
+
+  private canStartAttack(now: number): boolean {
+    const gap = this.cooldown(FROST_BOSS_NEW.attackGap);
+
+    return now - this.attackEndedAt >= gap;
+  }
+
+  /** Volta ao estado normal da fase atual (perseguindo) e marca o fim do ataque. */
+  private finishAttack(): void {
+    this.attackEndedAt = this.time.now;
+    this.colossusState = this.spiritPhase ? "spirit" : "chasing";
+  }
+
   private wakeColossus(): void {
     const now = this.time.now;
 
     this.colossusState = "chasing";
     this.lastSlamAt = now;
+    this.attackEndedAt = now;
+    this.lastRainAt = now - FROST_BOSS_NEW.rainCooldown + 4200;
+    this.slamCount = 0;
     // Os espinhos saem logo se o herói ficar longe.
     this.lastSpikeAt = now - FROST_BOSS_STATS.spikeCooldown + 1200;
 
@@ -594,6 +671,32 @@ export class PeaksScene extends AreaScene {
     audio.play("warning");
     createSlamWarning(this, x, y, slamRadius, slamWindup);
 
+    // De dois em dois golpes, depois do impacto brota um anel de espinhos.
+    this.slamRing = [];
+
+    if ((this.slamCount + 1) % 2 === 0) {
+      const more = FROST_BOSS_NEW;
+
+      for (let i = 0; i < more.slamSpikeCount; i++) {
+        const angle = (Math.PI * 2 * i) / more.slamSpikeCount + Math.PI / 8;
+
+        this.slamRing.push({
+          x: x + Math.cos(angle) * more.slamSpikeRadius,
+          y: y + 20 + Math.sin(angle) * more.slamSpikeRadius * 0.8,
+        });
+      }
+
+      this.slamRing.forEach((spot) =>
+        createSlamWarning(
+          this,
+          spot.x,
+          spot.y,
+          FROST_BOSS_STATS.spikeRadius,
+          slamWindup + 180 + more.slamSpikeDelay,
+        ),
+      );
+    }
+
     this.time.delayedCall(slamWindup, () => this.slam());
   }
 
@@ -603,8 +706,9 @@ export class PeaksScene extends AreaScene {
       return;
     }
 
-    this.colossusState = "chasing";
+    this.finishAttack();
     this.lastSlamAt = this.time.now;
+    this.slamCount += 1;
 
     const { x, y } = this.colossus.sprite.body;
     const { container } = this.colossus.sprite;
@@ -627,6 +731,66 @@ export class PeaksScene extends AreaScene {
       if (this.distanceToPlayer(x, y) <= slamRadius) {
         this.damagePlayer(slamDamage);
       }
+    });
+
+    // O anel de espinhos (já avisado no chão) brota um instante depois.
+    const ring = this.slamRing;
+
+    this.slamRing = [];
+    ring.forEach((spot, i) =>
+      this.time.delayedCall(180 + FROST_BOSS_NEW.slamSpikeDelay, () =>
+        this.eruptSpike(spot.x, spot.y, i === 0),
+      ),
+    );
+  }
+
+  // --- Fase 1: chuva de estalactites ------------------------------------------
+
+  /**
+   * Ergue a espada e faz cair estalactites perto do herói. Cada círculo
+   * enche no chão antes da ponta cair; alguns miram exatamente nele.
+   */
+  private startRain(): void {
+    this.colossusState = "rainWindup";
+    this.lastRainAt = this.time.now;
+
+    const more = FROST_BOSS_NEW;
+
+    this.getPhysicsBody(this.colossus.sprite).setVelocity(0, 0);
+    this.statusText.setText(this.t(TEXTS.bosses.colossus.rain));
+    playFrostColossusMove(this.colossusSprite, "spike-wind");
+    audio.play("warning");
+    this.cameras.main.shake(more.rainCount * more.rainInterval, 0.002);
+
+    for (let i = 0; i < more.rainCount; i++) {
+      this.time.delayedCall(i * more.rainInterval, () => {
+        if (this.colossusState !== "rainWindup") return;
+
+        const aimed = i % 3 === 0;
+        const angle = Math.random() * Math.PI * 2;
+        const reach = aimed ? 0 : Math.random() * more.rainSpread;
+        const x = this.player.body.x + Math.cos(angle) * reach;
+        const y = this.player.body.y + Math.sin(angle) * reach * 0.8;
+
+        icicleFall(this, x, y, more.rainRadius, more.rainWindup, () => {
+          if (this.colossusState === "defeated") return;
+
+          audio.play("shatter");
+
+          if (this.distanceToPlayer(x, y) <= more.rainRadius && !this.isRolling()) {
+            this.damagePlayer(more.rainDamage, { x, y });
+          }
+        });
+      });
+    }
+
+    const total = (more.rainCount - 1) * more.rainInterval + more.rainWindup + 200;
+
+    this.time.delayedCall(more.rainWindup - 130, () => {
+      if (this.colossusState === "rainWindup") playFrostColossusMove(this.colossusSprite, "spike-hit");
+    });
+    this.time.delayedCall(total, () => {
+      if (this.colossusState === "rainWindup") this.finishAttack();
     });
   }
 
@@ -678,7 +842,7 @@ export class PeaksScene extends AreaScene {
 
     this.time.delayedCall(total, () => {
       if (this.colossusState === "spikeWindup") {
-        this.colossusState = "chasing";
+        this.finishAttack();
       }
     });
   }
@@ -742,6 +906,8 @@ export class PeaksScene extends AreaScene {
     container.setAngle(0);
 
     createDeathBurst(this, body.x, body.y - 10, ICE_COLOR);
+    armorShatter(this, body.x, body.y - 20);
+    this.cameras.main.shake(260, 0.012);
     this.cameras.main.flash(300, 200, 240, 255);
     audio.play("shatter");
     audio.play("bossAppear");
@@ -771,8 +937,11 @@ export class PeaksScene extends AreaScene {
     this.statusText.setText(this.t(TEXTS.bosses.colossus.transformed));
 
     this.colossusState = "spirit";
+    this.attackEndedAt = now;
     this.lastBurstAt = now - FROST_BOSS_STATS.burstCooldown + 900;
     this.lastDashAt = now;
+    this.lastNovaAt = now - FROST_BOSS_NEW.novaCooldown + 3200;
+    this.lastBlinkAt = now;
   }
 
   // --- Fase 2: estilhaços em círculo -----------------------------------------
@@ -800,27 +969,187 @@ export class PeaksScene extends AreaScene {
       return;
     }
 
-    this.colossusState = "spirit";
     this.lastBurstAt = this.time.now;
+
+    // Alterna entre o círculo e a espiral.
+    this.spiralNext = !this.spiralNext;
+
+    if (this.spiralNext) {
+      this.spiral();
+      return;
+    }
+
+    this.finishAttack();
 
     const stats = FROST_BOSS_STATS;
     const x = this.colossus.sprite.body.x;
     const y = this.colossus.sprite.body.y - 18;
     // Gira o círculo a cada rajada para os buracos mudarem de lugar.
     const offset = Math.random() * Math.PI;
+    const count = stats.burstCount + (this.enraged ? 4 : 0);
 
-    for (let i = 0; i < stats.burstCount; i++) {
-      const angle = offset + (Math.PI * 2 * i) / stats.burstCount;
+    for (let i = 0; i < count; i++) {
+      const angle = offset + (Math.PI * 2 * i) / count;
 
-      this.fireProjectile(x, y, angle, {
-        speed: stats.shardSpeed,
-        damage: stats.shardDamage,
-        range: stats.shardRange,
-        color: ICE_COLOR,
-        radius: 6,
-        sprite: "frost-shard",
+      this.fireShard(x, y, angle);
+    }
+  }
+
+  private fireShard(x: number, y: number, angle: number): void {
+    const stats = FROST_BOSS_STATS;
+
+    this.fireProjectile(x, y, angle, {
+      speed: stats.shardSpeed,
+      damage: stats.shardDamage,
+      range: stats.shardRange,
+      color: ICE_COLOR,
+      radius: 6,
+      sprite: "frost-shard",
+    });
+  }
+
+  /** Espiral: braços de estilhaços que giram enquanto ele solta tiros. */
+  private spiral(): void {
+    const more = FROST_BOSS_NEW;
+    const base = Math.random() * Math.PI * 2;
+
+    for (let k = 0; k < more.spiralShots; k++) {
+      this.time.delayedCall(k * more.spiralInterval, () => {
+        if (this.colossusState !== "burstWindup") return;
+
+        const x = this.colossus.sprite.body.x;
+        const y = this.colossus.sprite.body.y - 18;
+
+        for (let arm = 0; arm < more.spiralArms; arm++) {
+          this.fireShard(x, y, base + k * 0.32 + (Math.PI * 2 * arm) / more.spiralArms);
+        }
       });
     }
+
+    this.time.delayedCall(more.spiralShots * more.spiralInterval + 120, () => {
+      if (this.colossusState === "burstWindup") this.finishAttack();
+    });
+  }
+
+  // --- Fase 2: onda gélida -----------------------------------------------------
+
+  /** O núcleo brilha e libera um anel que se expande: é só rolar por cima. */
+  private startNova(): void {
+    this.colossusState = "novaWindup";
+    this.lastNovaAt = this.time.now;
+
+    const more = FROST_BOSS_NEW;
+    const { spiritGlow } = this.colossusSprite;
+
+    this.getPhysicsBody(this.colossus.sprite).setVelocity(0, 0);
+    this.statusText.setText(this.t(TEXTS.bosses.colossus.nova));
+    audio.play("warning");
+
+    this.tweens.add({
+      targets: spiritGlow,
+      scale: 2.4,
+      fillAlpha: 0.8,
+      duration: more.novaWindup,
+      ease: "Quad.In",
+      yoyo: true,
+      hold: 0,
+    });
+
+    this.time.delayedCall(more.novaWindup, () => {
+      if (this.colossusState !== "novaWindup") return;
+
+      const { x, y } = this.colossus.sprite.body;
+      let hit = false;
+
+      this.cameras.main.shake(200, 0.008);
+      audio.play("shatter");
+
+      frostNovaRing(
+        this,
+        x,
+        y + 14,
+        more.novaMaxRadius,
+        more.novaTime,
+        (radius) => {
+          if (hit || this.colossusState === "defeated") return;
+
+          const gap = Math.abs(this.distanceToPlayer(x, y + 14) - radius);
+
+          if (gap <= more.novaWidth / 2 + 8 && !this.isRolling()) {
+            hit = true;
+            this.damagePlayer(more.novaDamage, { x, y });
+          }
+        },
+        () => {
+          if (this.colossusState === "novaWindup") this.finishAttack();
+        },
+      );
+    });
+  }
+
+  // --- Fase 2: some e reaparece atrás do herói -----------------------------------------
+
+  private startBlink(): void {
+    this.colossusState = "blinking";
+    this.lastBlinkAt = this.time.now;
+
+    const more = FROST_BOSS_NEW;
+    const { spiritForm } = this.colossusSprite;
+    const { body } = this.colossus.sprite;
+
+    this.getPhysicsBody(this.colossus.sprite).setVelocity(0, 0);
+    this.statusText.setText(this.t(TEXTS.bosses.colossus.blink));
+    audio.play("teleport");
+    snowPuff(this, body.x, body.y - 10);
+
+    this.tweens.add({ targets: spiritForm, alpha: 0, duration: more.blinkOut });
+
+    this.time.delayedCall(more.blinkOut, () => {
+      if (this.colossusState !== "blinking") return;
+
+      // Do outro lado do herói, longe das árvores e das paredes.
+      const away = Math.atan2(this.player.body.y - body.y, this.player.body.x - body.x);
+      let spot = { x: body.x, y: body.y };
+
+      for (const turn of [0, Math.PI / 2, -Math.PI / 2, Math.PI]) {
+        const x = this.player.body.x + Math.cos(away + turn) * more.blinkDistance;
+        const y = this.player.body.y + Math.sin(away + turn) * more.blinkDistance;
+
+        if (!this.hitsObstacle(x, y)) {
+          spot = { x, y };
+          break;
+        }
+      }
+
+      this.getPhysicsBody(this.colossus.sprite).reset(spot.x, spot.y);
+      this.colossus.sprite.container.setPosition(spot.x, spot.y);
+      createSlamWarning(this, spot.x, spot.y, 56, more.blinkWarn);
+      snowPuff(this, spot.x, spot.y - 10);
+
+      this.time.delayedCall(more.blinkWarn - 200, () => {
+        if (this.colossusState === "blinking") {
+          this.tweens.add({ targets: spiritForm, alpha: 1, duration: 200 });
+        }
+      });
+
+      this.time.delayedCall(more.blinkWarn, () => {
+        if (this.colossusState !== "blinking") return;
+
+        spiritForm.setAlpha(1);
+        snowPuff(this, spot.x, spot.y - 10);
+        this.cameras.main.shake(120, 0.006);
+
+        // Reaparece soltando um círculo de estilhaços.
+        const count = FROST_BOSS_STATS.burstCount + 2;
+        const offset = Math.random() * Math.PI;
+
+        for (let i = 0; i < count; i++) {
+          this.fireShard(spot.x, spot.y - 18, offset + (Math.PI * 2 * i) / count);
+        }
+
+        this.finishAttack();
+      });
+    });
   }
 
   // --- Fase 2: investida -----------------------------------------------------
@@ -916,7 +1245,7 @@ export class PeaksScene extends AreaScene {
 
       this.tweens.killTweensOf(container);
       container.setAngle(0);
-      this.colossusState = "spirit";
+      this.finishAttack();
     });
   }
 
@@ -932,8 +1261,35 @@ export class PeaksScene extends AreaScene {
       return false;
     }
 
+    // Sumido (teletransporte): não dá para acertar.
+    if (this.colossusState === "blinking") {
+      return false;
+    }
+
+    const calm =
+      this.colossusState === "chasing" ||
+      this.colossusState === "spirit" ||
+      this.colossusState === "dizzy";
+
+    const before = this.colossus.health;
+
     if (this.strikeBoss(this.colossus, TEXTS.bosses.colossus)) {
       this.defeatColossus();
+      return true;
+    }
+
+    // Levou o golpe: pisca de branco (se não estiver no meio de um aviso de ataque).
+    if (this.colossus.health < before && calm) {
+      playFrostColossusHurt(this.colossusSprite, this);
+    }
+
+    if (
+      this.spiritPhase &&
+      !this.enraged &&
+      this.colossus.health <=
+        this.colossus.maxHealth * FROST_BOSS_NEW.enrageAt
+    ) {
+      this.enrage();
     } else if (
       !this.spiritPhase &&
       this.colossus.health <=
@@ -943,6 +1299,16 @@ export class PeaksScene extends AreaScene {
     }
 
     return true;
+  }
+
+  /** Com pouca vida, o espírito enlouquece: ataques mais rápidos e rajadas maiores. */
+  private enrage(): void {
+    this.enraged = true;
+    this.statusText.setText(this.t(TEXTS.bosses.colossus.enraged));
+    this.cameras.main.shake(300, 0.008);
+    audio.play("bossAppear");
+    snowPuff(this, this.colossus.sprite.body.x, this.colossus.sprite.body.y - 10);
+    this.colossusSprite.spiritGlow.setFillStyle(0xff9ad8, 0.45);
   }
 
   /** Derrotar o Espírito do Inverno liberta o terceiro Fragmento Astral. */
