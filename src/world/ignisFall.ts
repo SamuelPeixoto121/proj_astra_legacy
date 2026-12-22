@@ -9,6 +9,8 @@ import type { IgnisSprite } from "../characters/ignis";
 import { HOARD_SHARDS, pulseShards } from "./hoard";
 
 const DEPTH = 2400;
+/** Tempo (ms) mínimo antes de poder pular a cena. */
+const SKIP_DELAY = 1500;
 const ADD = Phaser.BlendModes.ADD;
 
 export interface IgnisFallOptions {
@@ -62,10 +64,19 @@ export function playIgnisFall(
     scene.tweens.killTweensOf(container);
     scene.tweens.killTweensOf(fx);
     scene.tweens.killTweensOf(mouthGlow);
+    // Vale também para quem pula a cena no meio da aproximação da câmera.
+    camera.zoomTo(1, 900, "Sine.easeInOut", true);
     options.onGone();
   };
 
+  const startedAt = scene.time.now;
+
   const onKey = (event: KeyboardEvent): void => {
+    // Quem ainda estava rolando (Espaço) no golpe final não perde a cena.
+    if (scene.time.now - startedAt < SKIP_DELAY) {
+      return;
+    }
+
     if (["Enter", "Space", "Escape"].includes(event.code)) {
       finish();
     }
@@ -233,7 +244,6 @@ export function playIgnisFall(
 
   // 8 s: ficou só a cinza no ar.
   later(8000, () => {
-    camera.zoomTo(1, 900, "Sine.easeInOut");
     finish();
   });
 }

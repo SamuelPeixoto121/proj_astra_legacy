@@ -72,7 +72,7 @@ export function showAchievementToast(
   const toast = scene.add
     .container(x + width + MARGIN, y, [box, icon, headerText, nameText])
     .setScrollFactor(0)
-    .setDepth(7000);
+    .setDepth(7100);
 
   scene.tweens.add({
     targets: toast,
