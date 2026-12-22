@@ -113,8 +113,10 @@ api/               API do placar online
 
 ### Decisões de projeto
 
-- **Cena-base para as áreas.** Herói, combate, diálogo e checkpoints ficam em
-  `AreaScene`. Cada área herda dela e descreve só o próprio cenário e chefe.
+- **Cena-base para as áreas.** `AreaScene` cuida do herói e coordena o resto.
+  Cada área herda dela e descreve só o próprio cenário e chefe.
+- **Partes independentes.** Diálogo, tela de derrota, checkpoints e inteligência
+  dos inimigos são classes separadas, que recebem da cena só o que precisam.
 - **Chefes como máquinas de estados.** Cada chefe alterna entre esperar, avisar,
   atacar e se recuperar, o que cria brechas claras para o jogador.
 - **Balanceamento separado da lógica.** Os números ficam em `config.ts`, e um
