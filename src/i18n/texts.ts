@@ -1403,6 +1403,25 @@ export const TEXTS = {
     interact: { pt: "Usar", en: "Use" },
     inventory: { pt: "Bolsa", en: "Bag" },
     pause: { pt: "Menu", en: "Menu" },
+    sprint: { pt: "Correr", en: "Run" },
+    // Dicas que, no teclado, falam de teclas.
+    tapToContinue: { pt: "Toque para continuar", en: "Tap to continue" },
+    tapToSkip: { pt: "Toque para pular", en: "Tap to skip" },
+    confirmNewGame: {
+      pt: "Apagar o progresso? Toque de novo",
+      en: "Erase progress? Tap again",
+    },
+    confirmNewGamePlus: {
+      pt: "Manter nível e itens? Toque de novo",
+      en: "Keep level and items? Tap again",
+    },
+    equipmentHint: {
+      pt: "Toque: ver o item   •   Toque de novo: equipar / tirar   •   Arraste: mover",
+      en: "Tap: view item   •   Tap again: equip / remove   •   Drag: move",
+    },
+    tapEquip: { pt: "Toque de novo: equipar", en: "Tap again: equip" },
+    tapRemove: { pt: "Toque de novo: tirar", en: "Tap again: remove" },
+    useFlask: { pt: "Botão Poção: beber durante o jogo", en: "Potion button: drink during play" },
   },
 
   // Modo Arena (systems/arena.ts): os 7 chefes em sequência.

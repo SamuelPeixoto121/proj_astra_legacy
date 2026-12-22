@@ -25,6 +25,7 @@ import {
   WORLD_HEIGHT,
   WORLD_WIDTH,
 } from "../config";
+import { isTouchMode } from "../ui/touchControls";
 import { TEXTS } from "../i18n/texts";
 import { progress, reachedStage, saveProgress } from "../systems/progress";
 import { spawnEnemy, type Enemy } from "../systems/enemies";
@@ -453,7 +454,7 @@ export class ForestScene extends AreaScene {
         freeze: (frozen) => {
           this.playerFrozen = frozen;
         },
-        skipLabel: this.t(TEXTS.hints.skipCutscene),
+        skipLabel: this.t(isTouchMode() ? TEXTS.touch.tapToSkip : TEXTS.hints.skipCutscene),
       },
     );
   }

@@ -111,6 +111,16 @@ export class OptionsPanel {
 
   // ---------------------------------------------------------------------------
 
+  /**
+   * Quanto as distâncias crescem: segue o texto grande, mas sem passar da
+   * altura da tela (no celular deitado, "Voltar" ficaria fora dela).
+   */
+  private get sizeFactor(): number {
+    const design = TITLE_SPACE + 4 * OPTION_SPACING + 34;
+
+    return Math.min(getTextScale(), (this.scene.scale.height - 12 - PADDING) / design);
+  }
+
   /** (Re)cria as opções: depois de trocar o tamanho do texto, a fonte muda. */
   private showOptions(selected: number): void {
     const t = <T>(text: Record<"pt" | "en", T>): T => text[progress.language];
@@ -156,7 +166,7 @@ export class OptionsPanel {
     ];
 
     this.title.setText(t(TEXTS.options.title)).setFontSize(fontPx(30));
-    this.menu.setSpacing(Math.round(OPTION_SPACING * getTextScale()));
+    this.menu.setSpacing(Math.round(OPTION_SPACING * this.sizeFactor));
     this.menu.setOptions(options, selected);
     this.layout();
   }
@@ -170,7 +180,7 @@ export class OptionsPanel {
 
   /** Caixa do tamanho das opções (cresce com o texto grande). */
   private layout(): void {
-    const scale = getTextScale();
+    const scale = this.sizeFactor;
     const count = Math.max(1, this.menu.optionCount);
     const spacing = Math.round(OPTION_SPACING * scale);
     const indent = Math.round(OPTION_FONT * 1.15);
@@ -205,6 +215,7 @@ export class OptionsPanel {
       this.rule.fillRect(inner + (ruleWidth / steps) * i, ruleY, Math.ceil(ruleWidth / steps) + 1, 2);
     }
 
+    this.menu.setSpacing(spacing);
     this.menu.setColumnWidth(width - PADDING * 2 - indent);
     this.menu.setPosition(
       inner,

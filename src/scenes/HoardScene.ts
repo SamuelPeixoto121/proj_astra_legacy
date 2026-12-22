@@ -30,6 +30,7 @@ import {
   IGNIS_PHASES,
   IGNIS_STATS,
 } from "../config";
+import { isTouchMode } from "../ui/touchControls";
 import { TEXTS, type Localized } from "../i18n/texts";
 import { progress, reachedStage, saveProgress } from "../systems/progress";
 import {
@@ -2019,7 +2020,7 @@ export class HoardScene extends AreaScene {
 
         this.time.delayedCall(3000, () => this.startEnding());
       },
-      { skipLabel: this.t(TEXTS.hints.skipCutscene), from },
+      { skipLabel: this.t(isTouchMode() ? TEXTS.touch.tapToSkip : TEXTS.hints.skipCutscene), from },
     );
   }
 

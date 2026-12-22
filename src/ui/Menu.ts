@@ -23,6 +23,8 @@ const COLOR_IDLE = "#8f9a86";
 const LEFT_SELECTED = "#ffe9a8";
 const LEFT_IDLE = "#cfc7a8";
 const GOLD = 0xf7d77f;
+/** Altura mínima (px) da área de toque de uma opção sozinha (ex.: "Voltar"). */
+const MIN_TAP_HEIGHT = 44;
 
 export interface MenuStyle {
   /** center: opções no meio com ◆ ◆. left: lista à esquerda com losango. */
@@ -116,16 +118,12 @@ export class Menu {
         })
         .setOrigin(this.left ? 0 : 0.5, 0.5);
 
-      if (this.left) {
-        // A área clicável é a linha do item (refeita em layoutLeft).
-        text.setInteractive(
-          new Phaser.Geom.Rectangle(0, 0, 10, 10),
-          Phaser.Geom.Rectangle.Contains,
-        );
-        text.input!.cursor = "pointer";
-      } else {
-        text.setInteractive({ useHandCursor: true });
-      }
+      // A área clicável é a linha do item (refeita em layoutLeft / fitCenterAreas).
+      text.setInteractive(
+        new Phaser.Geom.Rectangle(0, 0, 10, 10),
+        Phaser.Geom.Rectangle.Contains,
+      );
+      text.input!.cursor = "pointer";
 
       text.on("pointerover", () => {
         if (this.enabled) this.select(index);
@@ -185,6 +183,24 @@ export class Menu {
     this.texts.forEach((text, index) => {
       text.setPosition(x, top + index * this.spacing);
     });
+    this.fitCenterAreas();
+  }
+
+  /** Altura da área de toque: a linha inteira, sem invadir a opção vizinha. */
+  private tapHeight(textHeight: number): number {
+    const row = Math.max(this.spacing, textHeight);
+
+    return this.texts.length === 1 ? Math.max(row, MIN_TAP_HEIGHT) : row;
+  }
+
+  /** Estilo "center": a área de toque é maior que o texto (dedo grande). */
+  private fitCenterAreas(): void {
+    for (const text of this.texts) {
+      const area = text.input?.hitArea as Phaser.Geom.Rectangle | undefined;
+      const height = this.tapHeight(text.height);
+
+      area?.setTo(-24, (text.height - height) / 2, text.width + 48, height);
+    }
   }
 
   /** Estilo "left": muda o tamanho base da fonte (ex.: telas baixas). */
@@ -218,11 +234,13 @@ export class Menu {
 
       const area = text.input?.hitArea as Phaser.Geom.Rectangle | undefined;
 
+      const height = this.tapHeight(text.height);
+
       area?.setTo(
         -this.indent,
-        0,
-        this.indent + text.width,
-        text.height,
+        (text.height - height) / 2,
+        this.indent + text.width + 24,
+        height,
       );
 
       y += Math.max(this.spacing, text.height + 10);
@@ -298,6 +316,8 @@ export class Menu {
 
     if (this.left) {
       this.layoutLeft();
+    } else {
+      this.fitCenterAreas();
     }
   }
 

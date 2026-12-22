@@ -633,7 +633,16 @@ export function playFragmentCeremony(
     }
   };
 
+  // No celular, tocar na tela pula (depois de um instante: o dedo ainda pode estar lutando).
+  const tapAfter = scene.time.now + 1200;
+  const onTap = (pointer: Phaser.Input.Pointer): void => {
+    if (pointer.wasTouch && scene.time.now >= tapAfter) {
+      finish(true);
+    }
+  };
+
   scene.input.keyboard?.on("keydown", onKey);
+  scene.input.on(Phaser.Input.Events.POINTER_DOWN, onTap);
 
   // Se a cena fechar no meio, limpa tudo.
   scene.events.once(Phaser.Scenes.Events.SHUTDOWN, () => finish(true, true));
@@ -646,6 +655,7 @@ export function playFragmentCeremony(
     alive = false;
     scene.events.off(Phaser.Scenes.Events.UPDATE, update);
     scene.input.keyboard?.off("keydown", onKey);
+    scene.input.off(Phaser.Input.Events.POINTER_DOWN, onTap);
 
     for (const timer of timers) {
       timer.remove();

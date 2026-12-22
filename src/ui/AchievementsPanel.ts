@@ -140,28 +140,32 @@ export class AchievementsPanel {
       (height - 70) / HEIGHT,
     );
     const at = (value: number) => Math.round(value * factor);
+    // Tela baixa e larga (celular deitado): as letras param em 11 px, então a
+    // largura encolhe menos que a altura, para o texto não vazar da caixa.
+    const factorX = Math.max(factor, Math.min(1, (width - 32) / WIDTH));
+    const atX = (value: number) => Math.round(value * factorX);
     const font = (size: number) => `${Math.max(11, at(size))}px`;
     const top = Math.max(10, Math.round((height - HEIGHT * factor) / 2 - 20));
 
     this.container.setPosition(Math.round(width / 2), top);
     this.title
-      .setPosition(at(LEFT), at(TITLE_Y))
+      .setPosition(atX(LEFT), at(TITLE_Y))
       .setFontSize(font(FONT.title + 4));
 
     // Caixa escura, borda dourada arredondada e uma linha que some para a direita.
     this.box.clear();
     this.box.fillStyle(0x0c1511, 0.95);
-    this.box.fillRoundedRect(-at(WIDTH) / 2, 0, at(WIDTH), at(HEIGHT), 10);
+    this.box.fillRoundedRect(-atX(WIDTH) / 2, 0, atX(WIDTH), at(HEIGHT), 10);
     this.box.lineStyle(2, 0xb8924a, 1);
-    this.box.strokeRoundedRect(-at(WIDTH) / 2, 0, at(WIDTH), at(HEIGHT), 10);
+    this.box.strokeRoundedRect(-atX(WIDTH) / 2, 0, atX(WIDTH), at(HEIGHT), 10);
 
-    const ruleWidth = at(WIDTH - 68);
+    const ruleWidth = atX(WIDTH - 68);
     const steps = 24;
 
     for (let i = 0; i < steps; i++) {
       this.box.fillStyle(0xd4a84e, 1 - i / steps);
       this.box.fillRect(
-        at(LEFT) + (ruleWidth / steps) * i,
+        atX(LEFT) + (ruleWidth / steps) * i,
         at(TITLE_Y + 24),
         Math.ceil(ruleWidth / steps) + 1,
         2,
@@ -171,14 +175,14 @@ export class AchievementsPanel {
     this.rows.forEach((row, index) => {
       const y = at(ROWS_TOP + index * ROW_HEIGHT);
 
-      row.icon.setPosition(at(LEFT), y).setFontSize(font(FONT.icon));
-      row.name.setPosition(at(NAME_X), y).setFontSize(font(FONT.row));
-      row.description.setPosition(at(DESCRIPTION_X), y).setFontSize(font(FONT.row));
+      row.icon.setPosition(atX(LEFT), y).setFontSize(font(FONT.icon));
+      row.name.setPosition(atX(NAME_X), y).setFontSize(font(FONT.row));
+      row.description.setPosition(atX(DESCRIPTION_X), y).setFontSize(font(FONT.row));
     });
 
     this.menu.setFontSize(Math.max(14, at(22)));
     this.menu.setSpacing(at(40));
-    this.menu.setPosition(Math.round(width / 2) + at(LEFT) - 12, top + at(HEIGHT - 34));
+    this.menu.setPosition(Math.round(width / 2) + atX(LEFT) - 12, top + at(HEIGHT - 34));
   }
 
   update(): void {

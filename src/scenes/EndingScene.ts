@@ -8,6 +8,8 @@
 
 import Phaser from "phaser";
 import { AREA_FADE_TIME } from "../config";
+import { Menu } from "../ui/Menu";
+import { isTouchMode } from "../ui/touchControls";
 import { TEXTS, type Localized } from "../i18n/texts";
 import { audio } from "../audio/engine";
 import type { MusicTrackId } from "../audio/music";
@@ -64,6 +66,8 @@ export class EndingScene extends Phaser.Scene {
   private credits!: Phaser.GameObjects.Container;
   private finalTitle!: Phaser.GameObjects.Text;
   private hint!: Phaser.GameObjects.Text;
+  /** Opções do fim no celular (undefined no teclado). */
+  private finalMenu?: Menu;
   private paragraphIndex = 0;
   private healing?: RegionHealing;
   /** Toque/clique na tela desde o último quadro (vale como Enter). */
@@ -133,7 +137,7 @@ export class EndingScene extends Phaser.Scene {
     // A dica fica no topo enquanto os créditos sobem (para não ficar por
     // baixo deles); no fim, as opções vão para baixo.
     this.hint = this.add
-      .text(width / 2, 30, this.t(TEXTS.ending.skip), {
+      .text(width / 2, 30, this.t(isTouchMode() ? TEXTS.touch.tapToSkip : TEXTS.ending.skip), {
         fontFamily: "Georgia, serif",
         fontSize: fontPx(16),
         color: "#8a7c60",
@@ -144,6 +148,7 @@ export class EndingScene extends Phaser.Scene {
 
     this.setupKeys();
     this.tapped = false;
+    this.finalMenu = undefined;
     this.input.on(Phaser.Input.Events.POINTER_DOWN, () => {
       this.tapped = true;
     });
@@ -185,6 +190,11 @@ export class EndingScene extends Phaser.Scene {
     };
   }
 
+  /** Altura do "FIM" (sobe um pouco no toque, para caber os botões). */
+  private get finalTitleY(): number {
+    return this.scale.height / 2 - (this.finalMenu ? 80 : 30);
+  }
+
   private layout(): void {
     const { width, height } = this.scale;
 
@@ -193,8 +203,9 @@ export class EndingScene extends Phaser.Scene {
       .setPosition(width / 2, height / 2)
       .setWordWrapWidth(Math.min(760, width - 80));
     this.credits.setX(width / 2);
-    this.finalTitle.setPosition(width / 2, height / 2 - 30);
+    this.finalTitle.setPosition(width / 2, this.finalTitleY);
     this.hint.setPosition(width / 2, this.phase === "final" ? height - 36 : 30);
+    this.finalMenu?.setPosition(width / 2, height - 84);
   }
 
   // ---------------------------------------------------------------------------
@@ -337,6 +348,10 @@ export class EndingScene extends Phaser.Scene {
       .setColor("#f0dfac")
       .setY(this.scale.height - 36);
 
+    if (isTouchMode()) {
+      this.createFinalMenu();
+    }
+
     this.finalTitle.setScale(0.6);
     this.tweens.add({
       targets: this.finalTitle,
@@ -350,7 +365,7 @@ export class EndingScene extends Phaser.Scene {
     const unlocked = this.add
       .text(
         this.scale.width / 2,
-        this.scale.height / 2 + 40,
+        this.finalTitleY + 70,
         this.t(TEXTS.ending.newGamePlusUnlocked),
         {
           fontFamily: "Georgia, serif",
@@ -371,6 +386,27 @@ export class EndingScene extends Phaser.Scene {
     });
   }
 
+  /**
+   * No celular, "Continuar explorando" e "Tela inicial" são opções de tocar.
+   * Só valem depois de um instante: o toque que pulou os créditos não conta.
+   */
+  private createFinalMenu(): void {
+    const menu = new Menu(this, 44);
+    const options = TEXTS.endScreen.buttons;
+
+    menu.enabled = false;
+    menu.setOptions([
+      { label: () => this.t(options.keepExploring), onSelect: () => this.continueExploring() },
+      { label: () => this.t(options.title), onSelect: () => this.goToTitle() },
+    ]);
+    this.finalMenu = menu;
+    this.hint.setVisible(false);
+    this.layout();
+    this.time.delayedCall(700, () => {
+      menu.enabled = true;
+    });
+  }
+
   /** Enter no fim: fecha o final e o jogo continua, em paz. */
   private continueExploring(): void {
     this.leaving = true;
@@ -383,6 +419,10 @@ export class EndingScene extends Phaser.Scene {
 
   /** Esc no fim: volta para a tela inicial. */
   private goToTitle(): void {
+    if (this.leaving) {
+      return;
+    }
+
     this.leaving = true;
     audio.play("shrine");
 
@@ -401,9 +441,10 @@ export class EndingScene extends Phaser.Scene {
       return;
     }
 
+    // Com os botões do fim na tela, tocar fora deles não faz nada.
+    const tapped = this.tapped && !this.finalMenu;
     const advance =
-      this.keys.advance.some((key) => Phaser.Input.Keyboard.JustDown(key)) ||
-      this.tapped;
+      this.keys.advance.some((key) => Phaser.Input.Keyboard.JustDown(key)) || tapped;
 
     this.tapped = false;
 

@@ -21,6 +21,7 @@
 
 import Phaser from "phaser";
 import { PLAYER_STATS, POTION_STATS } from "../config";
+import { isTouchMode } from "../ui/touchControls";
 import { TEXTS, type Localized } from "../i18n/texts";
 import { audio } from "../audio/engine";
 import { progress, saveProgress } from "../systems/progress";
@@ -226,6 +227,8 @@ export class EquipmentScene extends Phaser.Scene {
 
   private layoutData: BagLayout = {};
   private held: Held | null = null;
+  /** Toque: item já tocado uma vez (o próximo toque nele equipa / tira). */
+  private tappedItem: ItemId | null = null;
   private hover: Hit | null = null;
   /** Onde o tooltip aparece quando o teclado escolhe (null = junto do mouse). */
   private tipAnchor: { x: number; y: number } | null = null;
@@ -274,6 +277,7 @@ export class EquipmentScene extends Phaser.Scene {
     this.leaving = false;
     this.crispTexts = [];
     this.held = null;
+    this.tappedItem = null;
     this.hover = null;
     this.tipAnchor = null;
     this.pointerFrame = { x: 9999, y: 9999 };
@@ -353,7 +357,7 @@ export class EquipmentScene extends Phaser.Scene {
       entry.stroke ??= text.style.strokeThickness;
 
       text
-        .setFontSize(`${Math.max(8, Math.round(entry.fontSize * scale))}px`)
+        .setFontSize(`${Math.max(isTouchMode() ? 9 : 8, Math.round(entry.fontSize * scale))}px`)
         .setStroke(text.style.stroke, Math.round(entry.stroke * scale))
         .setScale(1 / scale);
 
@@ -459,7 +463,7 @@ export class EquipmentScene extends Phaser.Scene {
 
     this.text(0, -224, this.t(TEXTS.equipment.title), 24, TEXT_COLORS.title, true).setOrigin(0.5);
 
-    this.text(0, 230, this.t(TEXTS.equipment.hint), 12, TEXT_COLORS.label)
+    this.text(0, 230, this.t(isTouchMode() ? TEXTS.touch.equipmentHint : TEXTS.equipment.hint), isTouchMode() ? 16 : 12, TEXT_COLORS.label)
       .setOrigin(0.5)
       .setStroke("#000000", 0);
   }
@@ -656,7 +660,7 @@ export class EquipmentScene extends Phaser.Scene {
         lines: [],
         description: this.t(equipment.flask.heal(getHeroStats().potionHeal)),
         note: this.t(equipment.flask.charges(progress.potions, POTION_STATS.max)),
-        hint: used ? this.t(equipment.flask.use) : undefined,
+        hint: used ? this.t(isTouchMode() ? TEXTS.touch.useFlask : equipment.flask.use) : undefined,
       };
     }
 
@@ -710,7 +714,9 @@ export class EquipmentScene extends Phaser.Scene {
       lines: this.statLinesFor(itemSlot, id, inBag ? equippedHere : null, inBag),
       description: this.t(TEXTS.items[id].description),
       note: replaces,
-      hint: inBag
+      hint: isTouchMode()
+        ? this.t(inBag ? TEXTS.touch.tapEquip : TEXTS.touch.tapRemove)
+        : inBag
         ? `${this.t(equipment.tip.pickUp)}  •  ${this.t(equipment.tip.equip)}`
         : `${this.t(equipment.tip.pickUp)}  •  ${this.t(equipment.tip.remove)}`,
     };
@@ -1038,16 +1044,44 @@ export class EquipmentScene extends Phaser.Scene {
 
     held.pressing = false;
 
+    const frame = this.toFrame(pointer);
+
     // Foi um clique (não arrastou): o item continua preso ao cursor.
     if (!held.dragged) {
+      // No toque não há cursor: o 1º toque mostra o item, o 2º equipa / tira.
+      if (pointer.wasTouch) {
+        this.tapItem(held.id, frame);
+      }
+
       return;
     }
 
-    const frame = this.toFrame(pointer);
+    this.tappedItem = null;
 
     // Arrastou e soltou: se não der para largar ali, volta para onde estava.
     if (!this.tryDrop(this.hitAt(frame.x, frame.y), frame)) {
       this.cancelHold();
+    } else if (pointer.wasTouch && this.held) {
+      // Trocou de lugar com outro item: no toque ele não fica "preso" ao dedo.
+      this.cancelHold();
+    }
+  }
+
+  /** Toque curto num item: devolve ao lugar e mostra; de novo, equipa ou tira. */
+  private tapItem(id: ItemId, frame: { x: number; y: number }): void {
+    this.cancelHold();
+
+    if (this.tappedItem !== id) {
+      this.tappedItem = id;
+      return;
+    }
+
+    this.tappedItem = null;
+
+    const hit = this.hitAt(frame.x, frame.y);
+
+    if (hit) {
+      this.quickAction(hit);
     }
   }
 
@@ -1067,6 +1101,7 @@ export class EquipmentScene extends Phaser.Scene {
     const id = this.itemAtHit(hit);
 
     if (!hit || !id) {
+      this.tappedItem = null;
       return;
     }
 

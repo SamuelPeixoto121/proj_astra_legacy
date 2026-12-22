@@ -27,6 +27,7 @@ import {
   type LeaderboardFailure,
 } from "../systems/leaderboard";
 import { Menu, type MenuOption } from "../ui/Menu";
+import { isTouchMode } from "../ui/touchControls";
 import { NameInput } from "../ui/NameInput";
 import { LeaderboardPanel } from "../ui/LeaderboardPanel";
 import { announceAchievement } from "../ui/achievementToast";
@@ -200,6 +201,25 @@ export class ArenaResultScene extends Phaser.Scene {
     const top = Math.round(height * 0.18);
 
     this.overlay.setSize(width, height);
+    this.leaderboardPanel.layout();
+    this.hint.setPosition(centerX, height - 30).setVisible(!isTouchMode());
+
+    if (height < 460) {
+      // Tela baixa (celular deitado): título no alto, resultado à esquerda, menu à direita.
+      const x = width * 0.3;
+      const y = Math.round(height * 0.18);
+      const count = Math.max(1, this.menu.optionCount);
+
+      this.title.setPosition(centerX, Math.round(height * 0.12));
+      this.summary.setPosition(x, y + at(52));
+      this.timeText.setPosition(x, y + at(84));
+      this.record.setPosition(x, y + at(118));
+      this.status.setPosition(x, y + at(158)).setWordWrapWidth(width * 0.5);
+      this.nameInput?.setPosition(x, y + at(178), Math.min(at(NAME_INPUT_WIDTH), width * 0.5));
+      this.menu.setPosition(width * 0.76, height * 0.58 - ((count - 1) * 46) / 2);
+      return;
+    }
+
     this.title.setPosition(centerX, top);
     this.summary.setPosition(centerX, top + at(60));
     this.timeText.setPosition(centerX, top + at(96));
@@ -207,8 +227,6 @@ export class ArenaResultScene extends Phaser.Scene {
     this.status.setPosition(centerX, top + at(172));
     this.nameInput?.setPosition(centerX, top + at(194), at(NAME_INPUT_WIDTH));
     this.menu.setPosition(centerX, top + at(this.nameInput ? 266 : 216));
-    this.hint.setPosition(centerX, height - 30);
-    this.leaderboardPanel.layout();
   }
 
   // ---------------------------------------------------------------------------

@@ -21,6 +21,7 @@ import {
 } from "../systems/progress";
 import { Menu, type MenuOption } from "../ui/Menu";
 import { createTitleBackdrop, type TitleBackdrop } from "../ui/titleBackdrop";
+import { isTouchMode } from "../ui/touchControls";
 import { OptionsPanel } from "../ui/OptionsPanel";
 import {
   fontPx,
@@ -354,7 +355,7 @@ export class TitleScene extends Phaser.Scene {
         label: () =>
           this.t(
             this.confirming === "newGamePlus"
-              ? TEXTS.title.confirmNewGamePlus
+              ? (isTouchMode() ? TEXTS.touch : TEXTS.title).confirmNewGamePlus
               : TEXTS.title.newGamePlus(this.nextNewGamePlus),
           ),
         color: () =>
@@ -376,7 +377,7 @@ export class TitleScene extends Phaser.Scene {
         label: () =>
           this.t(
             this.confirming === "newGame"
-              ? TEXTS.title.confirmNewGame
+              ? (isTouchMode() ? TEXTS.touch : TEXTS.title).confirmNewGame
               : TEXTS.title.newGame,
           ),
         color: () =>

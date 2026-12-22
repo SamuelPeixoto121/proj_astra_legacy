@@ -93,10 +93,12 @@ export class NameInput {
   /** Posição em coordenadas do jogo (x = centro, y = topo). */
   setPosition(centerX: number, top: number, width: number): void {
     const canvas = this.scene.game.canvas;
+    // Em tablets o jogo é ampliado (main.ts): o campo acompanha.
+    const zoom = this.scene.scale.zoom;
 
-    this.element.style.width = `${Math.round(width)}px`;
-    this.element.style.left = `${Math.round(canvas.offsetLeft + centerX - width / 2)}px`;
-    this.element.style.top = `${Math.round(canvas.offsetTop + top)}px`;
+    this.element.style.width = `${Math.round(width * zoom)}px`;
+    this.element.style.left = `${Math.round(canvas.offsetLeft + (centerX - width / 2) * zoom)}px`;
+    this.element.style.top = `${Math.round(canvas.offsetTop + top * zoom)}px`;
   }
 
   focus(): void {

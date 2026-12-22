@@ -14,6 +14,7 @@ import { audio } from "../audio/engine";
 import { progress } from "../systems/progress";
 import { isArenaActive } from "../systems/arena";
 import { Menu } from "../ui/Menu";
+import { isTouchMode } from "../ui/touchControls";
 import { OptionsPanel } from "../ui/OptionsPanel";
 import { fontPx } from "../systems/preferences";
 import { AchievementsPanel } from "../ui/AchievementsPanel";
@@ -168,6 +169,8 @@ export class PauseScene extends Phaser.Scene {
         this.isPanelOpen() ? TEXTS.title.panelHint : TEXTS.pause.hint,
       ),
     );
+    // No celular não há teclas para explicar.
+    this.hint.setVisible(!isTouchMode());
 
     this.menu.refresh();
 

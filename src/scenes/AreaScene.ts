@@ -51,6 +51,7 @@ import { drawBossHealthBar, showBossUi, type Boss } from "../systems/bosses";
 import { addDeflects, type AchievementId } from "../systems/achievements";
 import { announceAchievement } from "../ui/achievementToast";
 import { TouchControls, isTouchMode, type TouchAction } from "../ui/touchControls";
+import { touchHint } from "../ui/touchHint";
 import { isShortcut } from "../utils/keys";
 import {
   formatRunTime,
@@ -289,6 +290,9 @@ export abstract class AreaScene extends Phaser.Scene {
   private arenaBossDown = false;
 
   private dialogueOpen = false;
+  /** Toque na tela com o diálogo aberto (vale como a tecla E). */
+  private dialogueTapped = false;
+  private dialogueOpenedAt = 0;
   private dialogueSource?: DialogueSource;
   private onDialogueClose?: () => void;
   private dialogueLines: string[] = [];
@@ -407,6 +411,12 @@ export abstract class AreaScene extends Phaser.Scene {
 
     this.createInterface();
     this.touch = new TouchControls(this);
+    this.input.on(Phaser.Input.Events.POINTER_DOWN, () => {
+      // Os primeiros instantes não contam: o dedo ainda pode estar lutando.
+      if (this.dialogueOpen && isTouchMode() && this.time.now - this.dialogueOpenedAt > 300) {
+        this.dialogueTapped = true;
+      }
+    });
     this.applyTextSize();
     this.createInput();
     this.setupPhysics(obstacles);
@@ -642,7 +652,7 @@ export abstract class AreaScene extends Phaser.Scene {
 
   private handleResize(gameSize: Phaser.Structs.Size): void {
     this.cameras.main.setSize(gameSize.width, gameSize.height);
-    this.statusText.setX(gameSize.width / 2);
+    this.statusText.setPosition(gameSize.width / 2, this.statusY);
 
     this.placeDialogue();
 
@@ -656,9 +666,14 @@ export abstract class AreaScene extends Phaser.Scene {
   // Interface (HUD, missão e diálogo)
   // ---------------------------------------------------------------------------
 
+  /** Altura dos avisos: em tela estreita (celular), abaixo da vida e das poções. */
+  private get statusY(): number {
+    return this.scale.width < 900 ? 52 : 18;
+  }
+
   private createInterface(): void {
     // Avisos curtos no topo da tela, que somem sozinhos (ver ui/toastText).
-    this.statusText = new ToastText(this, this.scale.width / 2, 18, {
+    this.statusText = new ToastText(this, this.scale.width / 2, this.statusY, {
       fontFamily: "Georgia, serif",
       fontSize: "14px",
       color: "#e9dfbf",
@@ -836,7 +851,7 @@ export abstract class AreaScene extends Phaser.Scene {
 
   /** Mostra a dica de interação (ex.: "E • Conversar") num ponto do mapa. */
   protected showInteractionHint(text: string, x: number, y: number): void {
-    this.interactionHint.setText(text).setPosition(x, y).setVisible(true);
+    this.interactionHint.setText(touchHint(text)).setPosition(x, y).setVisible(true);
   }
 
   protected hideInteractionHint(): void {
@@ -889,6 +904,10 @@ export abstract class AreaScene extends Phaser.Scene {
     const { name, lines } = source();
 
     this.dialogueOpen = true;
+    this.dialogueTapped = false;
+    this.dialogueOpenedAt = this.time.now;
+    // No celular os botões cobririam o texto: somem, e tocar na tela continua.
+    this.touch.setHidden(true);
     this.dialogueSource = source;
     this.onDialogueClose = onClose;
     this.dialogueLines = lines;
@@ -907,7 +926,9 @@ export abstract class AreaScene extends Phaser.Scene {
 
   private showCurrentDialogue(): void {
     this.dialogueText.setText(this.dialogueLines[this.dialogueIndex] ?? "");
-    this.dialogueHint.setText(this.t(TEXTS.hints.continue));
+    this.dialogueHint.setText(
+      this.t(isTouchMode() ? TEXTS.touch.tapToContinue : TEXTS.hints.continue),
+    );
   }
 
   private advanceDialogue(): void {
@@ -924,6 +945,7 @@ export abstract class AreaScene extends Phaser.Scene {
 
   private closeDialogue(): void {
     this.dialogueOpen = false;
+    this.touch.setHidden(false);
 
     this.dialoguePanel.setVisible(false);
     this.dialogueName.setVisible(false);
@@ -2212,11 +2234,18 @@ export abstract class AreaScene extends Phaser.Scene {
       this.toggleLanguage();
     }
 
+    // Cenas e diálogos ocupam a tela: os botões de toque somem enquanto duram.
+    this.touch.setHidden(this.dialogueOpen || this.data.get("cutscene") === true);
+
     if (this.dialogueOpen) {
       this.getPhysicsBody(this.player).setVelocity(0, 0);
       animatePlayerWalk(this.player, false, this.time.now);
 
-      if (this.justPressedInteract()) {
+      const tapped = this.dialogueTapped;
+
+      this.dialogueTapped = false;
+
+      if (this.justPressedInteract() || tapped) {
         this.advanceDialogue();
       }
 
@@ -2333,8 +2362,9 @@ export abstract class AreaScene extends Phaser.Scene {
       updatePlayerDirection(this.player, x, y);
     }
 
-    // Shift segurado: corre (não vale defendendo nem parado).
-    const sprinting = moving && this.sprintKey.isDown && !this.isGuarding();
+    // Shift segurado (ou botão Correr ligado no toque): corre (não vale defendendo nem parado).
+    const sprinting =
+      moving && (this.sprintKey.isDown || this.touch.sprinting) && !this.isGuarding();
     // Defendendo, o herói anda mais devagar.
     const speed =
       getHeroStats().speed *

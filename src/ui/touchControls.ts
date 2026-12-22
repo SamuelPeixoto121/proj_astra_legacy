@@ -24,6 +24,7 @@ export type TouchAction =
   | "roll"
   | "potion"
   | "interact"
+  | "sprint"
   | "inventory"
   | "pause";
 
@@ -60,6 +61,7 @@ const BUTTONS: readonly ButtonSpec[] = [
   { action: "roll", label: TEXTS.touch.roll, radius: 32, right: 178, bottom: 62 },
   { action: "potion", label: TEXTS.touch.potion, radius: 30, right: 168, bottom: 156 },
   { action: "interact", label: TEXTS.touch.interact, radius: 30, right: 74, bottom: 196 },
+  { action: "sprint", label: TEXTS.touch.sprint, radius: 28, right: 256, bottom: 112 },
   { action: "pause", label: TEXTS.touch.pause, radius: 24, right: 40, top: 40 },
   { action: "inventory", label: TEXTS.touch.inventory, radius: 24, right: 100, top: 40 },
 ];
@@ -78,6 +80,9 @@ const coarsePointer =
 
 /** Tela de toque? (vale para todas as cenas e muda com o uso). */
 let touchMode = coarsePointer?.matches ?? false;
+
+/** Botão Correr ligado? (um toque liga, outro desliga; vale entre as áreas). */
+let sprintOn = false;
 
 /** Controles abertos agora (para avisar quando o tipo de tela muda). */
 const activeControls = new Set<TouchControls>();
@@ -112,6 +117,8 @@ export class TouchControls {
 
   /** Escondidos (por exemplo, na tela de derrota, que tem botões próprios). */
   private hidden = false;
+  /** A cena está pausada por baixo de um menu (os botões não valem nada ali). */
+  private paused = false;
   /** Dedo que está no joystick (null = nenhum). */
   private joystickPointer: number | null = null;
   private vector = { x: 0, y: 0 };
@@ -139,7 +146,8 @@ export class TouchControls {
     activeControls.add(this);
     scene.scale.on("resize", this.layout, this);
     // Pausada (menu, bolsa), a cena não ouve o dedo sair: solta o joystick.
-    scene.events.on(Phaser.Scenes.Events.PAUSE, this.releaseJoystick, this);
+    scene.events.on(Phaser.Scenes.Events.PAUSE, this.onScenePause, this);
+    scene.events.on(Phaser.Scenes.Events.RESUME, this.onSceneResume, this);
 
     scene.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       scene.input.off(Phaser.Input.Events.POINTER_DOWN, this.onPointerDown, this);
@@ -148,7 +156,8 @@ export class TouchControls {
       scene.input.keyboard?.off("keydown", this.onKeyDown, this);
       activeControls.delete(this);
       scene.scale.off("resize", this.layout, this);
-      scene.events.off(Phaser.Scenes.Events.PAUSE, this.releaseJoystick, this);
+      scene.events.off(Phaser.Scenes.Events.PAUSE, this.onScenePause, this);
+      scene.events.off(Phaser.Scenes.Events.RESUME, this.onSceneResume, this);
     });
 
     this.layout();
@@ -163,6 +172,11 @@ export class TouchControls {
     return snapToEightDirections(this.vector.x, this.vector.y, JOYSTICK.deadZone);
   }
 
+  /** Botão Correr ligado (só vale no modo toque). */
+  get sprinting(): boolean {
+    return touchMode && sprintOn;
+  }
+
   /** true uma vez para cada toque no botão (como JustDown do teclado). */
   consume(action: TouchAction): boolean {
     return this.pressed.delete(action);
@@ -170,6 +184,10 @@ export class TouchControls {
 
   /** Esconde (ou mostra) o joystick e os botões; ao esconder, descarta toques guardados. */
   setHidden(hidden: boolean): void {
+    if (this.hidden === hidden) {
+      return;
+    }
+
     this.hidden = hidden;
 
     if (hidden) {
@@ -197,6 +215,31 @@ export class TouchControls {
 
   // ---------------------------------------------------------------------------
 
+  private get visible(): boolean {
+    return touchMode && !this.hidden && !this.paused;
+  }
+
+  /** Menu ou bolsa por cima: esconde tudo e solta o joystick. */
+  private onScenePause(): void {
+    this.paused = true;
+    this.releaseJoystick();
+    this.updateVisibility();
+  }
+
+  private onSceneResume(): void {
+    this.paused = false;
+    this.pressed.clear();
+    this.updateVisibility();
+  }
+
+  /** Cor normal do botão (Correr fica dourado enquanto está ligado). */
+  private restFill({ spec, circle, label }: Button): void {
+    const on = spec.action === "sprint" && sprintOn;
+
+    circle.setFillStyle(on ? COLOR_LINE : COLOR_FILL, on ? 0.9 : 0.55);
+    label.setColor(on ? "#1a140a" : "#f0dfac");
+  }
+
   private createButton(spec: ButtonSpec): Button {
     const circle = this.scene.add
       .circle(0, 0, spec.radius, COLOR_FILL, 0.55)
@@ -216,17 +259,27 @@ export class TouchControls {
       .setScrollFactor(0)
       .setDepth(DEPTH + 1);
 
+    const button: Button = { spec, circle, label };
+
     circle.on(Phaser.Input.Events.GAMEOBJECT_POINTER_DOWN, () => {
       if (!touchMode || this.hidden) {
         return;
       }
 
+      if (spec.action === "sprint") {
+        sprintOn = !sprintOn;
+        this.restFill(button);
+        return;
+      }
+
       this.pressed.add(spec.action);
       circle.setFillStyle(COLOR_LINE, 0.6);
-      this.scene.time.delayedCall(120, () => circle.setFillStyle(COLOR_FILL, 0.55));
+      this.scene.time.delayedCall(120, () => this.restFill(button));
     });
 
-    return { spec, circle, label };
+    this.restFill(button);
+
+    return button;
   }
 
   /** Posiciona os botões nos cantos e esconde o joystick. */
@@ -246,11 +299,11 @@ export class TouchControls {
 
   private updateVisibility(): void {
     for (const { circle, label } of this.buttons) {
-      circle.setVisible(touchMode && !this.hidden);
-      label.setVisible(touchMode && !this.hidden);
+      circle.setVisible(this.visible);
+      label.setVisible(this.visible);
     }
 
-    if (!touchMode || this.joystickPointer === null) {
+    if (!this.visible || this.joystickPointer === null) {
       this.releaseJoystick();
     }
   }
@@ -309,8 +362,8 @@ export class TouchControls {
 
     this.joystickPointer = null;
     this.vector = { x: 0, y: 0 };
-    this.base.setPosition(x, y).setAlpha(JOYSTICK.restAlpha).setVisible(touchMode && !this.hidden);
-    this.knob.setPosition(x, y).setAlpha(JOYSTICK.restAlpha).setVisible(touchMode && !this.hidden);
+    this.base.setPosition(x, y).setAlpha(JOYSTICK.restAlpha).setVisible(this.visible);
+    this.knob.setPosition(x, y).setAlpha(JOYSTICK.restAlpha).setVisible(this.visible);
   }
 
   /** Tecla de jogo apertada: volta ao modo teclado (os botões somem). */
