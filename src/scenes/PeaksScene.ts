@@ -18,7 +18,8 @@
 //    reta. Depois da investida fica tonto: é a hora de atacar. Com 25% da
 //    vida ele enlouquece e ataca mais rápido.
 
-import { createForestLighting, GLOW_TEXTURE, type ForestLight } from "../world/forestLighting";
+import { isWorldAtPeace, peacefulTint } from "../systems/peace";
+import { PEACE_VIGNETTE, createForestLighting, GLOW_TEXTURE, type ForestLight } from "../world/forestLighting";
 import type { HeroAmbience } from "../world/heroGrounding";
 import type Phaser from "phaser";
 import {
@@ -427,7 +428,7 @@ export class PeaksScene extends AreaScene {
           x: { min: -200, max: 2600 },
           y: -30,
           lifespan: 5000,
-          speedX: { min: -190, max: -60 },
+          speedX: isWorldAtPeace() ? { min: -50, max: 10 } : { min: -190, max: -60 },
           speedY: vy,
           scale,
           alpha: { start: alpha.max, end: alpha.min * 0.4 },
@@ -437,10 +438,16 @@ export class PeaksScene extends AreaScene {
         })
         .setScrollFactor(0)
         .setDepth(2760);
+    // Em paz, só flocos pequenos e poucos.
+    const peace = isWorldAtPeace();
     const snow = [
-      flakes({ min: 0.04, max: 0.09 }, { min: 0.5, max: 0.8 }, { min: 110, max: 200 }, 18),
-      flakes({ min: 0.1, max: 0.2 }, { min: 0.3, max: 0.5 }, { min: 240, max: 360 }, 90),
-      flakes({ min: 0.28, max: 0.45 }, { min: 0.15, max: 0.3 }, { min: 420, max: 620 }, 420),
+      flakes({ min: 0.04, max: 0.09 }, { min: 0.5, max: 0.8 }, { min: 110, max: 200 }, peace ? 90 : 18),
+      ...(peace
+        ? []
+        : [
+            flakes({ min: 0.1, max: 0.2 }, { min: 0.3, max: 0.5 }, { min: 240, max: 360 }, 90),
+            flakes({ min: 0.28, max: 0.45 }, { min: 0.15, max: 0.3 }, { min: 420, max: 620 }, 420),
+          ]),
     ];
 
     this.nightFx = { tint, vignette, snow };
@@ -451,9 +458,9 @@ export class PeaksScene extends AreaScene {
     const k = indoors ? 0 : 1;
     const { tint, vignette, snow } = this.nightFx;
 
-    tint.setFillStyle(this.village?.isInside() ? HOUSE_TINT : NIGHT_TINT);
+    tint.setFillStyle(this.village?.isInside() ? HOUSE_TINT : peacefulTint(NIGHT_TINT));
     tint.setVisible(!this.tower?.isInside());
-    vignette.setAlpha(1);
+    vignette.setAlpha(isWorldAtPeace() ? PEACE_VIGNETTE : 1);
     snow.forEach((e) => e.setVisible(!!k));
   }
 

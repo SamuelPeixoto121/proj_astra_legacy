@@ -21,6 +21,7 @@ import {
   type HealingRegion,
   type RegionHealing,
 } from "../world/regionHealing";
+import { createVillageNight, type VillageNight } from "../world/villageNight";
 import { playVillageReturn, type VillageReturn } from "../world/villageReturn";
 import { ENDING_SCENE_KEY, TITLE_SCENE_KEY } from "./areas";
 
@@ -52,6 +53,8 @@ export interface EndingSceneData {
 /** Tempos (ms) de cada parágrafo do desfecho e dos créditos. */
 const PARAGRAPH = { fade: 900, hold: 4200 } as const;
 const CREDIT_LINE_HEIGHT = 46;
+/** Largura (px) da linha mais comprida; em tela estreita, tudo encolhe. */
+const CREDIT_WIDTH = 440;
 /** Quanto tempo (ms) cada linha leva para subir a altura de uma linha. */
 const CREDIT_SPEED = 900;
 
@@ -73,6 +76,8 @@ export class EndingScene extends Phaser.Scene {
   private paragraphIndex = 0;
   private healing?: RegionHealing;
   private village?: VillageReturn;
+  /** Fundo dos créditos e do "FIM". */
+  private night?: VillageNight;
   /** Toque/clique na tela desde o último quadro (vale como Enter). */
   private tapped = false;
   private paragraphTimer?: Phaser.Time.TimerEvent;
@@ -105,12 +110,14 @@ export class EndingScene extends Phaser.Scene {
     this.paragraphIndex = 0;
     this.healing = undefined;
     this.village = undefined;
+    this.night = undefined;
 
     const { width, height } = this.scale;
 
     this.overlay = this.add
       .rectangle(0, 0, width, height, 0x07060a, 1)
       .setOrigin(0, 0)
+      .setDepth(-2)
       .setAlpha(0);
 
     this.paragraph = this.add
@@ -125,7 +132,7 @@ export class EndingScene extends Phaser.Scene {
       .setOrigin(0.5)
       .setAlpha(0);
 
-    this.credits = this.add.container(width / 2, height + 40);
+    this.credits = this.add.container(width / 2, height + 40).setDepth(4);
 
     this.finalTitle = this.add
       .text(width / 2, height / 2 - 30, this.t(TEXTS.ending.thanks), {
@@ -137,7 +144,8 @@ export class EndingScene extends Phaser.Scene {
         strokeThickness: 6,
       })
       .setOrigin(0.5)
-      .setAlpha(0);
+      .setAlpha(0)
+      .setDepth(4);
 
     // A dica fica no topo enquanto os créditos sobem (para não ficar por
     // baixo deles); no fim, as opções vão para baixo.
@@ -195,9 +203,20 @@ export class EndingScene extends Phaser.Scene {
     };
   }
 
-  /** Altura do "FIM" (sobe um pouco no toque, para caber os botões). */
+  /** Altura do "FIM": no céu estrelado, acima dos telhados. */
   private get finalTitleY(): number {
-    return this.scale.height / 2 - (this.finalMenu ? 80 : 30);
+    return Math.round(this.scale.height * 0.28);
+  }
+
+  /** Os créditos sobem na coluna da direita, ao lado da fogueira. */
+  private layoutCredits(): void {
+    const column = this.night?.creditsColumn();
+
+    if (!column) {
+      return;
+    }
+
+    this.credits.setX(column.x).setScale(Math.min(1, column.width / CREDIT_WIDTH));
   }
 
   private layout(): void {
@@ -207,7 +226,8 @@ export class EndingScene extends Phaser.Scene {
     this.paragraph
       .setPosition(width / 2, height / 2)
       .setWordWrapWidth(Math.min(760, width - 80));
-    this.credits.setX(width / 2);
+    this.night?.layout();
+    this.layoutCredits();
     this.finalTitle.setPosition(width / 2, this.finalTitleY);
     this.hint.setPosition(width / 2, this.phase === "final" ? height - 36 : 30);
     this.finalMenu?.setPosition(width / 2, height - 84);
@@ -288,7 +308,7 @@ export class EndingScene extends Phaser.Scene {
   private setHintOverSky(sky: boolean): void {
     this.hint
       .setColor(sky ? "#f3ead0" : "#8a7c60")
-      .setStroke("#1d3a5c", sky ? 4 : 0);
+      .setStroke("#17243f", sky ? 4 : 0);
   }
 
   /** Esc no desfecho: pula direto para os créditos. */
@@ -329,6 +349,9 @@ export class EndingScene extends Phaser.Scene {
 
   private startCredits(): void {
     this.phase = "credits";
+    this.night = createVillageNight(this);
+    this.setHintOverSky(true);
+    this.layoutCredits();
 
     const lines = this.t(TEXTS.ending.credits);
 
@@ -376,23 +399,26 @@ export class EndingScene extends Phaser.Scene {
     this.phase = "final";
     this.creditsTween?.stop();
     this.credits.setVisible(false);
+    this.night?.showSky();
 
     audio.play("victory");
 
     this.hint
       .setText(this.t(TEXTS.ending.options))
       .setColor("#f0dfac")
+      .setStroke("#0c0a18", 5)
       .setY(this.scale.height - 36);
 
     if (isTouchMode()) {
       this.createFinalMenu();
     }
 
-    this.finalTitle.setScale(0.6);
+    this.finalTitle.setScale(0.6).setY(this.finalTitleY);
     this.tweens.add({
       targets: this.finalTitle,
       alpha: 1,
       scale: 1,
+      delay: 900,
       duration: 900,
       ease: "Back.Out",
     });
@@ -412,12 +438,13 @@ export class EndingScene extends Phaser.Scene {
         },
       )
       .setOrigin(0.5)
-      .setAlpha(0);
+      .setAlpha(0)
+      .setDepth(4);
 
     this.tweens.add({
       targets: unlocked,
       alpha: 1,
-      delay: 700,
+      delay: 1700,
       duration: 800,
     });
   }

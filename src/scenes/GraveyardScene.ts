@@ -20,6 +20,7 @@
 // - salto: se o herói se afasta, ele salta até onde o herói está.
 // Com metade da vida fica furioso: avisos mais curtos.
 
+import { isWorldAtPeace } from "../systems/peace";
 import type { HeroAmbience } from "../world/heroGrounding";
 import Phaser from "phaser";
 import {
@@ -85,6 +86,7 @@ import {
 } from "../effects/combatEffects";
 import { audio } from "../audio/engine";
 import { AREA_SCENE_KEYS } from "./areas";
+import { createDaylight } from "../world/daylight";
 import { AreaScene } from "./AreaScene";
 import type { GroundSurface } from "../world/footsteps";
 
@@ -176,6 +178,7 @@ export class GraveyardScene extends AreaScene {
     this.arenaGlow = arenaGlow;
     this.shadowHintShown = false;
     this.arenaLit = false;
+    createDaylight(this, 0x988ca0);
     // Depois que Ignis é derrotado, a sombra dele não passa mais.
     this.ignisShadow = scheduleIgnisShadow(this, () => !reachedStage("complete"));
 
@@ -231,7 +234,9 @@ export class GraveyardScene extends AreaScene {
   }
 
   protected createActors(): void {
-    const spectres = GRAVEYARD_SPECTRE_SPAWNS.map(({ x, y }) =>
+    // Em paz, os espíritos inquietos enfim descansaram.
+    const spawns = isWorldAtPeace() ? [] : GRAVEYARD_SPECTRE_SPAWNS;
+    const spectres = spawns.map(({ x, y }) =>
       spawnEnemy(this, "spectre", x, y),
     );
 
@@ -425,11 +430,14 @@ export class GraveyardScene extends AreaScene {
   private getTargetDarkness(): number {
     const litFraction = this.litTorches.size / GRAVEYARD_TORCHES.length;
 
-    return Phaser.Math.Linear(
+    const darkness = Phaser.Math.Linear(
       DARKNESS_NO_TORCHES,
       DARKNESS_ALL_TORCHES,
       litFraction,
     );
+
+    // Em paz, o cemitério é só um lugar quieto ao entardecer.
+    return isWorldAtPeace() ? darkness * 0.35 : darkness;
   }
 
   private updateDarkness(): void {

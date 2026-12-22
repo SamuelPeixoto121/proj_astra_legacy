@@ -7,6 +7,7 @@
 // - o rio e os lagos são gelo: o herói escorrega (isOnIce);
 // - neve caindo e uma nevasca que embranquece as bordas da tela.
 
+import { isWorldAtPeace } from "../systems/peace";
 import Phaser from "phaser";
 import { PEAKS_HEIGHT, PEAKS_WIDTH } from "../config";
 import { FEET_DEPTH_OFFSET, PIXEL_SCALE } from "../sprites/pixelSprites";
@@ -47,7 +48,8 @@ export function createPeaksWorld(scene: Phaser.Scene): PeaksWorld {
   obstacles.push(...createSummitCliff(scene));
   const sign = createSign(scene);
 
-  const weather = [createSnowfall(scene), createBlizzard(scene)];
+  // Com o mundo em paz a nevasca acabou: só cai uma neve leve.
+  const weather = isWorldAtPeace() ? [] : [createSnowfall(scene), createBlizzard(scene)];
 
   return { obstacles, sign, weather };
 }

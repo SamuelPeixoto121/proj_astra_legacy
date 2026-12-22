@@ -9,6 +9,7 @@
 // Vivas, Espíritos e lobos guardam as ruínas. A sombra de Ignis cruza o céu
 // de tempos em tempos.
 
+import { isWorldAtPeace } from "../systems/peace";
 import type Phaser from "phaser";
 import {
   CITADEL_AMBUSH,
@@ -33,6 +34,7 @@ import {
   type IgnisShadowSchedule,
 } from "../world/ignisShadow";
 import { AREA_SCENE_KEYS } from "./areas";
+import { createDaylight } from "../world/daylight";
 import { AreaScene } from "./AreaScene";
 import type { GroundSurface } from "../world/footsteps";
 
@@ -67,6 +69,7 @@ export class CitadelScene extends AreaScene {
     this.notes = notes;
     this.noteHintShown = false;
     this.ambushState = 0;
+    createDaylight(this, 0x7c7466);
     this.ambushEnemies = [];
     this.shadowHintShown = false;
     // Depois que Ignis é derrotado, a sombra dele não passa mais.
@@ -185,7 +188,7 @@ export class CitadelScene extends AreaScene {
    * sombras. Vencer todos limpa o pátio (o portão nunca fica trancado).
    */
   private updateAmbush(playerY: number): void {
-    if (this.ambushState === 0 && playerY < CITADEL_AMBUSH.triggerY) {
+    if (this.ambushState === 0 && !isWorldAtPeace() && playerY < CITADEL_AMBUSH.triggerY) {
       this.ambushState = 1;
       this.statusText.setText(this.t(TEXTS.chapter6.ambush));
 

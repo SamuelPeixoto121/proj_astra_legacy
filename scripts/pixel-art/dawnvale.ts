@@ -23,6 +23,60 @@ const dither = (x: number, y: number): number => (BAYER[(y & 3) * 4 + (x & 3)] +
 const SKY = ["#2f7fc4", "#4b9bd8", "#6fb6e6", "#9acff0", "#c6e2ee", "#f3e3c2", "#ffd79a", "#ffc27e"];
 const SUN = { x: 322, y: 100, r: 13 } as const;
 
+/** Noite dos créditos: azul fundo no alto e um resto de pôr do sol no horizonte. */
+const NIGHT_SKY = ["#10142e", "#171d40", "#222a56", "#343569", "#574478", "#8a5480", "#c46f74", "#ee9a68"];
+const MOON = { x: 172, y: 34, r: 11 } as const;
+
+function nightSky(c: PixelCanvas): void {
+  const rnd = seededRandom(404);
+  for (let y = 0; y < GROUND; y++) {
+    for (let x = 0; x < c.width; x++) {
+      const v = Math.min(NIGHT_SKY.length - 1.01, (y / GROUND) ** 1.7 * (NIGHT_SKY.length - 0.9));
+      const i = Math.floor(v);
+      c.set(x, y, NIGHT_SKY[Math.max(0, (v - i - 0.6) / 0.4) > dither(x, y) ? i + 1 : i]);
+    }
+  }
+  for (let i = 0; i < 190; i++) {
+    const x = Math.floor(rnd() * c.width), y = Math.floor(rnd() ** 1.4 * 92);
+    if (Math.hypot(x - MOON.x, y - MOON.y) < 20) continue;
+    c.set(x, y, rnd() < 0.3 ? "#ffffff" : rnd() < 0.5 ? "#aeb9e8" : "#7682b8");
+    if (rnd() < 0.07) for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) c.set(x + dx, y + dy, "#8f9bd0");
+  }
+  for (let y = MOON.y - 19; y <= MOON.y + 19; y++) {
+    for (let x = MOON.x - 19; x <= MOON.x + 19; x++) {
+      const d = Math.hypot(x - MOON.x, y - MOON.y);
+      if (d <= MOON.r) c.set(x, y, Math.hypot(x - MOON.x + 3, y - MOON.y + 3) <= MOON.r - 2 ? "#fffbe6" : "#e2dcc4");
+      else if (d <= 18 && 0.7 - (d - MOON.r) / 10 > dither(x, y)) c.set(x, y, "#4a5088");
+    }
+  }
+  for (const [x, y] of [[-4, -2], [3, 3], [-1, 5]]) ellipseAt(c, MOON.x + x, MOON.y + y, 2, 1.6, "#dcd5b8");
+}
+
+/** Onde fica a fogueira da noite dos créditos (a luz dela já vem no painel). */
+export const CAMPFIRE = { x: 238, y: 200 } as const;
+const WINDOW = new Set(["#ffd891", "#ffd890", "#ffc875"]);
+
+/** Escurece a vila para a noite; janelas acesas e a roda de luz da fogueira ficam. */
+function nightfall(c: PixelCanvas): void {
+  const sky = new PixelCanvas(c.width, c.height);
+  nightSky(sky);
+  for (let y = 0; y < c.height; y++) {
+    for (let x = 0; x < c.width; x++) {
+      const col = c.get(x, y);
+      if (!col) continue;
+      if (WINDOW.has(col)) { c.set(x, y, "#ffe08a"); continue; }
+      const n = parseInt(col.slice(1), 16);
+      const rgb = [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+      // Luz da fogueira em três degraus, com xadrez na passagem.
+      const d = Math.hypot((x - CAMPFIRE.x) / 1.5, (y - CAMPFIRE.y) * 1.15);
+      const lit = Math.max(0, Math.min(3, Math.floor((1 - d / 74) * 3.4 + dither(x, y)))) / 3;
+      const night = [0.34, 0.38, 0.62], fire = [1.02, 0.78, 0.55];
+      const out = rgb.map((v, i) => Math.round(Math.min(255, v * (night[i] + (fire[i] - night[i]) * lit))));
+      c.set(x, y, "#" + out.map((v) => v.toString(16).padStart(2, "0")).join(""));
+    }
+  }
+}
+
 function sky(c: PixelCanvas): void {
   for (let y = 0; y < GROUND; y++) {
     for (let x = 0; x < c.width; x++) {
@@ -168,9 +222,10 @@ function bunting(c: PixelCanvas, x0: number, y0: number, x1: number, y1: number,
   }
 }
 
-export function villagePlate(): PixelCanvas {
+export function villagePlate(night = false): PixelCanvas {
   const c = new PixelCanvas(PLATE.width, PLATE.height);
-  sky(c);
+  // À noite, a terra é pintada sozinha, escurecida e só então posta sobre o céu.
+  if (!night) sky(c);
   mountains(c, 134, 46, 5, "#a9b8dc", "#8c9cc8", "#dfe8f8");
   mountains(c, 138, 24, 19, "#7fa8b0", "#66909e");
   treeLine(c, 132, 8, ["#6fb069", "#4b8c5c"]);
@@ -200,7 +255,12 @@ export function villagePlate(): PixelCanvas {
   }
   bunting(c, 131, 126, 154, 122, 4);
   bunting(c, 228, 122, 353, 126, 9);
-  return c;
+  if (!night) return c;
+  nightfall(c);
+  const out = new PixelCanvas(PLATE.width, PLATE.height);
+  nightSky(out);
+  out.draw(c, 0, 0);
+  return out;
 }
 
 export function cloud(kind: number): PixelCanvas {
@@ -214,6 +274,57 @@ export function cloud(kind: number): PixelCanvas {
   for (const [x, y, r] of puffs) ellipseAt(c, x + 1, y - 2, r * 1.0, r * 0.6, "#ffffff");
   // Base reta, como nuvem de tempo bom.
   for (let y = 21; y < 26; y++) for (let x = 0; x < c.width; x++) c.data[y * c.width + x] = null;
+  return c;
+}
+
+/** Fogueira com pedras em volta (4 quadros). */
+export function campfireFrame(frame: number): PixelCanvas {
+  const c = new PixelCanvas(26, 30);
+  const flame = new PixelCanvas(26, 30);
+  const sway = [0, 1, 0, -1][frame], tall = [0, 2, 1, -1][frame];
+  for (let y = 0; y < 26; y++) {
+    const t = (25 - y) / (19 + tall); // 0 na base, 1 na ponta
+    if (t > 1) continue;
+    const half = 7.2 * (1 - t) ** 0.75 * (0.75 + 0.35 * Math.sin(t * 6 + frame * 1.6));
+    const mid = 13 + sway * t * 2.4 + Math.sin(t * 5 + frame * 1.5) * t * 1.4;
+    for (let x = 0; x < 26; x++) {
+      const d = Math.abs(x + 0.5 - mid) / Math.max(0.6, half);
+      if (d <= 1) flame.set(x, y, d < 0.35 && t < 0.5 ? "#fffbe0" : d < 0.65 && t < 0.72 ? P.amarelo : d < 0.86 ? P.ouro : P.laranjaVivo);
+    }
+  }
+  outline(flame, P.vermelho);
+  c.draw(flame, 0, 0);
+  for (let i = -7; i <= 7; i++) { rect(c, 13 + i, 25 + Math.round(i * 0.22), 1, 2, P.marromEscuro); rect(c, 13 + i, 25 - Math.round(i * 0.22), 1, 2, i % 3 ? P.marrom : P.vinho); }
+  for (const [x, y] of [[3, 25], [6, 27], [10, 28], [15, 28], [19, 27], [22, 25]]) { ellipseAt(c, x, y, 1.8, 1.3, P.cinza); c.set(x, y - 1, P.cinzaClaro); }
+  return c;
+}
+
+/** Estátua do herói na vila, depois do fim da história. */
+export function heroStatue(hero: PixelCanvas): PixelCanvas {
+  const c = new PixelCanvas(36, 46);
+  const STONE = ["#3f4a66", "#66728f", "#8e9ab4", "#b7c2d6", "#e2e9f4"];
+  const figure = new PixelCanvas(hero.width, hero.height);
+  hero.data.forEach((col, i) => {
+    if (!col) return;
+    if (col === P.contorno) { figure.data[i] = "#272e45"; return; }
+    const n = parseInt(col.slice(1), 16);
+    const lum = (((n >> 16) & 255) * 0.35 + ((n >> 8) & 255) * 0.5 + (n & 255) * 0.15) / 255;
+    figure.data[i] = STONE[Math.min(4, Math.floor(0.6 + lum * 5))];
+  });
+  ellipseAt(c, 18, 42.5, 15, 3, P.verdeEscuro);
+  // Pedestal de dois degraus com placa dourada.
+  rect(c, 7, 30, 22, 3, STONE[4]); rect(c, 8, 33, 20, 7, STONE[2]); rect(c, 8, 33, 3, 7, STONE[3]); rect(c, 25, 33, 3, 7, STONE[1]);
+  rect(c, 5, 40, 26, 3, STONE[3]); rect(c, 5, 42, 26, 1, STONE[1]);
+  rect(c, 13, 34, 10, 4, P.ouro); rect(c, 13, 34, 10, 1, P.amarelo); rect(c, 15, 36, 6, 1, P.marromEscuro);
+  const top = new PixelCanvas(36, 46);
+  top.draw(figure, 2, 3);
+  c.draw(top, 0, 0);
+  outline(c, "#1c2238");
+  // Flores deixadas pelos moradores.
+  for (const [x, y, col] of [[4, 43, P.rosa], [7, 44, P.branco], [10, 43, P.amarelo], [27, 44, P.rosa], [30, 43, P.branco], [32, 44, P.amarelo]] as [number, number, string][]) {
+    c.set(x, y, col); c.set(x - 1, y, col); c.set(x + 1, y, col); c.set(x, y - 1, col); c.set(x, y + 1, P.verdeClaro);
+    c.set(x, y, P.ouro);
+  }
   return c;
 }
 

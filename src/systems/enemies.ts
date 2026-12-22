@@ -239,6 +239,8 @@ export interface Enemy {
   maxHealth: number;
   health: number;
   defeated: boolean;
+  /** Levou um golpe do herói (no mundo em paz, só assim ele revida). */
+  provoked: boolean;
   /** Momento (em ms) do último ataque deste inimigo. */
   lastAttackAt: number;
   /** Onde nasceu: o passeio acontece ao redor deste ponto. */
@@ -294,6 +296,7 @@ export function spawnEnemy(
     maxHealth,
     health: maxHealth,
     defeated: false,
+    provoked: false,
     lastAttackAt: -10000,
     home: { x, y },
     // Cada inimigo começa a passear num momento diferente.

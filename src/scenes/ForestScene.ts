@@ -57,6 +57,9 @@ import {
   type AstralPortal,
 } from "../world/portal";
 import { playFragmentCeremony } from "../world/fragmentCeremony";
+import { GROUND_LIGHT_DEPTH, createDaylight } from "../world/daylight";
+import { createPeacefulVillage, type PeacefulVillage } from "../world/peacefulVillage";
+import { isWorldAtPeace } from "../systems/peace";
 import { createElder, type ElderSprite } from "../characters/elder";
 import { createKael } from "../characters/kael";
 import {
@@ -104,6 +107,7 @@ export class ForestScene extends AreaScene {
   private villagePortal!: AstralPortal;
   private astralGate!: AstralPortal;
   private elder!: ElderSprite;
+  private peacefulVillage?: PeacefulVillage;
   /** O lobo da missão: derrotá-lo avança a história. */
   private wolf!: Enemy;
 
@@ -169,6 +173,11 @@ export class ForestScene extends AreaScene {
     ]);
 
     this.signs = signs;
+    // Mais luz no chão do que nos personagens, para os rostos não estourarem.
+    createDaylight(this, 0x4a4228);
+    createDaylight(this, 0x5c5434, GROUND_LIGHT_DEPTH);
+    // Depois do fim da história: a estátua do herói e os moradores na vila.
+    this.peacefulVillage = isWorldAtPeace() ? createPeacefulVillage(this) : undefined;
 
     this.addShrine(SHRINE_POSITION.x, SHRINE_POSITION.y, "shrine");
 
@@ -244,6 +253,7 @@ export class ForestScene extends AreaScene {
     return [
       ...treeColliders,
       ...torchObstacles,
+      ...(this.peacefulVillage?.obstacles ?? []),
       this.northBarrier.collider,
       this.astralSeal.collider,
     ];
@@ -368,7 +378,7 @@ export class ForestScene extends AreaScene {
     const { x, y } = this.elder.body;
 
     if (this.distanceToPlayer(x, y) > ELDER_TALK_RANGE) {
-      this.hideInteractionHint();
+      this.updateVillagers();
       return;
     }
 
@@ -386,6 +396,23 @@ export class ForestScene extends AreaScene {
         }),
         () => this.onElderDialogueClosed(),
       );
+    }
+  }
+
+  /** Moradores e estátua (só existem com o mundo em paz). */
+  private updateVillagers(): void {
+    const { x, y } = this.player.body;
+    const talker = this.peacefulVillage?.nearest(x, y);
+
+    if (!talker) {
+      this.hideInteractionHint();
+      return;
+    }
+
+    this.showInteractionHint(this.t(talker.hint), talker.x, talker.y - talker.hintHeight);
+
+    if (this.justPressedInteract()) {
+      this.openDialogue(() => ({ name: this.t(talker.name), lines: this.t(talker.lines) }));
     }
   }
 

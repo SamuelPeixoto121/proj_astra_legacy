@@ -50,6 +50,7 @@ import {
 } from "../effects/combatEffects";
 import { audio } from "../audio/engine";
 import { AREA_SCENE_KEYS } from "./areas";
+import { createDaylight } from "../world/daylight";
 import { AreaScene } from "./AreaScene";
 import type { GroundSurface } from "../world/footsteps";
 import { sampleGround } from "../world/groundSampler";
@@ -94,6 +95,7 @@ export class RuinsScene extends AreaScene {
     const { obstacles, sign, lights } = createRuinsWorld(this);
 
     this.sign = sign;
+    createDaylight(this, 0x5c5440);
 
     // Santuário à luz de braseiros e tochas: filtro escuro azul-esverdeado,
     // luz quente em volta do herói e brilho nas chamas e no altar.

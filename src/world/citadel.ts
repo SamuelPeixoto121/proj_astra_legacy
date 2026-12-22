@@ -30,6 +30,7 @@ import { createSeededRandom, distanceToLine, isInEllipse } from "./geometry";
 import { type ReactiveKind, registerReactive } from "./reactiveScenery";
 import { registerOccluder } from "./seeThrough";
 import { createHeatVignette } from "./weather";
+import { isWorldAtPeace } from "../systems/peace";
 
 /** Algo para ler no cenário (placa, bilhete, diário). A cena abre o texto com a tecla E. */
 export interface CitadelNote {
@@ -72,7 +73,8 @@ const HOUSES = [
 
 /** true se o ponto está sobre o fogo dos escombros. */
 export function isOnCitadelFire(x: number, y: number): boolean {
-  return CITADEL_FIRES.some((fire) => isInEllipse(x, y, fire));
+  // O fogo da Cidadela se apagou com a queda de Ignis.
+  return !isWorldAtPeace() && CITADEL_FIRES.some((fire) => isInEllipse(x, y, fire));
 }
 
 /** Distância do ponto até a rua mais próxima, já descontando a largura dela (negativa = em cima da rua). */
@@ -110,7 +112,10 @@ export function createCitadelWorld(scene: Phaser.Scene): CitadelWorld {
 
   const sign = createSign(scene);
 
-  createLightAsh(scene);
+  if (!isWorldAtPeace()) {
+    createLightAsh(scene);
+  }
+
   createHeatVignette(scene);
 
   return { obstacles, notes: story.notes, sign };
@@ -228,6 +233,10 @@ function addFireLight(
 /** Fogo nos escombros: chamas em pixel art, luz laranja, brasas subindo e fumaça. */
 function drawFires(scene: Phaser.Scene): void {
   ensureGlowTexture(scene);
+
+  if (isWorldAtPeace()) {
+    return;
+  }
 
   CITADEL_FIRES.forEach((fire, index) => {
     const flames = scene.add

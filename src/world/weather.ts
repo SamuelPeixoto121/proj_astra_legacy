@@ -3,6 +3,7 @@
 // Tudo segue a tela (não o mapa).
 
 import Phaser from "phaser";
+import { isWorldAtPeace } from "../systems/peace";
 
 const ASH_TEXTURE = "ash-flake";
 const EMBER_TEXTURE = "ember";
@@ -64,6 +65,11 @@ export function createAshfall(scene: Phaser.Scene): void {
 
 /** Calor: bordas da tela avermelhadas, pulsando devagar. */
 export function createHeatVignette(scene: Phaser.Scene): void {
+  // Com o fogo de Ignis apagado, o ar esfria.
+  if (isWorldAtPeace()) {
+    return;
+  }
+
   if (!scene.textures.exists(HEAT_TEXTURE)) {
     const size = 512;
     const texture = scene.textures.createCanvas(HEAT_TEXTURE, size, size);

@@ -3989,6 +3989,34 @@
     "columns": 1,
     "anims": {}
   },
+  "dawnvale-night": {
+    "file": "sprites/dawnvale-night.png",
+    "frameWidth": 480,
+    "frameHeight": 270,
+    "columns": 1,
+    "anims": {}
+  },
+  "campfire": {
+    "file": "sprites/campfire.png",
+    "frameWidth": 26,
+    "frameHeight": 30,
+    "columns": 4,
+    "anims": {
+      "burn": {
+        "row": 0,
+        "frames": 4,
+        "fps": 8,
+        "loop": true
+      }
+    }
+  },
+  "hero-statue": {
+    "file": "sprites/hero-statue.png",
+    "frameWidth": 36,
+    "frameHeight": 46,
+    "columns": 1,
+    "anims": {}
+  },
   "dawnvale-clouds": {
     "file": "sprites/dawnvale-clouds.png",
     "frameWidth": 78,

@@ -51,6 +51,7 @@ import { drawBossHealthBar, showBossUi, type Boss } from "../systems/bosses";
 import { addDeflects, type AchievementId } from "../systems/achievements";
 import { announceAchievement } from "../ui/achievementToast";
 import { TouchControls, isTouchMode, type TouchAction } from "../ui/touchControls";
+import { isWorldAtPeace } from "../systems/peace";
 import { touchHint } from "../ui/touchHint";
 import { isShortcut } from "../utils/keys";
 import {
@@ -1468,7 +1469,14 @@ export abstract class AreaScene extends Phaser.Scene {
       .map((entry) => entry.enemy);
   }
 
+  /** Mundo em paz: o inimigo só passeia, até o herói bater nele. */
+  private isCalm(enemy: Enemy): boolean {
+    return !enemy.provoked && isWorldAtPeace();
+  }
+
   private hitEnemy(enemy: Enemy): void {
+    enemy.provoked = true;
+
     const { x, y } = enemy.sprite.body;
     const { colors, shield } = enemy.definition;
     const damage = getHeroStats().attackDamage;
@@ -2303,7 +2311,11 @@ export abstract class AreaScene extends Phaser.Scene {
       if (enemy.defeated) continue;
 
       this.updateEnemy(enemy);
-      drawEnemyHealthBar(enemy);
+
+      // Quem está calmo não mostra a barra de vida.
+      if (!this.isCalm(enemy)) {
+        drawEnemyHealthBar(enemy);
+      }
     }
 
     this.updateProjectiles();
@@ -2627,7 +2639,7 @@ export abstract class AreaScene extends Phaser.Scene {
       return;
     }
 
-    if (this.distanceToPlayer(x, y) >= stats.sightRange) {
+    if (this.isCalm(enemy) || this.distanceToPlayer(x, y) >= stats.sightRange) {
       if (enemy.definition.melee && enemy.meleeState !== "approach") {
         // Perdeu o herói de vista: cancela o golpe e volta a passear.
         this.clearMeleeWarning(enemy);

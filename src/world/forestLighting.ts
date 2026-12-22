@@ -8,6 +8,7 @@
 // A tela inicial (ui/titleBackdrop.ts) reaproveita as texturas de brilho e
 // de vinheta e a cor da noite.
 
+import { isWorldAtPeace, peacefulTint } from "../systems/peace";
 import Phaser from "phaser";
 import { PIXEL_SCALE } from "../sprites/pixelSprites";
 
@@ -20,6 +21,9 @@ const DEPTH = {
 
 /** Cor do filtro da noite (multiplica: quanto mais claro, menos escurece). */
 export const NIGHT_TINT = 0xa3b1dd;
+
+/** Força da vinheta com o mundo em paz. */
+export const PEACE_VIGNETTE = 0.25;
 
 export const VIGNETTE_TEXTURE = "forest-vignette";
 export const GLOW_TEXTURE = "forest-glow";
@@ -167,7 +171,7 @@ export function createForestLighting(
 
   // ---------- Noite azulada ----------
   const tint = scene.add
-    .rectangle(0, 0, width, height, options.tint ?? NIGHT_TINT)
+    .rectangle(0, 0, width, height, peacefulTint(options.tint ?? NIGHT_TINT))
     .setOrigin(0)
     .setScrollFactor(0)
     .setBlendMode(Phaser.BlendModes.MULTIPLY)
@@ -196,13 +200,18 @@ export function createForestLighting(
       .setDepth(DEPTH.light),
   );
 
+  // De dia, tochas e cristais quase não iluminam.
+  const strength = isWorldAtPeace() ? 0.4 : 1;
+
   // ---------- Vinheta ----------
   const vignette = scene.add
     .image(0, 0, VIGNETTE_TEXTURE)
     .setOrigin(0)
     .setScrollFactor(0)
     .setDisplaySize(width, height)
-    .setDepth(DEPTH.vignette);
+    .setDepth(DEPTH.vignette)
+    // Em paz, os cantos da tela quase não escurecem.
+    .setAlpha(isWorldAtPeace() ? PEACE_VIGNETTE : 1);
 
   // ---------- Copas na frente da câmera ----------
   const corner = (key: string, flipX: boolean, flipY: boolean) =>
@@ -215,7 +224,7 @@ export function createForestLighting(
       .setDepth(DEPTH.canopy);
 
   const canopies =
-    options.canopies === false
+    options.canopies === false || isWorldAtPeace()
       ? []
       : [
           corner("forest-canopy-top", false, false),
@@ -271,7 +280,7 @@ export function createForestLighting(
           Math.round(read(light.x) / PIXEL_SCALE) * PIXEL_SCALE,
           Math.round(read(light.y) / PIXEL_SCALE) * PIXEL_SCALE,
         )
-        .setAlpha(light.alpha * pulse * level);
+        .setAlpha(light.alpha * pulse * level * strength);
     });
 
     // Feixes "respiram" devagar, cada um no seu ritmo.

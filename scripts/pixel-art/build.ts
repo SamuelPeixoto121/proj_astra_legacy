@@ -273,6 +273,9 @@ saveAnimSheet("witch", swamp.witchAnims());
 
 // Vila da Alvorada ao amanhecer (cena do final do jogo).
 saveFrameSheet("dawnvale", [dawnvale.villagePlate()]);
+saveFrameSheet("dawnvale-night", [dawnvale.villagePlate(true)]);
+saveAnimSheet("campfire", [{ name: "burn", fps: 8, frames: [0, 1, 2, 3].map(dawnvale.campfireFrame) }]);
+saveFrameSheet("hero-statue", [dawnvale.heroStatue(heroAnims(ARMOR_LOOKS.stone, WEAPON_LOOKS.iron)[0].frames[0])]);
 saveFrameSheet("dawnvale-clouds", [0, 1, 2].map((i) => dawnvale.cloud(i)));
 saveAnimSheet("dawnvale-bird", [{ name: "fly", fps: 5, frames: dawnvale.birdFrames() }]);
 for (const kind of dawnvale.VILLAGERS) saveAnimSheet(`villager-${kind}`, dawnvale.villagerAnims(kind));

@@ -1246,6 +1246,70 @@ export const TEXTS = {
     },
   },
 
+  // Depois do fim da história: a vila viva e a estátua do herói.
+  peace: {
+    readHint: { pt: "E  •  Ler a placa", en: "E  •  Read the plaque" },
+    statue: {
+      name: { pt: "Placa da estátua", en: "Statue plaque" },
+      lines: {
+        pt: [
+          "\"Ao viajante que chegou na hora mais escura e nos devolveu o céu.\"",
+          "Embaixo, em letra torta de criança: \"obrigada pelo sol\".",
+        ],
+        en: [
+          "\"To the traveler who came in our darkest hour and gave us back the sky.\"",
+          "Below it, in a child's crooked handwriting: \"thank you for the sun\".",
+        ],
+      },
+    },
+    villagers: {
+      child: {
+        name: { pt: "Criança", en: "Child" },
+        lines: {
+          pt: [
+            "Eu que escolhi as flores! O vovô disse que a estátua ficou parecida, mas eu acho que você é mais alto.",
+          ],
+          en: [
+            "I picked the flowers myself! Grandpa says the statue looks just like you, but I think you are taller.",
+          ],
+        },
+      },
+      woman: {
+        name: { pt: "Moradora", en: "Villager" },
+        lines: {
+          pt: [
+            "Estendi a roupa do lado de fora hoje. Parece bobo, eu sei. Fazia anos que nada secava ao sol.",
+          ],
+          en: [
+            "I hung the laundry outside today. Silly, I know. Nothing had dried in the sun for years.",
+          ],
+        },
+      },
+      farmer: {
+        name: { pt: "Lavrador", en: "Farmer" },
+        lines: {
+          pt: [
+            "Os bichos da mata mudaram. Passei do lado de uma aranha e ela nem ligou. Se você não mexer com eles, eles não mexem com você.",
+          ],
+          en: [
+            "The creatures in the woods have changed. I walked right past a spider and it did not care. Leave them alone and they will leave you alone.",
+          ],
+        },
+      },
+      smith: {
+        name: { pt: "Ferreiro", en: "Blacksmith" },
+        lines: {
+          pt: [
+            "Passei a vida fazendo espada. Ontem me pediram uma enxada. Nunca trabalhei tão feliz.",
+          ],
+          en: [
+            "I spent my life forging swords. Yesterday someone asked me for a hoe. I have never worked so happily.",
+          ],
+        },
+      },
+    },
+  },
+
   // Final do jogo (EndingScene): desfecho, créditos e despedida.
   ending: {
     epilogue: {

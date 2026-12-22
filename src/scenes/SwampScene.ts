@@ -67,6 +67,7 @@ import {
 } from "../effects/combatEffects";
 import { audio } from "../audio/engine";
 import { AREA_SCENE_KEYS } from "./areas";
+import { createDaylight } from "../world/daylight";
 import { AreaScene } from "./AreaScene";
 import type { GroundSurface } from "../world/footsteps";
 
@@ -124,6 +125,7 @@ export class SwampScene extends AreaScene {
 
     // Água se mexendo, névoa, bolhas e luzinhas sobre os lagos.
     createSwampPondLife(this);
+    createDaylight(this, 0x6c6848);
 
     this.sign = sign;
 
