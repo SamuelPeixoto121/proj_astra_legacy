@@ -51,6 +51,7 @@ import { drawBossHealthBar, showBossUi, type Boss } from "../systems/bosses";
 import { addDeflects, type AchievementId } from "../systems/achievements";
 import { announceAchievement } from "../ui/achievementToast";
 import { keepHudSteady } from "../ui/steadyHud";
+import { skipOffscreenObjects } from "../world/offscreenCulling";
 import { TouchControls, isTouchMode, type TouchAction } from "../ui/touchControls";
 import { isWorldAtPeace } from "../systems/peace";
 import { touchHint } from "../ui/touchHint";
@@ -632,6 +633,7 @@ export abstract class AreaScene extends Phaser.Scene {
     camera.startFollow(this.player.body, true, 0.08, 0.08);
     camera.setZoom(1);
     keepHudSteady(this);
+    skipOffscreenObjects(this);
 
     this.scale.on("resize", this.handleResize, this);
 
