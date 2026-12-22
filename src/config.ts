@@ -414,12 +414,12 @@ export const SPIDER_SPAWNS = [
 // - recoverTime: tempo parado depois da investida (janela para atacar);
 // - stunTime: tempo atordoado se ele bater numa árvore durante a investida.
 export const KAEL_STATS = {
-  maxHealth: 250,
+  maxHealth: 280,
   xp: 30,
   speed: 105,
-  damage: 20,
+  damage: 14,
   hitRange: 105,
-  attackCooldown: 1000,
+  attackCooldown: 1400,
   sightRange: 650,
   stopDistance: 48,
   meleeReach: 65,
@@ -428,7 +428,7 @@ export const KAEL_STATS = {
   chargeWindup: 650,
   chargeSpeed: 430,
   chargeDuration: 450,
-  chargeDamage: 26,
+  chargeDamage: 20,
   chargeCooldown: 3200,
   recoverTime: 700,
   stunTime: 1600,
@@ -440,7 +440,7 @@ export const KAEL_STATS = {
 // - slamWindup: tempo (ms) do aviso antes do golpe — dá para fugir;
 // - slamRadius: quem estiver dentro desse raio na hora do golpe leva dano.
 export const SENTINEL_STATS = {
-  maxHealth: 320,
+  maxHealth: 620,
   xp: 50,
   speed: 70,
   hitRange: 150,
@@ -522,7 +522,7 @@ export const SWAMP_WISP_SPAWNS = [
 // - enraged*: abaixo dessa fração da vida ela fica mais agressiva.
 // Enquanto conjura (rajada ou marcas) ela não teleporta: é a hora de atacar.
 export const WITCH_STATS = {
-  maxHealth: 300,
+  maxHealth: 600,
   xp: 70,
   hitRange: 95,
   wakeRange: 330,
@@ -653,7 +653,7 @@ export const PEAKS_KNIGHT_SPAWNS = [
 //    estilhaços em círculo (burst*) e investida (dash*). Depois da
 //    investida ele fica tonto por dashRecover ms.
 export const FROST_BOSS_STATS = {
-  maxHealth: 520,
+  maxHealth: 1000,
   xp: 90,
   hitRange: 100,
   wakeRange: 320,
@@ -846,7 +846,7 @@ export const VOLCANO_WOLF_SPAWNS = [{ x: 1250, y: 420 }] as const;
 // - chamado (summon*): invoca Brasas Vivas (no máximo maxSummons vivas).
 // Com enragedAt da vida fica furioso: mais colunas e ataques mais rápidos.
 export const HERALD_STATS = {
-  maxHealth: 450,
+  maxHealth: 800,
   xp: 110,
   hitRange: 95,
   wakeRange: 340,
@@ -1010,7 +1010,7 @@ export const SPECTRE_REVEAL_FACTOR = 0.85;
 // Com enragedAt da vida: chama mais Espectros, a arena fica vermelha e os
 // avisos ficam mais curtos (enragedSpeedFactor).
 export const DRAGON_KNIGHT_STATS = {
-  maxHealth: 500,
+  maxHealth: 950,
   xp: 140,
   hitRange: 95,
   wakeRange: 300,
