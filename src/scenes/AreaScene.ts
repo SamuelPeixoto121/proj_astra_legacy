@@ -185,6 +185,9 @@ const GUARD_CONE_DOT = Math.cos(GUARD_HALF_ARC);
 /** Depois de defender um golpe, o herói só fica invulnerável por este tempo (ms). */
 const BLOCK_INVULNERABILITY = 350;
 
+/** Tempo (ms) sem levar dano logo depois de vencer um chefe. */
+const BOSS_VICTORY_SAFE_TIME = 3000;
+
 export abstract class AreaScene extends Phaser.Scene {
   protected abstract readonly areaId: AreaId;
   protected abstract readonly worldWidth: number;
@@ -290,6 +293,8 @@ export abstract class AreaScene extends Phaser.Scene {
 
   /** Arena: o chefe desta área já caiu (o herói não leva mais dano). */
   private arenaBossDown = false;
+  /** Até quando o herói está protegido, logo depois de vencer um chefe. */
+  private victorySafeUntil = 0;
 
   private dialogueOpen = false;
   /** Toque na tela com o diálogo aberto (vale como a tecla E). */
@@ -513,6 +518,7 @@ export abstract class AreaScene extends Phaser.Scene {
     this.bossFightHits = 0;
     this.bossFightPotions = 0;
     this.arenaBossDown = false;
+    this.victorySafeUntil = 0;
 
     // A cena pode ter sido reaberta no meio de um congelamento.
     this.hitStopUntil = 0;
@@ -1739,6 +1745,16 @@ export abstract class AreaScene extends Phaser.Scene {
   }
 
   /**
+   * O chefe caiu: os tiros que ainda voavam somem e o herói fica protegido
+   * por um instante (vencer e morrer logo em seguida seria injusto).
+   */
+  private calmAfterBoss(): void {
+    this.projectiles.forEach((projectile) => destroyProjectile(this, projectile));
+    this.projectiles = [];
+    this.victorySafeUntil = this.time.now + BOSS_VICTORY_SAFE_TIME;
+  }
+
+  /**
    * Golpe da espada num chefe: confere alcance e direção, tira vida,
    * mostra os efeitos e a mensagem. Devolve true se o chefe foi derrotado.
    */
@@ -1778,6 +1794,7 @@ export abstract class AreaScene extends Phaser.Scene {
     }
 
     this.gainExperience(boss.xp, x, y);
+    this.calmAfterBoss();
 
     if (this.bossFightHits === 0) {
       this.unlockAchievement("untouchable");
@@ -1834,6 +1851,7 @@ export abstract class AreaScene extends Phaser.Scene {
       this.playerUntouchable() ||
       this.gameOver ||
       this.arenaBossDown ||
+      this.time.now < this.victorySafeUntil ||
       this.isRolling() ||
       this.time.now - this.lastDamageAt < this.damageWindow
     ) {
