@@ -21,13 +21,15 @@ import {
   type HealingRegion,
   type RegionHealing,
 } from "../world/regionHealing";
+import { playVillageReturn, type VillageReturn } from "../world/villageReturn";
 import { ENDING_SCENE_KEY, TITLE_SCENE_KEY } from "./areas";
 
 /**
  * Os passos do desfecho: textos sobre fundo escuro (os números são as
- * posições em TEXTS.ending.epilogue) e as cenas de cura de cada região.
+ * posições em TEXTS.ending.epilogue), as cenas de cura de cada região e a
+ * volta para a Vila da Alvorada.
  */
-type Step = { text: number } | { region: HealingRegion };
+type Step = { text: number } | { region: HealingRegion } | { village: true };
 
 const STEPS: Step[] = [
   { text: 0 },
@@ -37,7 +39,7 @@ const STEPS: Step[] = [
   { region: "peaks" },
   { region: "graveyard" },
   { region: "volcano" },
-  { text: 3 },
+  { village: true },
 ];
 
 export interface EndingSceneData {
@@ -70,6 +72,7 @@ export class EndingScene extends Phaser.Scene {
   private finalMenu?: Menu;
   private paragraphIndex = 0;
   private healing?: RegionHealing;
+  private village?: VillageReturn;
   /** Toque/clique na tela desde o último quadro (vale como Enter). */
   private tapped = false;
   private paragraphTimer?: Phaser.Time.TimerEvent;
@@ -100,6 +103,8 @@ export class EndingScene extends Phaser.Scene {
     this.phase = "epilogue";
     this.leaving = false;
     this.paragraphIndex = 0;
+    this.healing = undefined;
+    this.village = undefined;
 
     const { width, height } = this.scale;
 
@@ -206,6 +211,7 @@ export class EndingScene extends Phaser.Scene {
     this.finalTitle.setPosition(width / 2, this.finalTitleY);
     this.hint.setPosition(width / 2, this.phase === "final" ? height - 36 : 30);
     this.finalMenu?.setPosition(width / 2, height - 84);
+    this.village?.layout();
   }
 
   // ---------------------------------------------------------------------------
@@ -224,6 +230,11 @@ export class EndingScene extends Phaser.Scene {
 
     if ("region" in step) {
       this.showRegion(step.region);
+      return;
+    }
+
+    if ("village" in step) {
+      this.showVillage();
       return;
     }
 
@@ -258,12 +269,37 @@ export class EndingScene extends Phaser.Scene {
     });
   }
 
+  /** O herói volta para casa: última cena antes dos créditos. */
+  private showVillage(): void {
+    this.paragraph.setAlpha(0);
+    this.setHintOverSky(true);
+    this.village = playVillageReturn(this, {
+      t: (text) => this.t(text),
+      onDone: () => {
+        this.village = undefined;
+        this.setHintOverSky(false);
+        this.paragraphIndex += 1;
+        this.showParagraph();
+      },
+    });
+  }
+
+  /** A dica precisa de contorno para ser lida sobre o céu claro da vila. */
+  private setHintOverSky(sky: boolean): void {
+    this.hint
+      .setColor(sky ? "#f3ead0" : "#8a7c60")
+      .setStroke("#1d3a5c", sky ? 4 : 0);
+  }
+
   /** Esc no desfecho: pula direto para os créditos. */
   private skipToCredits(): void {
     this.paragraphTimer?.remove();
     this.paragraphTimer = undefined;
     this.healing?.destroy();
     this.healing = undefined;
+    this.village?.destroy();
+    this.village = undefined;
+    this.setHintOverSky(false);
     this.tweens.killTweensOf(this.paragraph);
     this.paragraph.setAlpha(0);
     this.startCredits();
@@ -473,6 +509,12 @@ export class EndingScene extends Phaser.Scene {
     if (this.phase === "epilogue") {
       if (this.healing) {
         this.healing.skip();
+        return;
+      }
+
+      // Na vila, avança a cena: chega à conversa, próxima fala, fim.
+      if (this.village) {
+        this.village.advance();
         return;
       }
 

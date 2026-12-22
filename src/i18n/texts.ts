@@ -1253,13 +1253,11 @@ export const TEXTS = {
         "Com o último rugido de Ignis, o fogo que queimava a Cidadela se apagou.",
         "Os cinco Fragmentos Astrais se uniram no lugar onde tudo começou, e o Fragmento Central voltou a brilhar.",
         "A luz de Astra se espalhou pelas terras: a corrupção deixou a floresta, a névoa deixou o pântano, a nevasca se acalmou nos picos e o fogo adormeceu nas terras vulcânicas.",
-        "Na Vila da Alvorada, o Ancião olhou para o céu limpo e sorriu. A longa noite de Astra tinha chegado ao fim.",
       ],
       en: [
         "With Ignis's last roar, the fire burning the Citadel went out.",
         "The five Astral Fragments came together where it all began, and the Central Fragment shone once more.",
         "Astra's light spread across the land: the corruption left the forest, the mist left the swamp, the blizzard calmed over the peaks and the fire fell asleep in the volcanic lands.",
-        "In Dawnvale, the Elder looked up at the clear sky and smiled. Astra's long night had come to an end.",
       ],
     },
     regions: {
@@ -1297,6 +1295,56 @@ export const TEXTS = {
           pt: "O fogo adormeceu nas terras vulcânicas, e o chão parou de tremer.",
           en: "The fire fell asleep in the volcanic lands, and the ground stopped shaking.",
         },
+      },
+    },
+    // A volta para casa: última cena antes dos créditos.
+    village: {
+      title: { pt: "VILA DA ALVORADA", en: "DAWNVALE" },
+      speakers: {
+        elder: { pt: "Ancião da Alvorada", en: "Elder of Dawnvale" },
+        child: { pt: "Criança", en: "Child" },
+        hero: { pt: "Herói", en: "Hero" },
+      },
+      lines: [
+        {
+          who: "elder",
+          text: {
+            pt: "Vocês estão vendo? O céu... Meu avô me contava de um céu assim. Eu achava que era só história.",
+            en: "Do you all see it? The sky... My grandfather used to tell me of a sky like this. I thought it was only a story.",
+          },
+        },
+        {
+          who: "child",
+          text: {
+            pt: "Vovô, aquela luz grande ali... é o sol?",
+            en: "Grandpa, that big light over there... is that the sun?",
+          },
+        },
+        {
+          who: "elder",
+          text: {
+            pt: "É, pequena. É o sol. E foi este viajante quem o trouxe de volta.",
+            en: "Yes, little one. That is the sun. And this traveler is the one who brought it back.",
+          },
+        },
+        {
+          who: "hero",
+          text: {
+            pt: "Eu só carreguei a luz até lá. Ela sempre foi de vocês.",
+            en: "I only carried the light there. It was always yours.",
+          },
+        },
+        {
+          who: "elder",
+          text: {
+            pt: "Então descanse, meu amigo. Você chegou aqui como viajante. Hoje, está em casa.",
+            en: "Then rest, my friend. You came here as a traveler. Today, you are home.",
+          },
+        },
+      ],
+      closing: {
+        pt: "A longa noite de Astra tinha chegado ao fim.",
+        en: "Astra's long night had come to an end.",
       },
     },
     credits: {

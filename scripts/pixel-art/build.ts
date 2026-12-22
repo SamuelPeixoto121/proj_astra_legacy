@@ -43,6 +43,7 @@ import * as hoard from "./hoard.ts";
 import * as ignis from "./ignis.ts";
 import { HOARD_GOLD_PILES } from "../../src/config.ts";
 import * as village from "./peaksVillage.ts";
+import * as dawnvale from "./dawnvale.ts";
 import * as towerArt from "./peaksTower.ts";
 import * as towerInside from "./peaksTowerInside.ts";
 
@@ -59,7 +60,7 @@ type SheetInfo = {
 };
 
 const manifest: Record<string, SheetInfo> = {};
-const LOOPING = new Set(["idle", "walk", "guard", "guardwalk", "dormant", "cast", "summon", "fan", "charge", "burn", "raise", "shine", "spin", "dizzy"]);
+const LOOPING = new Set(["idle", "walk", "guard", "guardwalk", "dormant", "cast", "summon", "fan", "charge", "burn", "raise", "shine", "spin", "dizzy", "cheer", "fly"]);
 
 /** Junta as animações numa folha: uma linha por animação. */
 function saveAnimSheet(key: string, anims: Anim[]): void {
@@ -269,6 +270,12 @@ saveAnimSheet("swamp-torch", [{ name: "burn", fps: 7, frames: [0, 1, 2, 3].map(s
 saveAnimSheet("wisp", swamp.wispAnims());
 saveAnimSheet("wisp-cinder", citadel.cinderWispAnims(swamp.wispAnims()));
 saveAnimSheet("witch", swamp.witchAnims());
+
+// Vila da Alvorada ao amanhecer (cena do final do jogo).
+saveFrameSheet("dawnvale", [dawnvale.villagePlate()]);
+saveFrameSheet("dawnvale-clouds", [0, 1, 2].map((i) => dawnvale.cloud(i)));
+saveAnimSheet("dawnvale-bird", [{ name: "fly", fps: 5, frames: dawnvale.birdFrames() }]);
+for (const kind of dawnvale.VILLAGERS) saveAnimSheet(`villager-${kind}`, dawnvale.villagerAnims(kind));
 
 // Fragmento Astral (cristal que brilha) e portais (um por cor: portal-light,
 // portal-fire, portal-astral; ver PORTAL_COLORS em src/world/portal.ts).

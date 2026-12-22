@@ -3982,6 +3982,138 @@
       }
     }
   },
+  "dawnvale": {
+    "file": "sprites/dawnvale.png",
+    "frameWidth": 480,
+    "frameHeight": 270,
+    "columns": 1,
+    "anims": {}
+  },
+  "dawnvale-clouds": {
+    "file": "sprites/dawnvale-clouds.png",
+    "frameWidth": 78,
+    "frameHeight": 26,
+    "columns": 3,
+    "anims": {}
+  },
+  "dawnvale-bird": {
+    "file": "sprites/dawnvale-bird.png",
+    "frameWidth": 9,
+    "frameHeight": 4,
+    "columns": 4,
+    "anims": {
+      "fly": {
+        "row": 0,
+        "frames": 4,
+        "fps": 5,
+        "loop": true
+      }
+    }
+  },
+  "villager-woman": {
+    "file": "sprites/villager-woman.png",
+    "frameWidth": 24,
+    "frameHeight": 30,
+    "columns": 2,
+    "anims": {
+      "idle": {
+        "row": 0,
+        "frames": 2,
+        "fps": 2,
+        "loop": true
+      },
+      "look": {
+        "row": 1,
+        "frames": 1,
+        "fps": 1,
+        "loop": false
+      },
+      "cheer": {
+        "row": 2,
+        "frames": 2,
+        "fps": 5,
+        "loop": true
+      }
+    }
+  },
+  "villager-child": {
+    "file": "sprites/villager-child.png",
+    "frameWidth": 24,
+    "frameHeight": 30,
+    "columns": 2,
+    "anims": {
+      "idle": {
+        "row": 0,
+        "frames": 2,
+        "fps": 2,
+        "loop": true
+      },
+      "look": {
+        "row": 1,
+        "frames": 1,
+        "fps": 1,
+        "loop": false
+      },
+      "cheer": {
+        "row": 2,
+        "frames": 2,
+        "fps": 5,
+        "loop": true
+      }
+    }
+  },
+  "villager-farmer": {
+    "file": "sprites/villager-farmer.png",
+    "frameWidth": 24,
+    "frameHeight": 30,
+    "columns": 2,
+    "anims": {
+      "idle": {
+        "row": 0,
+        "frames": 2,
+        "fps": 2,
+        "loop": true
+      },
+      "look": {
+        "row": 1,
+        "frames": 1,
+        "fps": 1,
+        "loop": false
+      },
+      "cheer": {
+        "row": 2,
+        "frames": 2,
+        "fps": 5,
+        "loop": true
+      }
+    }
+  },
+  "villager-smith": {
+    "file": "sprites/villager-smith.png",
+    "frameWidth": 24,
+    "frameHeight": 30,
+    "columns": 2,
+    "anims": {
+      "idle": {
+        "row": 0,
+        "frames": 2,
+        "fps": 2,
+        "loop": true
+      },
+      "look": {
+        "row": 1,
+        "frames": 1,
+        "fps": 1,
+        "loop": false
+      },
+      "cheer": {
+        "row": 2,
+        "frames": 2,
+        "fps": 5,
+        "loop": true
+      }
+    }
+  },
   "astral-fragment": {
     "file": "sprites/astral-fragment.png",
     "frameWidth": 24,

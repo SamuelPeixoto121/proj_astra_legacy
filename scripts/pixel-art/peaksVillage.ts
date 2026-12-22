@@ -46,7 +46,8 @@ const ROOFS: Record<HouseKind, [string, string, string]> = {
   guardian: ["#3a5a9a", "#5a80c8", "#263e72"], secret: ["#5a4636", "#7a6048", "#3a2c20"],
 };
 
-export function house(kind: HouseKind): PixelCanvas {
+/** `spring`: a mesma casa sem neve, com floreiras e telhado limpo (Vila da Alvorada). */
+export function house(kind: HouseKind, spring = false): PixelCanvas {
   const rnd = seededRandom(HOUSE_KINDS.indexOf(kind) * 53 + 7);
   const ruined = kind === "tavern", secret = kind === "secret";
   const w = HOUSE_SIZE.width, h = HOUSE_SIZE.height, c = new PixelCanvas(w, h), roof = ROOFS[kind];
@@ -67,9 +68,13 @@ export function house(kind: HouseKind): PixelCanvas {
   poly(c, [[2, wy + 3], [14, lowRoof], [66, lowRoof], [78, wy + 3]], roof[0]); poly(c, [[2, wy + 3], [14, lowRoof], [40, lowRoof], [40, wy + 3]], roof[1]);
   for (let y = lowRoof + 4; y < wy; y += 4) for (let x = 5 + ((y / 4) % 2) * 3; x < 76; x += 6) { if (c.get(x, y)) { rect(c, x, y, 5, 1, roof[2]); } }
   rect(c, 2, wy + 2, 76, 2, roof[2]);
-  snowClumps(c, 6, lowRoof - 2, 66, 26, HOUSE_KINDS.indexOf(kind) + 3, secret ? 1.3 : 0.7);
-  for (let x = 4; x < 78; x += 2) { c.set(x, wy + 4, SN.hi); if (rnd() < 0.5) c.set(x, wy + 5, SN.mid); if (rnd() < 0.3) for (let k = 0; k < 3 + Math.floor(rnd() * 4); k++) c.set(x, wy + 6 + k, k > 3 ? "#eafcff" : "#a8ecff"); }
-  if (!secret) { rect(c, 54, 0, 8, 16, ST.mid); rect(c, 54, 0, 3, 16, ST.light); rect(c, 61, 0, 1, 16, ST.dark); disc(c, 58, 1, 6, 2, SN.hi); }
+  if (spring) {
+    // Telhas de tons variados e um pouco de musgo, no lugar da neve.
+    for (let y = lowRoof + 1; y < wy + 2; y++) for (let x = 5; x < 76; x++) { const p = c.get(x, y); if (!p || p === roof[2]) continue; const n = hash((x + (y >> 2) * 3) / 6, y >> 2); c.set(x, y, n > 0.75 ? mix(p, "#ffe9b0", 0.16) : n < 0.2 ? mix(p, roof[2], 0.45) : p); }
+    rect(c, 14, lowRoof, 52, 1, mix(roof[1], "#ffe9b0", 0.45));
+  } else snowClumps(c, 6, lowRoof - 2, 66, 26, HOUSE_KINDS.indexOf(kind) + 3, secret ? 1.3 : 0.7);
+  if (!spring) for (let x = 4; x < 78; x += 2) { c.set(x, wy + 4, SN.hi); if (rnd() < 0.5) c.set(x, wy + 5, SN.mid); if (rnd() < 0.3) for (let k = 0; k < 3 + Math.floor(rnd() * 4); k++) c.set(x, wy + 6 + k, k > 3 ? "#eafcff" : "#a8ecff"); }
+  if (!secret) { rect(c, 54, 0, 8, 16, ST.mid); rect(c, 54, 0, 3, 16, ST.light); rect(c, 61, 0, 1, 16, ST.dark); if (spring) rect(c, 53, 0, 10, 2, ST.dark); else disc(c, 58, 1, 6, 2, SN.hi); }
   else { rect(c, 56, 2, 7, 16, ST.mid); rect(c, 56, 2, 2, 16, ST.light); disc(c, 59.5, 2, 5.5, 2, SN.hi); }
   // porta em arco
   const dx = HOUSE_DOOR_X - 6, dw = 12, dh = 22;
@@ -77,14 +82,16 @@ export function house(kind: HouseKind): PixelCanvas {
   for (let j = 0; j < dh + 2; j++) { c.set(dx - 1, wy + wh - dh - 1 + j, ST.light); c.set(dx + dw, wy + wh - dh - 1 + j, ST.dark); }
   for (let i = -1; i <= dw; i++) c.set(dx + i, wy + wh - dh - 2, ST.hi);
   if (!ruined) rect(c, dx + dw - 4, wy + wh - 11, 2, 2, "#e8c060");
-  rect(c, dx - 4, wy + wh - 2, dw + 8, 2, SN.mid); rect(c, dx - 4, wy + wh - 2, dw + 8, 1, SN.hi);
+  rect(c, dx - 4, wy + wh - 2, dw + 8, 2, spring ? ST.light : SN.mid); rect(c, dx - 4, wy + wh - 2, dw + 8, 1, spring ? ST.hi : SN.hi);
   // janelas
   for (const wxx of [14, 56]) {
     rect(c, wxx - 2, wy + 7, 14, 13, WD.dark);
     const dark = secret || (ruined && wxx > 40);
     rect(c, wxx, wy + 9, 10, 9, dark ? "#10161c" : mix(WARM, "#fff0b8", 0.4)); rect(c, wxx + 4, wy + 9, 2, 9, WD.dark); rect(c, wxx, wy + 13, 10, 1, WD.dark);
-    rect(c, wxx - 4, wy + 7, 2, 13, roof[2]); rect(c, wxx + 12, wy + 7, 2, 13, roof[2]); rect(c, wxx - 3, wy + 20, 16, 2, SN.hi);
+    rect(c, wxx - 4, wy + 7, 2, 13, roof[2]); rect(c, wxx + 12, wy + 7, 2, 13, roof[2]); if (!spring) rect(c, wxx - 3, wy + 20, 16, 2, SN.hi);
+    else { rect(c, wxx - 3, wy + 20, 16, 3, WD.base); rect(c, wxx - 3, wy + 22, 16, 1, WD.dark); for (let k = 0; k < 16; k++) { const f = hash(k + wxx, 5); c.set(wxx - 3 + k, wy + 19, f < 0.35 ? "#63c74d" : f < 0.6 ? "#f6757a" : f < 0.8 ? "#fee761" : "#3e8948"); if (f > 0.5) c.set(wxx - 3 + k, wy + 18, "#63c74d"); } }
   }
+  if (spring) { rect(c, dx + dw + 3, wy + 10, 1, 6, OUT); rect(c, dx + dw + 2, wy + 16, 4, 5, OUT); rect(c, dx + dw + 3, wy + 17, 2, 3, WARM); outline(c, OUT); return c; }
   // emblema de cada casa
   const ex = kind === "tavern" ? 4 : 66, ey = wy + 4;
   if (kind === "smith") { rect(c, ex + 2, ey + 12, 10, 3, ST.light); rect(c, ex, ey + 9, 14, 4, ST.mid); rect(c, ex + 4, ey + 15, 5, 3, ST.dark); rect(c, ex + 11, ey + 2, 2, 8, WD.dark); rect(c, ex + 9, ey, 6, 3, ST.mid); }
