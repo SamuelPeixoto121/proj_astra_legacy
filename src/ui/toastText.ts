@@ -10,17 +10,27 @@ import Phaser from "phaser";
 /** Quanto tempo (ms) o aviso fica na tela antes de sumir. */
 const VISIBLE_TIME = 2800;
 const FADE_TIME = 350;
+/** Até onde (px) vão a barra de vida e as poções, no canto da tela. */
+const HUD_RIGHT = 332;
+/** Altura do aviso: no topo ou, se for encostar no HUD, logo abaixo dele. */
+const TOP_Y = 18;
+const BELOW_HUD_Y = 52;
 
 export class ToastText extends Phaser.GameObjects.Text {
   /** Só vira aviso depois de pronto (o construtor da Phaser já chama setText). */
   private toastReady = false;
   private hideTimer?: Phaser.Time.TimerEvent;
 
-  constructor(scene: Phaser.Scene, x: number, y: number, style: Phaser.Types.GameObjects.Text.TextStyle) {
-    super(scene, x, y, "", style);
+  constructor(scene: Phaser.Scene, x: number, style: Phaser.Types.GameObjects.Text.TextStyle) {
+    super(scene, x, TOP_Y, "", style);
     scene.add.existing(this);
     this.setVisible(false);
     this.toastReady = true;
+  }
+
+  /** Aviso comprido ou tela estreita: desce para não ficar atrás das poções. */
+  avoidHud(): this {
+    return this.setY(this.getTopLeft().x < HUD_RIGHT ? BELOW_HUD_Y : TOP_Y);
   }
 
   override setText(value: string | string[]): this {
@@ -36,6 +46,8 @@ export class ToastText extends Phaser.GameObjects.Text {
       this.hideNow();
       return this;
     }
+
+    this.avoidHud();
 
     const alreadyShowing = this.visible && this.text === previous;
 

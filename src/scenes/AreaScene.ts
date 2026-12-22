@@ -201,7 +201,7 @@ export abstract class AreaScene extends Phaser.Scene {
   /** Obstáculos fixos (árvores, colunas...): também bloqueiam projéteis. */
   private obstacles: Phaser.GameObjects.Rectangle[] = [];
 
-  protected statusText!: Phaser.GameObjects.Text;
+  protected statusText!: ToastText;
   protected gameOver = false;
   /**
    * true = o herói não se mexe nem ataca (ex.: durante a descida de Ignis).
@@ -653,7 +653,7 @@ export abstract class AreaScene extends Phaser.Scene {
 
   private handleResize(gameSize: Phaser.Structs.Size): void {
     this.cameras.main.setSize(gameSize.width, gameSize.height);
-    this.statusText.setPosition(gameSize.width / 2, this.statusY);
+    this.statusText.setX(gameSize.width / 2).avoidHud();
 
     this.placeDialogue();
 
@@ -667,14 +667,9 @@ export abstract class AreaScene extends Phaser.Scene {
   // Interface (HUD, missão e diálogo)
   // ---------------------------------------------------------------------------
 
-  /** Altura dos avisos: em tela estreita (celular), abaixo da vida e das poções. */
-  private get statusY(): number {
-    return this.scale.width < 900 ? 52 : 18;
-  }
-
   private createInterface(): void {
     // Avisos curtos no topo da tela, que somem sozinhos (ver ui/toastText).
-    this.statusText = new ToastText(this, this.scale.width / 2, this.statusY, {
+    this.statusText = new ToastText(this, this.scale.width / 2, {
       fontFamily: "Georgia, serif",
       fontSize: "14px",
       color: "#e9dfbf",
